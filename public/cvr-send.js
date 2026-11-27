@@ -16,9 +16,11 @@
 // A row it cannot send (no report number, or flight text it cannot read) is listed in the panel with the reason
 // and what its buttons call, so a flight-day row is never silently left out.
 // It drops each XmlOFP into the SuperApp OFP inbox (/api/dutylog-sync?kind=ofp), one flight after another.
-// After the flights it also sends the ACTUAL DATA: CVR's reports export (the same file the page's Export button gives, as CSV,
-// this month's flights) goes to the actual-data inbox (/api/dutylog-sync?kind=actual&id=export-YYYY-MM, one entry a month, each
-// run replaces it). It is a POST with the page's anti-forgery token, exactly like the Export button; it only downloads a file.
+// It also sends the ACTUAL DATA: CVR's reports export (the same file the page's Export button gives, as CSV, this month's flights)
+// goes to the actual-data inbox (/api/dutylog-sync?kind=actual&id=export-YYYY-MM, one entry a month, each run replaces it). It is a POST
+// with the page's anti-forgery token, exactly like the Export button; it only downloads a file. The export goes up ONCE, from the start,
+// while the first flight's OFP is fetched; each flight's row has an OFP chip and an ACTUAL chip that spin together, and the ACTUAL chip then
+// says whether THAT flight is in the export (ACTUAL ✓ / NO TIMES / NOT YET), found by its OFP number (`exportIndex`).
 // The app finds a briefing's flight in it by OFP number (src/utils/cvrActual.js).
 // The bookmark sets window.__cbCvr = { api: <SuperApp origin>, code: <sync code>, dry?: true }.
 // The endpoints are not documented: if CVR changes them this shows CVR's error; importing a file still works.
@@ -110,6 +112,33 @@
   // Is this text the reports export (a CSV with its header), not the sign-in page or an error? Tested.
   const looksLikeExport = text => { const head = String(text || '').split(/\r?\n/, 1)[0]; return /\bFLIGHT NO\b/.test(head) && /\bOFP REF CODE\b/.test(head) }
 
+  // The OFP numbers an export holds, each true when that flight has actual times (an on-block time), else false. Tested.
+  function exportIndex(text) {
+    const split = line => {
+      const out = []; let c = '', q = false
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i]
+        if (q) { if (ch === '"') { if (line[i + 1] === '"') { c += '"'; i++ } else q = false } else c += ch }
+        else if (ch === '"') q = true
+        else if (ch === ',') { out.push(c); c = '' }
+        else c += ch
+      }
+      out.push(c)
+      return out
+    }
+    const lines = String(text || '').split(/\r?\n/).filter(Boolean)
+    const head = split(lines[0] || '').map(x => x.trim().toUpperCase())
+    const ofp = head.indexOf('OFP REF CODE'), on = head.indexOf('ON BLOCK')
+    const out = {}
+    if (ofp < 0) return out
+    for (const l of lines.slice(1)) {
+      const c = split(l), no = (c[ofp] || '').trim()
+      if (no) out[no] = out[no] || (on >= 0 && !!(c[on] || '').trim())
+    }
+    return out
+  }
+
+  globalThis.__cbExportIndex = exportIndex
   globalThis.__cbExportId = exportId
   globalThis.__cbExportParams = exportParams
   globalThis.__cbLooksLikeExport = looksLikeExport
@@ -217,6 +246,10 @@
     #cb-cvr .rt .why { white-space:normal; letter-spacing:.02em; margin-top:2px; color:var(--red); overflow-wrap:anywhere; }
     #cb-cvr .rt .why.warn { color:var(--yellow); }
     #cb-cvr .rt .why.info { color:var(--dim); }
+    #cb-cvr .tgs { flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+    #cb-cvr .tgs .tg { font-size:10px; padding:2px 6px; display:inline-flex; align-items:center; gap:6px; }
+    #cb-cvr .tg.cb-busy { color:var(--mint); border-color:color-mix(in srgb,var(--mint) 35%,transparent); }
+    #cb-cvr .tg .sp { width:9px; height:9px; border-radius:50%; border:1.5px solid rgba(63,224,197,.25); border-top-color:var(--mint); animation:cbspin .8s linear infinite; }
     #cb-cvr .tg { flex:none; font-size:11px; letter-spacing:.08em; padding:2px 7px; border-radius:3px; border:1px solid var(--line2); color:var(--dim); }
     #cb-cvr .tg.ok { color:var(--mint); border-color:color-mix(in srgb,var(--mint) 40%,transparent); background:color-mix(in srgb,var(--mint) 9%,transparent); }
     #cb-cvr .tg.warn { color:var(--yellow); border-color:color-mix(in srgb,var(--yellow) 40%,transparent); background:color-mix(in srgb,var(--yellow) 9%,transparent); }
@@ -435,16 +468,18 @@
     const text = await r.text()
     if (!looksLikeExport(text)) throw /<html|<!doctype/i.test(text.slice(0, 500)) ? fatal(new Error(RELOGIN)) : new Error('CVR did not answer with the reports file.')
     const flights = Math.max(0, text.split(/\r?\n/).filter(Boolean).length - 1)
-    if (cfg.dry) return { kind: 'dry', flights, kb: Math.round(text.length / 1024) }
+    const index = exportIndex(text)
+    if (cfg.dry) return { kind: 'dry', flights, index, kb: Math.round(text.length / 1024) }
     const label = `REPORTS ${exportId(now).slice(7)}`
     const s = await fetch(`${cfg.api}/api/dutylog-sync?` + new URLSearchParams({ code: cfg.code, kind: 'actual', id: exportId(now), label }), {
       method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: text,
     })
     if (!s.ok) throw new Error(`SuperApp refused it (${s.status}): ${(await s.json().catch(() => ({}))).error || ''}`)
-    return { kind: 'sent', flights }
+    return { kind: 'sent', flights, index }
   }
 
-  // One flight's row in the list; the returned function shows its outcome.
+  // One flight's row in the list: the flight, and two chips (OFP and ACTUAL) that each spin until their own result. The row's icon
+  // spins until both are in, then shows the OFP's outcome (or a failure of either). Returns { ofp(kind, tag, why, warn), act(kind, tag) }.
   function flightRow(f) {
     const p = splitLabel(f.label)
     const row = h('div', 'row')
@@ -453,17 +488,30 @@
     ic.dataset.s = 'run'
     const rt = h('div', 'rt')
     rt.append(h('b', '', p.flight), h('span', '', [p.route, p.date].filter(Boolean).join(' · ')))
-    const tg = h('span', 'tg')
-    row.append(ic, rt, tg)
+    const tgs = h('div', 'tgs')
+    const chip = label => { const t = h('span', 'tg cb-busy'); t.append(h('i', 'sp'), label); tgs.appendChild(t); return t }
+    const tOfp = chip('OFP'), tAct = chip('ACTUAL')
+    row.append(ic, rt, tgs)
     rowsEl.appendChild(row)
     list.scrollTop = list.scrollHeight
-    return (kind, tag, why = '', warn = false) => {
-      row.dataset.k = ic.dataset.s = kind
-      ic.textContent = { ok: '✓', dry: '✓', skip: '–', fail: '✕' }[kind]
-      tg.textContent = tag
-      tg.className = 'tg ' + ({ ok: 'ok', dry: 'warn', fail: 'bad' }[kind] || '')
-      if (why) rt.appendChild(h('span', 'why' + (warn === 'info' ? ' info' : warn ? ' warn' : ''), why))
+    const got = {}
+    const settle = (key, t, kind, tag) => {
+      got[key] = kind
+      t.className = 'tg ' + ({ ok: 'ok', dry: 'warn', fail: 'bad' }[kind] || '')
+      t.textContent = tag
+      if (got.ofp && got.act) {
+        const k = got.ofp === 'fail' || got.act === 'fail' ? 'fail' : got.ofp
+        row.dataset.k = ic.dataset.s = k
+        ic.textContent = { ok: '✓', dry: '✓', skip: '–', fail: '✕' }[k]
+      }
       list.scrollTop = list.scrollHeight
+    }
+    return {
+      ofp: (kind, tag, why = '', warn = false) => {
+        settle('ofp', tOfp, kind, tag)
+        if (why) rt.appendChild(h('span', 'why' + (warn === 'info' ? ' info' : warn ? ' warn' : ''), why))
+      },
+      act: (kind, tag) => settle('act', tAct, kind, tag),
     }
   }
 
@@ -482,7 +530,6 @@
     sec.append(h('span', '', monthName), h('i'), cnt)
     const segsEl = h('div', 'segs')
     flights.forEach(() => segsEl.appendChild(h('div', 'seg')))
-    segsEl.appendChild(h('div', 'seg'))   // the reports export, after the flights
     top.append(sec, segsEl)
     foot.replaceChildren(acts(close()))   // while sending: stops the flights not yet started
 
@@ -498,6 +545,10 @@
     }
     const n = { sent: 0, dry: 0, skip: 0, fail: 0 }
     const segs = [...segsEl.children]
+    // The month's reports export goes up once, from the start, while the first flight's OFP is fetched. Each row's ACTUAL chip
+    // then says whether ITS flight is in that export.
+    const exportP = sendActual().then(r => ({ r }), e => ({ e }))
+    let inExport = 0
     for (let i = 0; i < flights.length; i++) {
       if (closed) return
       const f = flights[i]
@@ -509,13 +560,22 @@
       segs[i].classList.remove('cur')
       if (err) {
         n.fail++
-        show('fail', 'FAILED', err.fatal ? 'Login expired.' : err.message)
+        show.ofp('fail', 'FAILED', err.fatal ? 'Login expired.' : err.message)
         segs[i].classList.add('fail')
       } else {
         n[r.kind]++
         const tag = (r.revised ? '↻ ' : '') + (r.ofpNo ? `OFP ${r.ofpNo}` : r.kind === 'dry' ? 'READ' : 'SENT')
-        show(r.kind === 'sent' ? 'ok' : r.kind, tag, r.kind === 'dry' ? `${r.kb} kB read, not sent.${r.warn ? ' ' + r.warn : ''}` : r.warn, true)
+        show.ofp(r.kind === 'sent' ? 'ok' : r.kind, tag, r.kind === 'dry' ? `${r.kb} kB read, not sent.${r.warn ? ' ' + r.warn : ''}` : r.warn, true)
         segs[i].classList.add({ sent: 'on', dry: 'dry', skip: 'skip' }[r.kind])
+      }
+      {
+        const [ex] = await Promise.all([exportP, new Promise(res => setTimeout(res, 450))])   // the chip spins at least a moment
+        if (closed) return
+        const has = ex.r && r?.ofpNo ? ex.r.index[r.ofpNo] : undefined   // true: has times, false: listed without times, undefined: not listed
+        if (ex.e) show.act('fail', 'FAILED')
+        else if (!r?.ofpNo) show.act('skip', 'NO OFP')
+        else if (has === true) { inExport++; show.act(ex.r.kind === 'dry' ? 'dry' : 'ok', 'ACTUAL ✓') }
+        else show.act('skip', has === false ? 'NO TIMES' : 'NOT YET')
       }
       cnt.textContent = `${i + 1} / ${flights.length}`
       state.pill = `${i + 1} / ${flights.length}`
@@ -527,24 +587,12 @@
       }
     }
 
-    // The actual data: the month's reports export, after the OFPs.
-    {
-      const seg = segs[flights.length], show = flightRow({ label: 'ACTUAL DATA' })
-      seg.classList.add('cur')
-      let r, err
-      try { r = await sendActual() } catch (e) { err = e }
-      if (closed) return
-      seg.classList.remove('cur')
-      if (err) {
-        n.fail++
-        show('fail', 'FAILED', err.fatal ? 'Login expired.' : err.message)
-        seg.classList.add('fail')
-      } else {
-        show(r.kind === 'dry' ? 'dry' : 'ok', r.kind === 'dry' ? 'READ' : 'SENT', r.kind === 'dry' ? `${r.kb} kB read, not sent.` : `${r.flights} flights in this month's reports.`, 'info')
-        seg.classList.add(r.kind === 'dry' ? 'dry' : 'on')
-      }
-      paint()
-      if (err?.fatal) {
+    // The export's own outcome: a failure counts as one failed; a login that expired stops here like it does for a flight.
+    const ex = await exportP
+    if (closed) return
+    if (ex.e) {
+      n.fail++
+      if (ex.e.fatal) {
         card('bad', '⚠', 'YOUR CVR LOGIN EXPIRED', 'Reload this page, sign in, then tap the bookmark again.', [close(), btn('RELOAD PAGE', 'pri', () => location.reload())], true)
         set('· NOT SENT', 'login expired', 'bad')
         return
@@ -557,12 +605,15 @@
     tile('g', cfg.dry ? 'READ' : 'SENT', cfg.dry ? n.dry : n.sent)
     tile('', 'HAVE IT', n.skip)
     tile(n.fail ? 'r' : '', 'FAILED', n.fail)
-    const note = h('div', 'note', cfg.dry ? 'Dry run: nothing was sent to SuperApp.' : 'Open SuperApp from your home screen. OFPs: Briefing › + NEW › From CVR. Actual data comes with the OFP.' + (n.fail ? ' Retry the failed ones.' : ''))
+    const note = h('div', 'note', (cfg.dry ? 'Dry run: nothing was sent to SuperApp.' : (ex.e ? 'Actual data was not sent: ' + ex.e.message.replace(/[.\s]+$/, '') + '.' : `Actual data sent: ${ex.r.flights} flights in this month's reports, ${inExport} of yours.`) + ' Open SuperApp, then add the OFP from CVR to a saved briefing.') + (n.fail ? ' Retry the failed ones.' : ''))
     // Any failure keeps the panel open (RETRY FAILED + CLOSE); otherwise it closes itself after 5 s.
     sum.append(tiles, note, acts(...(n.fail ? [btn('RETRY FAILED', '', start), btn('CLOSE', 'pri', dismiss)] : [countdownClose()])))
     foot.replaceChildren(sum)
+    // The summary takes room from the list: scroll back down so the last row (the actual data) is not left under it.
+    requestAnimationFrame(() => { list.scrollTop = list.scrollHeight })
+    setTimeout(() => { list.scrollTop = list.scrollHeight }, 700)   // again once the summary's own entrance has settled
     const done = cfg.dry ? n.dry : n.sent
-    const pill = [...(done || !n.fail ? [done ? `${done} ${cfg.dry ? 'read' : 'sent'}` : 'up to date'] : []), ...(n.fail ? [`${n.fail} failed`] : [])].join(' · ')
+    const pill = [done ? `${done} ${cfg.dry ? 'read' : 'sent'}` : n.fail ? '' : 'OFPs up to date', ex.r && !cfg.dry ? 'actual sent' : '', n.fail ? `${n.fail} failed` : ''].filter(Boolean).join(' · ')
     set(n.fail ? '· DONE WITH ERRORS' : cfg.dry ? '· DRY RUN' : '· ALL SENT', pill, n.fail ? 'warn' : '')
   }
   start()

@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll } from 'vitest'
 // public/cvr-send.js runs from a bookmark on the CVR site; with no document it only exposes its
 // its bits of logic: reading a flight off a Voyage Reports roster row, choosing the package to take,
 // which flights are this month's and which the inbox already holds.
-let parseRow, pickOfp, inMonth, splitLabel, alreadySent, exportId, exportParams, looksLikeExport
+let parseRow, pickOfp, inMonth, splitLabel, alreadySent, exportId, exportParams, looksLikeExport, exportIndex
 beforeAll(async () => {
   await import('../../public/cvr-send.js')
   parseRow = globalThis.__cbParseRow
@@ -14,6 +14,7 @@ beforeAll(async () => {
   exportId = globalThis.__cbExportId
   exportParams = globalThis.__cbExportParams
   looksLikeExport = globalThis.__cbLooksLikeExport
+  exportIndex = globalThis.__cbExportIndex
 })
 
 const TEXT = '\n  OD1703 |\n TWU   BKI | 07-Nov-2026 | PIC AMIR RASHID … 9M-LNQ 140706 Submitted'
@@ -152,5 +153,22 @@ describe('cvr-send.js actual-data export', () => {
     expect(looksLikeExport('<!doctype html><html>Sign in</html>')).toBe(false)
     expect(looksLikeExport('')).toBe(false)
     expect(looksLikeExport(undefined)).toBe(false)
+  })
+
+  it('exportIndex: which OFP numbers the export holds, and whether each has actual times', () => {
+    const csv = 'No,FLIGHT NO,OFP REF CODE,ON BLOCK\n1,820,198537,25-Nov-2026 23:47:00\n2,821,198540,\n3,822,198600,25-Nov-2026 10:00:00\n'
+    expect(exportIndex(csv)).toEqual({ 198537: true, 198540: false, 198600: true })
+  })
+
+  it('exportIndex: a flight listed twice is "has times" if either row has them; quoted cells and CRLF are fine', () => {
+    const csv = 'No,"FLIGHT NO",OFP REF CODE,ON BLOCK\r\n1,"8,20",555,\r\n2,"8,20",555,25-Nov-2026 23:47:00\r\n'
+    expect(exportIndex(csv)).toEqual({ 555: true })
+    expect(exportIndex('No,OFP REF CODE\n1,777\n')).toEqual({ 777: false })   // no ON BLOCK column: listed, no times known
+  })
+
+  it('exportIndex: not the reports file, or rows with no OFP number: nothing', () => {
+    expect(exportIndex('')).toEqual({})
+    expect(exportIndex('<html>sign in</html>')).toEqual({})
+    expect(exportIndex('No,OFP REF CODE\n1,\n')).toEqual({})
   })
 })
