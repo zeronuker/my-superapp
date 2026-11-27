@@ -319,7 +319,7 @@ export default function FlightDetailsTab({ d, actual = null, onAttachActual, can
       )}
       {act && (
         <Ae open={reveal}>
-          <Card title={`CREW (${crewCount(actual.crew)})`}><ActualCrew crew={actual.crew} /></Card>
+          <Card title={`CREW (${crewCount(actual.crew)})`}><ActualCrew crew={actual.crew} duty={actual.duty} /></Card>
         </Ae>
       )}
       <RouteCard d={d} />

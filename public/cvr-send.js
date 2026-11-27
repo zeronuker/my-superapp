@@ -21,7 +21,8 @@
 // with the page's anti-forgery token, exactly like the Export button; it only downloads a file. The export goes up ONCE, from the start,
 // while the first flight's OFP is fetched; each flight's row has an OFP chip and an ACTUAL chip that spin together, and the ACTUAL chip then
 // says whether THAT flight is in the export (ACTUAL ✓ / NO TIMES / NOT YET), found by its OFP number (`exportIndex`).
-// The app finds a briefing's flight in it by OFP number (src/utils/cvrActual.js).
+// The app finds a briefing's flight in it by OFP number (src/utils/cvrActual.js). The duty REPORT and END times are read off each flight's
+// own report page (GET /VoyageReports/Details?reportId=, the crew table: what the pilot filed) and go up as `duty-YYYY-MM` (JSON, by OFP number).
 // The bookmark sets window.__cbCvr = { api: <SuperApp origin>, code: <sync code>, dry?: true }.
 // The endpoints are not documented: if CVR changes them this shows CVR's error; importing a file still works.
 //
@@ -84,6 +85,34 @@
     return m ? { flight: m[1], route: m[2].replace(/-/g, ' › '), date: `${m[3]} ${m[4].toUpperCase()}` } : { flight: s, route: '', date: '' }
   }
 
+  // A report page's HTML as plain words: scripts and styles dropped, tags to spaces, the few entities that matter decoded. Tested.
+  const htmlToText = html => String(html || '')
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"')
+    .replace(/\s+/g, ' ').trim()
+
+  // The duty report and end times the pilot filed, from a report page's crew table ("Crew Details … 5218 NAME CPT PIC - 25-Nov-2026 12:45
+  // 26-Nov-2026 00:02 …"), the PIC's row (else the first). -> { report: '2026-11-25T12:45:00Z', end: '2026-11-26T00:02:00Z' } (UTC) or null.
+  // CVR sometimes prints the wrong DATE on the end (a day early, before the report): the end is the first time after the report with the
+  // printed hour and minute. Tested.
+  function crewDuty(html) {
+    const t = htmlToText(html), from = t.indexOf('Crew Details')
+    if (from < 0) return null
+    const when = '(\\d{2})-([A-Za-z]{3})-(\\d{4})\\s+(\\d{2}):(\\d{2})'
+    const re = new RegExp(`(\\d{3,6})\\s+(.+?)\\s+([A-Z]{2,5})\\s+([A-Z]{1,4}\\d?)\\s+(\\S+)\\s+${when}\\s+${when}`, 'g')
+    const rows = [...t.slice(from).matchAll(re)]
+    const m = rows.find(x => x[4] === 'PIC') || rows[0]
+    if (!m) return null
+    const ms = (g, o) => { const mon = MONTHS.indexOf(g[o + 1].toLowerCase()); return mon < 0 ? NaN : Date.UTC(+g[o + 2], mon, +g[o], +g[o + 3], +g[o + 4]) }
+    const report = ms(m, 6)
+    let end = ms(m, 11)
+    if (!Number.isFinite(report) || !Number.isFinite(end)) return null
+    for (let i = 0; i < 3 && end <= report; i++) end += 86400000
+    if (end <= report) return null
+    const iso = x => new Date(x).toISOString().slice(0, 19) + 'Z'
+    return { report: iso(report), end: iso(end) }
+  }
+
   // The inbox entry's id for a flight: one per report and sector, so a revised OFP replaces it.
   const inboxId = f => `cvr-${f.reportId}-${f.sector.replace(/[^A-Za-z0-9]/g, '')}`.slice(0, 64)
   // The inbox (items: [{ id, label }]) already holds this flight with this same OFP number (its label ends " · OFP n"). Tested.
@@ -138,6 +167,8 @@
     return out
   }
 
+  globalThis.__cbHtmlToText = htmlToText
+  globalThis.__cbCrewDuty = crewDuty
   globalThis.__cbExportIndex = exportIndex
   globalThis.__cbExportId = exportId
   globalThis.__cbExportParams = exportParams
@@ -478,6 +509,15 @@
     return { kind: 'sent', flights, index }
   }
 
+  // One flight's duty report and end times, as the pilot filed them: its report page's crew table (a GET, the same as the page's details
+  // button). Returns { report, end } or null: a page it cannot read only means no duty times for that flight, it never fails the run.
+  async function readDuty(f) {
+    try {
+      const r = await fetch('/VoyageReports/Details?' + new URLSearchParams({ reportId: f.reportId }), { headers: { Accept: 'text/html, */*' } })
+      return r.ok ? crewDuty(await r.text()) : null
+    } catch (_) { return null }
+  }
+
   // One flight's row in the list: the flight, and two chips (OFP and ACTUAL) that each spin until their own result. The row's icon
   // spins until both are in, then shows the OFP's outcome (or a failure of either). Returns { ofp(kind, tag, why, warn), act(kind, tag) }.
   function flightRow(f) {
@@ -549,12 +589,14 @@
     // then says whether ITS flight is in that export.
     const exportP = sendActual().then(r => ({ r }), e => ({ e }))
     let inExport = 0
+    const duties = []   // { ofpNo, flight, report, end } of the flights whose report page could be read
     for (let i = 0; i < flights.length; i++) {
       if (closed) return
       const f = flights[i]
       const show = flightRow(f)
       segs[i].classList.add('cur')
       let r, err
+      const dutyP = readDuty(f)   // beside the OFP: the report page is read while the flight plan is fetched
       try { r = await sendFlight(f, inbox) } catch (e) { err = e }
       if (closed) return
       segs[i].classList.remove('cur')
@@ -569,8 +611,9 @@
         segs[i].classList.add({ sent: 'on', dry: 'dry', skip: 'skip' }[r.kind])
       }
       {
-        const [ex] = await Promise.all([exportP, new Promise(res => setTimeout(res, 450))])   // the chip spins at least a moment
+        const [ex, duty] = await Promise.all([exportP, dutyP, new Promise(res => setTimeout(res, 450))])   // the chip spins at least a moment
         if (closed) return
+        if (duty && r?.ofpNo) duties.push({ ofpNo: r.ofpNo, flight: splitLabel(f.label).flight, ...duty })
         const has = ex.r && r?.ofpNo ? ex.r.index[r.ofpNo] : undefined   // true: has times, false: listed without times, undefined: not listed
         if (ex.e) show.act('fail', 'FAILED')
         else if (!r?.ofpNo) show.act('skip', 'NO OFP')
@@ -599,13 +642,25 @@
       }
     }
 
+    // The duty times go up once, as the month's `duty-` entry (by OFP number); an upload that fails counts as one failed.
+    let dutyErr = null
+    if (duties.length && !cfg.dry) {
+      try {
+        const d = await fetch(`${cfg.api}/api/dutylog-sync?` + new URLSearchParams({ code: cfg.code, kind: 'actual', id: exportId(now).replace('export-', 'duty-'), label: `DUTY ${exportId(now).slice(7)}` }), {
+          method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ v: 1, flights: duties }),
+        })
+        if (!d.ok) throw new Error(`SuperApp refused the duty times (${d.status}): ${(await d.json().catch(() => ({}))).error || ''}`)
+      } catch (e) { dutyErr = e; n.fail++ }
+      if (closed) return
+    }
+
     const sum = h('div', 'sum')
     const tiles = h('div', 'tiles')
     const tile = (cls, label, value) => { const t = h('div', 'tile ' + cls), b = h('b'); t.append(b, h('span', '', label)); tiles.appendChild(t); count(b, value) }
     tile('g', cfg.dry ? 'READ' : 'SENT', cfg.dry ? n.dry : n.sent)
     tile('', 'HAVE IT', n.skip)
     tile(n.fail ? 'r' : '', 'FAILED', n.fail)
-    const note = h('div', 'note', (cfg.dry ? 'Dry run: nothing was sent to SuperApp.' : (ex.e ? 'Actual data was not sent: ' + ex.e.message.replace(/[.\s]+$/, '') + '.' : `Actual data sent: ${ex.r.flights} flights in this month's reports, ${inExport} of yours.`) + ' Open SuperApp, then add the OFP from CVR to a saved briefing.') + (n.fail ? ' Retry the failed ones.' : ''))
+    const note = h('div', 'note', (cfg.dry ? 'Dry run: nothing was sent to SuperApp.' : (ex.e ? 'Actual data was not sent: ' + ex.e.message.replace(/[.\s]+$/, '') + '.' : `Actual data sent: ${ex.r.flights} flights in this month's reports, ${inExport} of yours.`) + (dutyErr ? ' Duty times were not sent: ' + dutyErr.message.replace(/[.\s]+$/, '') + '.' : ` Duty times read for ${duties.length} of ${flights.length} flights.`) + ' Open SuperApp, then add the OFP from CVR to a saved briefing.') + (n.fail ? ' Retry the failed ones.' : ''))
     // Any failure keeps the panel open (RETRY FAILED + CLOSE); otherwise it closes itself after 5 s.
     sum.append(tiles, note, acts(...(n.fail ? [btn('RETRY FAILED', '', start), btn('CLOSE', 'pri', dismiss)] : [countdownClose()])))
     foot.replaceChildren(sum)

@@ -39,7 +39,49 @@ describe('lookupActual', () => {
   it('a network or server error is reported, not thrown', async () => {
     expect(await lookupActual('C', '1', fake({}, new Error('offline')))).toMatchObject({ ok: false, reason: 'error' })
     expect((await lookupActual('C', '1', fake({}, new Error('no backup found for this code')))).message).toMatch(/No backup/)
-    const broken = { list: async () => [{ id: 'x', sentAt: 1 }], fetch: async () => { throw new Error('boom') } }
+    const broken = { list: async () => [{ id: 'export-x', sentAt: 1 }], fetch: async () => { throw new Error('boom') } }
     expect(await lookupActual('C', '1', broken)).toMatchObject({ ok: false, reason: 'error', message: expect.stringContaining('boom') })
+  })
+
+  it('a flight listed twice in the export: the row with times is the one used', async () => {
+    const csv = 'No,FLIGHT CODE,FLIGHT NO,OFP REF CODE,ON BLOCK,TOTAL PAX\n1,OD,820,555,,0\n2,OD,820,555,25-Nov-2026 23:47:00,162\n'
+    const r = await lookupActual('C', '555', fake({ 'export-2026-11': { sentAt: 1, csv } }))
+    expect(r.actual).toMatchObject({ pax: 162, onBlock: '2026-11-25T23:47:00Z' })
+  })
+})
+
+describe('lookupActual: duty times from the duty entry', () => {
+  const CSV2 = 'No,FLIGHT CODE,FLIGHT NO,OFP REF CODE,ON BLOCK\n1,OD,223,195168,24-Nov-2026 16:20:00\n2,OD,224,195543,24-Nov-2026 21:05:00\n'
+  const DUTY = JSON.stringify({ v: 1, flights: [
+    { ofpNo: '195168', flight: 'OD223', report: '2026-11-24T11:00:00Z', end: '2026-11-24T21:20:00Z' },
+    { ofpNo: '195543', flight: 'OD224', report: '2026-11-24T11:00:00Z', end: '2026-11-24T21:20:00Z' }] })
+  const both = (duty) => fake({ 'export-2026-11': { sentAt: 20, csv: CSV2 }, 'duty-2026-11': { sentAt: 21, csv: duty } })
+
+  it('the flight carries the report and end times its own report page showed', async () => {
+    const r = await lookupActual('C', '195543', both(DUTY))
+    expect(r.actual.duty).toEqual({ report: '2026-11-24T11:00:00Z', end: '2026-11-24T21:20:00Z' })
+  })
+
+  it('each flight gets its own times (a two-flight duty can show a different end on each report)', async () => {
+    const d = JSON.stringify({ flights: [{ ofpNo: '195168', report: 'R', end: 'E1' }, { ofpNo: '195543', report: 'R', end: 'E2' }] })
+    expect((await lookupActual('C', '195168', both(d))).actual.duty.end).toBe('E1')
+    expect((await lookupActual('C', '195543', both(d))).actual.duty.end).toBe('E2')
+  })
+
+  it('the duty entry is never read as an export', async () => {
+    expect((await lookupActual('C', '195543', fake({ 'duty-2026-11': { sentAt: 1, csv: DUTY } }))).reason).toBe('nothing-sent')
+  })
+
+  it('no duty entry, a flight not in it, or a broken one: the actual data still attaches, with no duty', async () => {
+    expect((await lookupActual('C', '195543', fake({ 'export-2026-11': { sentAt: 1, csv: CSV2 } }))).actual.duty).toBeNull()
+    expect((await lookupActual('C', '195543', both(JSON.stringify({ flights: [{ ofpNo: '1', report: 'R', end: 'E' }] })))).actual.duty).toBeNull()
+    const r = await lookupActual('C', '195543', both('not json'))
+    expect(r.ok).toBe(true)
+    expect(r.actual.duty).toBeNull()
+  })
+
+  it('an end the pilot did not file is kept as null', async () => {
+    const d = JSON.stringify({ flights: [{ ofpNo: '195543', report: 'R' }] })
+    expect((await lookupActual('C', '195543', both(d))).actual.duty).toEqual({ report: 'R', end: null })
   })
 })

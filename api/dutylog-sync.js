@@ -39,7 +39,8 @@
  * DELETE ...&kind=ofp&id=ID
  *
  * Actual-data inbox (&kind=actual): the same bookmark also drops CVR's reports export (the CSV, all the flights of
- * the month) here, one entry per month (id export-YYYY-MM, a new run replaces it). The app finds a briefing's flight
+ * the month) here, one entry per month (id export-YYYY-MM, a new run replaces it), and the duty report / end times read off each
+ * flight's report page as JSON (id duty-YYYY-MM). The app finds a briefing's flight
  * in it by OFP number. Same four calls and rules as the OFP inbox (it is the same code), stored in `actuals`.
  */
 
@@ -54,7 +55,7 @@ const MAX_OFP_BYTES = 4_000_000   // an XmlOFP as sent (Vercel refuses bodies ov
 // Per code: the same 100 saved briefings the app itself allows, and room for a month or more of CVR OFPs.
 const MAX_BRIEFINGS = 100
 const MAX_OFPS = 200
-const MAX_ACTUALS = 36 // one reports export a month: three years
+const MAX_ACTUALS = 108 // a reports export, and the duty times, a month: three years
 const BRIEFING_ID_RE = /^[A-Za-z0-9-]{1,64}$/
 // How many pieces each picture may have, by kind (a piece is up to 700 000 characters).
 const MAX_PIECES = { map: 50, sat: 10, wind: 10 }

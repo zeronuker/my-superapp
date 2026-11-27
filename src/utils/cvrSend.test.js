@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll } from 'vitest'
 // public/cvr-send.js runs from a bookmark on the CVR site; with no document it only exposes its
 // its bits of logic: reading a flight off a Voyage Reports roster row, choosing the package to take,
 // which flights are this month's and which the inbox already holds.
-let parseRow, pickOfp, inMonth, splitLabel, alreadySent, exportId, exportParams, looksLikeExport, exportIndex
+let parseRow, pickOfp, inMonth, splitLabel, alreadySent, exportId, exportParams, looksLikeExport, exportIndex, htmlToText, crewDuty
 beforeAll(async () => {
   await import('../../public/cvr-send.js')
   parseRow = globalThis.__cbParseRow
@@ -15,6 +15,8 @@ beforeAll(async () => {
   exportParams = globalThis.__cbExportParams
   looksLikeExport = globalThis.__cbLooksLikeExport
   exportIndex = globalThis.__cbExportIndex
+  htmlToText = globalThis.__cbHtmlToText
+  crewDuty = globalThis.__cbCrewDuty
 })
 
 const TEXT = '\n  OD1703 |\n TWU   BKI | 07-Nov-2026 | PIC AMIR RASHID … 9M-LNQ 140706 Submitted'
@@ -170,5 +172,43 @@ describe('cvr-send.js actual-data export', () => {
     expect(exportIndex('')).toEqual({})
     expect(exportIndex('<html>sign in</html>')).toEqual({})
     expect(exportIndex('No,OFP REF CODE\n1,\n')).toEqual({})
+  })
+
+  // A report page's crew table, shaped like the real one (names made up).
+  const PAGE = (rows) => `<div><h6>Crew Details</h6><table><thead><tr><th>Crew ID</th><th>Name</th><th>Rank</th><th>Position</th><th>Duty</th><th>Report Time</th><th>End Time</th></tr></thead><tbody>` +
+    rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') + `</tbody></table></div>`
+  const ROW = (id, name, rank, pos, rep, end) => [id, name, rank, pos, '-', rep, end]
+
+  it('htmlToText: tags and scripts gone, entities decoded, words kept apart', () => {
+    expect(htmlToText('<style>.a{}</style><div>A &amp; B</div><script>x()</script><td>1</td><td>2</td>')).toBe('A & B 1 2')
+    expect(htmlToText(undefined)).toBe('')
+  })
+
+  it('crewDuty: the PIC\'s report and end times, in UTC', () => {
+    const html = PAGE([ROW('5218', 'AMIR TEST', 'CPT', 'PIC', '24-Nov-2026 11:00', '24-Nov-2026 21:20'), ROW('7218', 'WONG TEST', 'FO', 'SIC', '24-Nov-2026 11:00', '24-Nov-2026 21:20')])
+    expect(crewDuty(html)).toEqual({ report: '2026-11-24T11:00:00Z', end: '2026-11-24T21:20:00Z' })
+  })
+
+  it('crewDuty: a wrong date on the end (CVR printed 25-Nov for an end after midnight) is put right', () => {
+    // real: OD820, one copy of the report printed the end as 25-Nov-2026 00:02, before the 12:45 report
+    expect(crewDuty(PAGE([ROW('5218', 'AMIR TEST', 'CPT', 'PIC', '25-Nov-2026 12:45', '25-Nov-2026 00:02')]))).toEqual({ report: '2026-11-25T12:45:00Z', end: '2026-11-26T00:02:00Z' })
+    expect(crewDuty(PAGE([ROW('5218', 'AMIR TEST', 'CPT', 'PIC', '25-Nov-2026 12:45', '26-Nov-2026 00:02')])).end).toBe('2026-11-26T00:02:00Z')   // already right: untouched
+  })
+
+  it('crewDuty: takes what the pilot filed, even when it is not the usual 1 h 15 (real: report 19:15, end 03:45 on 18-19 Nov)', () => {
+    expect(crewDuty(PAGE([ROW('5218', 'AMIR TEST', 'CPT', 'PIC', '18-Nov-2026 19:15', '19-Nov-2026 03:45')]))).toEqual({ report: '2026-11-18T19:15:00Z', end: '2026-11-19T03:45:00Z' })
+  })
+
+  it('crewDuty: the PIC\'s row even when it is not first; the first row when nobody is PIC', () => {
+    const rows = [ROW('7218', 'WONG TEST', 'FO', 'SIC', '01-Nov-2026 10:00', '01-Nov-2026 20:00'), ROW('5218', 'AMIR TEST', 'CPT', 'PIC', '01-Nov-2026 10:30', '01-Nov-2026 20:30')]
+    expect(crewDuty(PAGE(rows)).report).toBe('2026-11-01T10:30:00Z')
+    expect(crewDuty(PAGE(rows.slice(0, 1))).report).toBe('2026-11-01T10:00:00Z')
+  })
+
+  it('crewDuty: no crew table, no times filed, or nonsense: null', () => {
+    expect(crewDuty('<div>Report ID: 1</div>')).toBeNull()
+    expect(crewDuty(PAGE([['5218', 'AMIR TEST', 'CPT', 'PIC', '-', '-', '-']]))).toBeNull()
+    expect(crewDuty(undefined)).toBeNull()
+    expect(crewDuty(PAGE([ROW('5218', 'AMIR TEST', 'CPT', 'PIC', '25-Xyz-2026 12:45', '26-Nov-2026 00:02')]))).toBeNull()
   })
 })

@@ -303,14 +303,22 @@ when asked. The service worker caches aggressively; users get an update prompt
   What is read: flight, reg, aircraft type code, flight types (the junk `|||` dropped), off block / take off / landing / on block, taxi out and in, block and
   flight time, PAX, ZFW, RTOW, actual TOW, fuel (off / on block, burn, uplift litres, extra above MBF, tankering / weather / traffic / tech / round up / over fill /
   in tanks, extra-burn notes), crew (PIC and SIC with who flew and who monitored, cabin ICC + CC, engineer / instructor / observers when listed).
-  NOT read, by decision: CVR's own delay and delay codes, specific gravity, receipt, remarks (all empty or absent in the export), pictures, dispatcher, and the duty
-  report / end times (they need the slower report page, `/VoyageReports/Details?reportId=`; planned as a later step, with a rule to show "—" when the end is before the
-  report time or more than 24 h after it). CVR's own mistakes are met, not hidden: times out of order (a wrong date on the on-block time) = `actualTimes` 'wrong':
+  NOT read, by decision: CVR's own delay and delay codes, specific gravity, receipt, remarks (all empty or absent in the export), pictures, dispatcher, and the duty times as CVR prints them (see Duty times below). CVR's own mistakes are met, not hidden: times out of order (a wrong date on the on-block time) = `actualTimes` 'wrong':
   no profile, verdict or time differences, with a note. The ACTUAL view (PLANNED | ACTUAL, the Calculator's mode strip) leaves the plan as it is and folds in, in
   `--cp-actual` (green), a line under each plan figure, a flight profile drawn to scale under STD / STA (ground, climb, cruise, descent; the climb and descent shapes are
   for looks only), the verdict between STD and STA (against the OFP's STA), a strip per card for figures with no plan twin, and a crew card (cabin crew folded
   until tapped). Folds are `.fd-*` rules in index.css (grid 0fr / 1fr at `--cp-dur`). Chips: times, burn, ZFW, TOW green when less or early, red when more or late;
   block and arrival fuel green for plus. `TimeCol side` puts local beside UTC (Flight Details only; the Briefing tab's card keeps the stacked one).
+  **Duty times (`public/cvr-send.js` `readDuty` / `crewDuty`, the `duty-YYYY-MM` inbox entry, `actualLookup.js`, `utils/dutyStamp.js`, `ActualCrew`'s REPORT / END line)** —
+  the REPORT and END the pilot FILED on the flight's report, read off each flight's report page: `GET /VoyageReports/Details?reportId=` (the page's details button; a
+  GET, run beside the OFP fetch), the crew table ("Crew Details … 5218 NAME CPT PIC - 25-Nov-2026 12:45 26-Nov-2026 00:02"), the PIC's row, UTC. They go up once, as
+  `duty-YYYY-MM` (JSON `{ v: 1, flights: [{ ofpNo, flight, report, end }] }`, by OFP number, same inbox and handler as the export); the lookup puts the flight's own
+  `{ report, end }` on `actual.duty`. Each flight shows ITS report's times (the first and second flight of a duty can show a different end). CVR sometimes prints the
+  wrong DATE on the end (a day early, before the report): the end is the first time after the report with the printed hour and minute (`crewDuty`). A page that cannot be
+  read only means no duty line for that flight; the summary says "Duty times read for N of M flights". WHY NOT WORKED OUT: the airline's rule (report = roster departure
+  − 1 h 15, end = landing + 15 min) was tried first and checked against 12 real duties' printed times (13 report PDFs + the flight list): the end matched 9 of 12 exactly
+  and the report 6 of 11, and it failed exactly on the disrupted or retimed days (the list's "D:" differs from the flight plan's STD), where what the crew filed follows what
+  crewing said at the time. Do not go back to a rule without new evidence.
 - **Flight Details tab (`FlightDetailsTab.jsx`, `utils/ofpDetails.js`,
   `utils/flightDetailsCalc.js`)** — the briefing overlay's first tab, only for a
   briefing started from an imported OFP (`route.flightDetails`, built in

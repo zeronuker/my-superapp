@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { fmtHm } from '../utils/ofpTimes'
+import { dutyStamp } from '../utils/dutyStamp'
 import { fmtDeltaMin, fmtDeltaKg, chipTone, profileScale } from '../utils/actualCompare'
 
 // The pieces of the Flight Details tab's ACTUAL view (FlightDetailsTab.jsx). The planned tab is never changed:
@@ -138,7 +139,8 @@ export function ActualProfile({ a, cmp, open }) {
 // which stays folded until tapped. Returns the card's inside; the tab draws the card.
 const ROLE = { INSTRUCTOR: 'INS', ENGINEER: 'ENG' }
 export const crewCount = crew => crew.pilots.length + crew.others.length + crew.cabin.length
-export function ActualCrew({ crew }) {
+// `duty` ({ report, end }, ISO UTC, what the pilot filed on the flight's report): shown above the crew.
+export function ActualCrew({ crew, duty }) {
   const [cabin, setCabin] = useState(false)
   const row = (key, c, pos, tag) => (
     <div key={key} style={{ display: 'grid', gridTemplateColumns: 'minmax(40px, 52px) minmax(0, 1fr) 34px 36px', gap: 6, padding: '6px 0', borderTop: '1px dashed var(--cp-border3)', fontSize: 12 }}>
@@ -151,6 +153,13 @@ export function ActualCrew({ crew }) {
   const tag = t => <span style={{ ...mono, display: 'inline-block', marginLeft: 5, fontSize: 8, fontWeight: 700, letterSpacing: '0.08em', border: `1px solid ${ACT}`, color: ACT, borderRadius: 3, padding: '2px 4px', verticalAlign: 1 }}>{t}</span>
   return (
     <>
+      {duty && (
+        <div style={{ ...mono, display: 'flex', flexWrap: 'wrap', gap: '4px 14px', marginBottom: 8, fontSize: 10, lineHeight: 1.4, letterSpacing: '0.04em', color: 'var(--cp-dim)' }}>
+          <span>REPORT <b style={{ color: ACT, fontWeight: 500 }}>{dutyStamp(duty.report)}</b></span>
+          <span>END <b style={{ color: ACT, fontWeight: 500 }}>{dutyStamp(duty.end)}</b></span>
+          <span>UTC</span>
+        </div>
+      )}
       {crew.pilots.map(p => row(p.pos, p, p.pos, p.pf ? tag('PF') : p.pm ? tag('PM') : null))}
       {crew.others.map((o, i) => row(`o${i}`, o, ROLE[o.role] ?? o.role))}
       {crew.cabin.length > 0 && (
