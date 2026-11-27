@@ -289,7 +289,7 @@ export function DutyLogBackupSync() {
             {copiedPeek ? 'COPIED' : 'COPY CVR INSPECTOR BOOKMARK'}</button>
           <div style={{ fontFamily: mono, fontSize: 9, color: 'var(--cp-dim)', letterSpacing: '0.06em', lineHeight: 1.6 }}>
             Temporary. Set it up the same way, named "CVR inspector". On the CVR Voyage Reports page it shows what CVR holds for your latest
-            flights (crew list, times, files) with names hidden. It only reads and uploads nothing: tap COPY in its box and paste the result to Claude.
+            flights (crew list, times, files, report details), names included. It only reads and uploads nothing: tap COPY in its box and paste the result to Claude.
           </div>
         </div>
       ) : (

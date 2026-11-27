@@ -290,9 +290,10 @@ when asked. The service worker caches aggressively; users get an update prompt
 - **CVR inspector (TEMPORARY, `public/cvr-peek.js`, Settings → Cloud Sync COPY CVR INSPECTOR BOOKMARK, `src/utils/cvrPeek.test.js`)** —
   a read-only bookmark to find out what CVR holds beyond the XmlOFP (a crew list? actual times?). Run on the Voyage Reports page it lists the
   latest 3 rows' text, the source of the page's `viewReportDetails` / `viewFlightPlan` / `sendReportEmail` (never called), CVR's file list per
-  flight, and, only when the pilot taps OPEN REPORT DETAILS, what the page's own `viewReportDetails()` fetches. FINDINGS at the top say whether a crew
-  list and labelled times (STD/STA vs ATD/ATA) were seen. Names are masked (role word + name, name-like JSON keys); nothing is uploaded: the pilot
-  taps COPY and pastes the result. Delete the script, the button and the test once CVR's data is understood.
+  flight, `Admin.txt` and `Release.txt` of the first flight's package, and each report's details (the same GET as the page's details button,
+  `/VoyageReports/Details?reportId=`, answers HTML; one CVR per pilot, so two report numbers per flight). FINDINGS at the top say whether a crew
+  list and labelled times (STD/STA vs ATD/ATA, the row's "D: / A:") were seen. Names are NOT hidden (the pilot wants to check the data); nothing is
+  uploaded: the pilot taps COPY and pastes the result. Delete the script, the button and the test once CVR's data is understood.
 - **Flight Details tab (`FlightDetailsTab.jsx`, `utils/ofpDetails.js`,
   `utils/flightDetailsCalc.js`)** — the briefing overlay's first tab, only for a
   briefing started from an imported OFP (`route.flightDetails`, built in
