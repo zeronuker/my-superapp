@@ -14,6 +14,8 @@ import { editedParts, linksToAsk } from '../../../utils/logEdits'
 import { setLeaveGuard } from '../../../utils/leaveGuard'
 import { writeLink, clearLink, takeSnapshot, restoreSnapshot } from '../../../services/linkSave'
 import AutoGrowTextarea from '../components/AutoGrowTextarea'
+import RollDigits from '../../../RollDigits'
+import { dutyBlock, sectorFigures, formatHM, formatKg } from '../utils/dutyTotals'
 import LinkPicker from '../../../components/LinkPicker'
 import LinkKeepPrompt from '../../../components/LinkKeepPrompt'
 import { AddChip, MenuChip } from '../../../components/LinkChips'
@@ -200,7 +202,8 @@ function SectorRow({ sector, index, selected, color, chip, chipColor, onSelect }
   const t = rowText(sector)
   return (
     <button type="button" className="dutylog-srow cp-card-bg2" data-sector-id={sector.id} onClick={onSelect}
-      aria-label={`open sector ${index + 1}`} aria-current={selected ? 'true' : undefined} style={rowStyle(color, selected)}>
+      aria-label={`open sector ${index + 1}`} aria-current={selected ? 'true' : undefined}
+      style={selected ? { ...rowStyle(color, true), borderBottomLeftRadius: 0, borderBottomRightRadius: 0 } : rowStyle(color, false)}>
       <span style={selected ? { ...badgeStyle, background: 'var(--cp-bg)' } : badgeStyle}>#{index + 1}</span>
       <span style={rowMain}><b style={{ fontWeight: 600 }}>{t.flight}</b> <span style={{ color: 'var(--cp-dim)' }}>{t.route}</span></span>
       {chip && (
@@ -209,6 +212,56 @@ function SectorRow({ sector, index, selected, color, chip, chipColor, onSelect }
       )}
       {selected && <span style={{ color }} aria-hidden="true">●</span>}
     </button>
+  )
+}
+
+// The fold that opens and closes the totals box and (on a phone) the editor: the same Collapse as everywhere, with its duration
+// set here so it matches the moment Collapse takes the content away again (the app-wide rule runs 1.8x longer and cut a tall
+// editor off mid-fold). The box hangs under its row: the list's gap is taken back.
+const FOLD = { transition: 'grid-template-rows var(--cp-dur) cubic-bezier(.4,0,.2,1), opacity var(--cp-dur) ease' }
+
+// Under the open row: the whole duty's block time, big, then this sector's own figures. With one sector its block time IS the big
+// number, so it is not shown twice. Figures roll in when they change (RollDigits).
+function TotalsBox({ sectors, sector, index, color }) {
+  const n = sectors.length
+  const duty = dutyBlock(sectors)
+  const fig = sectorFigures(sector)
+  const head = { display: 'flex', justifyContent: 'space-between', gap: 8, fontFamily: mono, fontSize: 8, letterSpacing: '0.16em', color: 'var(--cp-dim)', marginBottom: 6 }
+  const tile = (name, text, unit) => (
+    <div>
+      <div style={{ ...lblStyle, fontSize: 8 }}>{name}</div>
+      <div style={{ fontFamily: mono, fontSize: 12, fontWeight: 500, color: 'var(--cp-txt)' }}>
+        <RollDigits text={text} />{unit && <span style={{ fontSize: 8, color: 'var(--cp-dim)' }}> {unit}</span>}
+      </div>
+    </div>
+  )
+  const tint = `color-mix(in srgb, ${color} 8%, transparent)`
+  return (
+    <div className="cp-card-bg2" style={{
+      borderStyle: 'solid', borderWidth: '0 1px 1px 4px', borderColor: color, borderRadius: '0 0 6px 6px', padding: '9px 10px',
+      backgroundImage: `linear-gradient(${tint}, ${tint})`, display: 'flex', flexDirection: 'column', gap: 9,
+    }}>
+      <div>
+        <div style={head}><span>TOTAL BLOCK TIME</span><span>DUTY · {n} SECTOR{n > 1 ? 'S' : ''}</span></div>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontFamily: mono, fontSize: 34, fontWeight: 700, lineHeight: 1.1, color: 'var(--cp-acc)' }}>
+          <RollDigits text={formatHM(duty.minutes)} />
+          <span style={{ fontSize: 9, fontWeight: 500, letterSpacing: '0.14em', color: 'var(--cp-dim)' }}>HRS : MIN</span>
+        </div>
+        {duty.counted < n && (
+          <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.06em', color: 'var(--cp-yellow)', marginTop: 5 }}>
+            {n === 1 ? 'Needs off block and on block times' : `${duty.counted} of ${n} sectors counted`}
+          </div>
+        )}
+      </div>
+      <div style={{ borderTop: '1px dashed var(--cp-border2)', paddingTop: 8 }}>
+        {n > 1 && <div style={head}><span>THIS SECTOR</span><span>#{index + 1}</span></div>}
+        <div style={{ display: 'grid', gridTemplateColumns: n > 1 ? '1fr 1fr 1fr' : '1fr 1fr', gap: 8 }}>
+          {n > 1 && tile('Block time', formatHM(fig.block))}
+          {tile('Flight time', formatHM(fig.flight))}
+          {tile('Burn', formatKg(fig.burn), 'KG')}
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -523,7 +576,9 @@ export default function LogEditor({ log, actions, onBack }) {
   }, [log.aircraft])
 
   // ‹ › : the page follows the sector (on a phone the open one moves down the list).
-  const showEditor = () => requestAnimationFrame(() => document.querySelector('[data-sector-editor]')?.scrollIntoView({ block: 'nearest' }))
+  // It waits for the fold to finish, so it scrolls to where the editor ended up, and looks for the OPEN one: on a phone the one
+  // folding away is still in the page for a moment.
+  const showEditor = () => setTimeout(() => requestAnimationFrame(() => document.querySelector('[data-slot-open="true"] [data-sector-editor]')?.scrollIntoView({ block: 'nearest' })), animDurationMs() ? animDurationMs() + 60 : 0)
   const go = (dir) => {
     const to = neighbour(log.sectors, selIndex, dir)
     if (to) { setSelSid(to.id); showEditor() }
@@ -552,6 +607,36 @@ export default function LogEditor({ log, actions, onBack }) {
   if (knownCrew.current.logId !== log.id) knownCrew.current = { logId: log.id, ids: new Set(log.crew.map(c => c.id)) }
   const crewIsNew = (id) => !knownCrew.current.ids.has(id)
   useEffect(() => { log.crew.forEach(c => knownCrew.current.ids.add(c.id)) })
+
+  // The sector rows. The open one has its totals box under it, and on a phone its editor too: each folds open under the row
+  // picked and the one that was open folds shut. On a wide screen the editor sits in the right column instead.
+  const air = log.aircraft || []
+  const colorOf = (i) => sectorRowColors[i % sectorRowColors.length]
+  const editorProps = (sec, i) => ({
+    logId: log.id, sector: sec, index: i, total: log.sectors.length, color: colorOf(i),
+    actions, onRemarks: setRemarkSid, aircraftList: air,
+    link: linkOf(sec), onOpenLink: openSavedBriefing, onPickLink: startPick, onUnlink: unlink,
+    onPrev: () => go(-1), onNext: () => go(1),
+  })
+  const sectorRows = log.sectors.map((sec, i) => {
+    const ai = Math.max(0, air.findIndex(a => a.id === sec.aircraftId))
+    const open = i === selIndex
+    return (
+      <Fragment key={sec.id}>
+        <SectorRow sector={sec} index={i} selected={open} color={colorOf(i)}
+          chip={air.length > 0 ? (air[ai]?.reg || `ACFT ${ai + 1}`).toUpperCase() : null} chipColor={aircraftStripeColors[ai % aircraftStripeColors.length]}
+          onSelect={() => { setSelSid(sec.id); showEditor() }} />
+        <Collapse open={open} style={{ ...FOLD, marginTop: -6 }}>
+          <TotalsBox sectors={log.sectors} sector={sec} index={i} color={colorOf(i)} />
+        </Collapse>
+        {!wide && (
+          <div data-slot-open={open} style={{ display: 'contents' }}>
+            <Collapse open={open} style={FOLD}><SectorEditor {...editorProps(sec, i)} /></Collapse>
+          </div>
+        )}
+      </Fragment>
+    )
+  })
 
   return (
     <div style={{ position: 'relative' }}>
@@ -604,26 +689,15 @@ export default function LogEditor({ log, actions, onBack }) {
           {atMaxSectors ? 'MAX 8 SECTORS PER DUTY' : '+ ADD SECTOR'}
         </button>
       </div>
-      <div className="dutylog-sector-list" style={{ marginBottom: 9, '--n': log.sectors.length }}>
-        {log.sectors.map((sec, i) => {
-          const air = log.aircraft || []
-          const ai = Math.max(0, air.findIndex(a => a.id === sec.aircraftId))
-          const color = sectorRowColors[i % sectorRowColors.length]
-          const acftColor = aircraftStripeColors[ai % aircraftStripeColors.length]
-          return (
-            <Fragment key={sec.id}>
-              <SectorRow sector={sec} index={i} selected={i === selIndex} color={color}
-                chip={air.length > 0 ?(air[ai]?.reg || `ACFT ${ai + 1}`).toUpperCase() : null} chipColor={acftColor}
-                onSelect={() => { setSelSid(sec.id); showEditor() }} />
-              {i === selIndex && (
-                <SectorEditor logId={log.id} sector={sec} index={i} total={log.sectors.length} color={color}
-                  actions={actions} onRemarks={setRemarkSid} aircraftList={air}
-                  link={linkOf(sec)} onOpenLink={openSavedBriefing} onPickLink={startPick} onUnlink={unlink}
-                  onPrev={() => go(-1)} onNext={() => go(1)} />
-              )}
-            </Fragment>
-          )
-        })}
+      <div className="dutylog-sector-list" style={{ marginBottom: 9 }}>
+        {wide ? (
+          <>
+            <div className="dutylog-sector-panel">{sectorRows}</div>
+            <div className="dutylog-editor-col" data-slot-open="true">
+              <SectorEditor key={selected.id} {...editorProps(selected, selIndex)} />
+            </div>
+          </>
+        ) : sectorRows}
       </div>
 
       <div style={secLabel}>DUTY NOTES</div>

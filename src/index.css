@@ -629,16 +629,17 @@ html[data-hico="true"] .cp-input:focus {
   .dutylog-aircraft-list > :only-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 3px); }
 }
 
-/* Sectors: a list of one-line rows (left) and the one open sector (right, stays in view while the list
-   scrolls). On a phone the open sector simply opens in place, between the rows. --n = number of rows. */
+/* Sectors: a panel of one-line rows (left; the open row has its totals box under it) and the one open sector's editor
+   (right, stays in view while the list scrolls). On a phone the totals box and the editor open in place, under their row. */
 @media (orientation: landscape), (min-width: 640px) {
   .dutylog-sector-list {
-    display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 1fr);
-    grid-template-rows: repeat(var(--n, 1), auto) 1fr;
-    column-gap: 14px; row-gap: 6px; align-items: start;
+    display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 1fr); column-gap: 14px; align-items: start;
   }
-  .dutylog-sector-list > .dutylog-srow { grid-column: 1; }
-  .dutylog-sector-list > .dutylog-open { grid-column: 2; grid-row: 1 / -1; position: sticky; top: calc(var(--cb-top-chrome, 0px) + 8px); }
+  .dutylog-sector-panel {
+    display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 8px;
+    border: 1px solid var(--cp-border2); background: color-mix(in srgb, var(--cp-bg3) 55%, var(--cp-bg));
+  }
+  .dutylog-sector-list > .dutylog-editor-col { position: sticky; top: calc(var(--cb-top-chrome, 0px) + 8px); }
 }
 
 /* ── Currency: one column on phones, two from 768px (inputs + rate source left, list right) ── */
@@ -741,7 +742,7 @@ html[data-hico="true"] .cp-input:focus {
 /* Phone landscape (short viewport height) — tighten card spacing so 2 aircraft
    + 2 sectors have a better chance of fitting without scrolling. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .dutylog-aircraft-list > .dutylog-open, .dutylog-sector-list > .dutylog-open { padding: 6px 8px; }
+  .dutylog-aircraft-list > .dutylog-open, .dutylog-sector-list .dutylog-open { padding: 6px 8px; }
 }
 
 /* Crew — single column (portrait) vs 2 evenly-split columns (landscape). */

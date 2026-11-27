@@ -324,8 +324,14 @@ when asked. The service worker caches aggressively; users get an update prompt
   `index.css`)** — the Remarks window and DUTY NOTES use `AutoGrowTextarea`: it keeps its starting height, grows with
   the text up to 1.5x that, then scrolls (no drag-resize handle). Sectors are one-line rows. Aircraft are always-open cards on a wide screen (`useWide()`, the same test as the CSS: two side by side, a single one centered at half width, no fold arrow) and one-line rows on a phone (always start closed; a big ▾ / ▴ button opens and folds them, reg · type · config on the row); REMOVE AIRCRAFT sits at the card's foot, REMOVE SECTOR at the left of the sector footer (‹ SECTOR x of y › on the right), both asking CANCEL / REMOVE first, so delete is never beside the fold button; unselected sector rows show no icon, the selected one a ●; each aircraft card is framed in its aircraft colour;
   sector: flight, route, aircraft chip), ONE sector open at a time. Wide screens (landscape or ≥640px): the rows in a
-  left column, the open sector's editor in a right column that stays in view (`position: sticky`); phone: the editor
-  opens in place between the rows. The editor ends with ‹ SECTOR x of y › (buttons only, no keyboard arrows); ENG OUT is
+  left panel (`.dutylog-sector-panel`), the open sector's editor in a right column that stays in view (`position: sticky`); phone: the
+  editor opens in place under its row. The open row has a TOTALS BOX under it (`TotalsBox`, figures in `utils/dutyTotals.js`, tested):
+  the whole duty's TOTAL BLOCK TIME big (off block → on block, added over the sectors that have both times; "2 of 3 sectors counted"
+  when some are skipped), then this sector's block time, flight time (T/O → LDG) and burn (fuel off − fuel on block; not counted if on
+  is more than off). With one sector the block time is only the big number. The box folds open under the picked row and the one
+  that was open folds shut (`Collapse`, per row); on a phone the editor does the same (`data-slot-open` marks the open one, and the
+  page scrolls to it once the fold is done). `FOLD` sets Collapse's duration to match the moment it drops the content (the
+  app-wide `.cp-collapse` rule in oxygen.css runs 1.8x longer than that timer and cut the tall editor off). Figures roll via `RollDigits`. The editor ends with ‹ SECTOR x of y › (buttons only, no keyboard arrows); ENG OUT is
   always shown and + ADD REMARKS is a button. Each sector has its own colour (`sectorRowColors`, 8, ordered so look-alike
   colours are never neighbours) on its row's left bar; the open sector's frame uses that colour all round, 5px on the
   left; the aircraft shows as a solid chip with white text and frames its card (`aircraftStripeColors`: dark ochre-brown and deep ultramarine, chosen to look nothing like the 8 bright sector colours — measured with CIEDE2000, keep it that way if you change either list). The same colours colour each duty's strip in the Duty Log
