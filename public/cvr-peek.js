@@ -68,6 +68,21 @@
     return i < 0 ? 0 : i
   }
 
+  // The source of `function name(...) { ... }` in a page's code (by counting braces; strings that hold unbalanced braces can fool it), or ''.
+  function extractFunction(code, name, max = 8000) {
+    const c = String(code ?? '')
+    const m = new RegExp(`(?:async\\s+)?function\\s+${name}\\s*\\(`).exec(c)
+    if (!m) return ''
+    const open = c.indexOf('{', m.index)
+    if (open < 0) return ''
+    let depth = 0
+    for (let i = open; i < c.length; i++) {
+      if (c[i] === '{') depth++
+      else if (c[i] === '}' && --depth === 0) { const src = c.slice(m.index, i + 1); return src.length > max ? src.slice(0, max) + '…(cut)' : src }
+    }
+    return c.slice(m.index, m.index + max) + '…(no end found)'
+  }
+
   // Sections ({ title, body }) as parts of at most `max` characters, never splitting a section unless it alone is too long.
   function chunkSections(sections, max = 24000) {
     const parts = []
@@ -88,7 +103,7 @@
     return parts
   }
 
-  globalThis.__cbPeek = { htmlText, cleanHtml, parseNodes, parseCrew, findEndpoints, pickPic, chunkSections }
+  globalThis.__cbPeek = { htmlText, cleanHtml, parseNodes, parseCrew, findEndpoints, pickPic, chunkSections, extractFunction }
   if (typeof document === 'undefined') return
 
   // ── Runtime ──────────────────────────────────────────────────────────────────────────────────
@@ -142,6 +157,44 @@
   }
   const getText = async (url) => { const r = await get(url); r.body = await r.res.text(); return r }
   const headOnly = async (url) => { const r = await get(url); try { await r.res.body?.cancel() } catch (_) { /* done */ } return r }
+
+  // The page's own code, inline and same-origin files.
+  async function pageCode() {
+    let code = [...document.scripts].filter(s => !s.src).map(s => s.textContent).join('\n')
+    for (const u of [...document.scripts].filter(s => s.src && new URL(s.src).origin === location.origin).map(s => s.src).slice(0, 12)) {
+      try { code += '\n' + (await (await fetch(u)).text()).slice(0, 800000) } catch (_) { /* skip */ }
+    }
+    return code
+  }
+
+  // EXPORT CHECK: what the page's export (and edit / sync) functions do, and what the page offers around them. It only READS the page's own
+  // code and elements: nothing is fetched except the page's script files, and no function is called.
+  async function exportCheck() {
+    say('Reading the page…')
+    const code = await pageCode()
+    const sections = []
+    const names = [...new Set((code.match(/(?:async\s+)?function\s+([A-Za-z_]\w*)/g) || []).map(x => x.replace(/^(async\s+)?function\s+/, '')))]
+    const wanted = names.filter(n => /export|download|csv|excel|xls|print|sync|edit|submit|preview|folder|filter|month|search|load|refresh|page/i.test(n))
+    sections.push({ title: 'FUNCTIONS IN THE PAGE (all names)', body: names.join(', ') })
+    sections.push({ title: 'SOURCE OF THE FUNCTIONS THAT MATTER (export, download, sync, edit, submit, filter, page …)', body: wanted.map(n => extractFunction(code, n)).filter(Boolean).join('\n\n') || 'none found' })
+    // every place the code mentions an export address, with what is around it
+    const ctx = []
+    for (const m of code.matchAll(/\/VoyageReports\/(Export|CreateSync|Update|Edit)\w*/g)) ctx.push(`…${tidy(code.slice(Math.max(0, m.index - 220), m.index + 260))}…`)
+    sections.push({ title: 'WHERE THE CODE USES THE EXPORT / SYNC / UPDATE / EDIT ADDRESSES', body: [...new Set(ctx)].join('\n\n') || 'none' })
+    // the page's own controls: anything about export, and every filter (month, year, search, page)
+    const hits = [...document.querySelectorAll('button,a,form,[onclick]')].filter(e => /export|download|csv|excel/i.test(e.outerHTML.slice(0, 600)) && !e.closest('.roster-item'))
+    sections.push({ title: 'CONTROLS ON THE PAGE ABOUT EXPORT / DOWNLOAD (outside the flight rows)', body: hits.map(e => tidy(e.outerHTML).slice(0, 700)).join('\n\n') || 'none' })
+    const inputs = [...document.querySelectorAll('input,select,textarea')].filter(e => !e.closest('.roster-item'))
+    sections.push({ title: 'FILTERS AND INPUTS ON THE PAGE', body: inputs.slice(0, 40).map(e => `${e.tagName.toLowerCase()} id=${e.id} name=${e.name} type=${e.type || ''} value="${String(e.value).slice(0, 40)}"` + (e.tagName === 'SELECT' ? ` options: ${[...e.options].slice(0, 14).map(o => o.textContent.trim()).join(' | ')}` : '')).join('\n') || 'none' })
+    const links = [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).filter(h => /page|month|year|from|to=|date|\?/.test(h || '') && !/^javascript|^#/.test(h))
+    sections.push({ title: 'LINKS ON THE PAGE WITH A MONTH / PAGE / DATE IN THEM', body: `${location.href}\n` + ([...new Set(links)].slice(0, 30).join('\n') || 'none') })
+    const parts = chunkSections(sections)
+    const text = parts.map((p, i) => `=== PART ${i + 1} OF ${parts.length} ===\n${p}`).join('\n')
+    say(text)
+    title.textContent = `CVR INSPECTOR · export check done · ${parts.length} part(s)`
+    parts.forEach((p, i) => mk(`COPY PART ${i + 1}`, async () => { area.value = `=== PART ${i + 1} OF ${parts.length} ===\n${p}`; area.select(); try { await navigator.clipboard.writeText(area.value) } catch (_) { document.execCommand('copy') } }))
+    mk('SHOW ALL', () => say(text))
+  }
 
   async function run() {
     const log = []
@@ -281,5 +334,10 @@
     }))
     mk('SHOW ALL', () => say(text))
   }
-  run().catch(e => { say('The inspector stopped: ' + e.message + '\n\n' + area.value) })
+  // Which scan? The full scan reads the latest 10 flights (about a minute); the export check only reads the page's own code and controls.
+  const stopped = (e) => say('The inspector stopped: ' + e.message + '\n\n' + area.value)
+  say('Choose a scan:\n\nFULL SCAN: the latest 10 flights, every report and file (about a minute).\nEXPORT CHECK: what the page\'s export / sync / edit functions do (a few seconds, reads the page only).')
+  const go = (fn) => { bar.querySelectorAll('button.choose').forEach(b => b.remove()); fn().catch(stopped) }
+  mk('FULL SCAN', () => go(run)).classList.add('choose')
+  mk('EXPORT CHECK', () => go(exportCheck)).classList.add('choose')
 })()

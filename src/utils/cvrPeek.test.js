@@ -97,6 +97,20 @@ describe('cleanHtml and htmlText', () => {
   })
 })
 
+describe('extractFunction', () => {
+  const code = `var a = 1;
+function exportReports() { var u = '/VoyageReports/Export?from=' + from; if (x) { go(u) } return 1 }
+async function other(id) { fetch('/x') }`
+  it('cuts one function out of the code, braces and all', () => {
+    expect(P.extractFunction(code, 'exportReports')).toBe(`function exportReports() { var u = '/VoyageReports/Export?from=' + from; if (x) { go(u) } return 1 }`)
+    expect(P.extractFunction(code, 'other')).toBe(`async function other(id) { fetch('/x') }`)
+  })
+  it('is empty for a function that is not there', () => expect(P.extractFunction(code, 'nope')).toBe(''))
+  it('cuts a very long function and says so', () => {
+    expect(P.extractFunction('function big() { ' + 'x();'.repeat(5000) + ' }', 'big', 100)).toMatch(/…\(cut\)$/)
+  })
+})
+
 describe('chunkSections', () => {
   const sec = (n, len) => ({ title: 'S' + n, body: 'b'.repeat(len) })
   it('keeps sections whole and starts a new part when the next would not fit', () => {

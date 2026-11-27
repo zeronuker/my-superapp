@@ -294,8 +294,9 @@ when asked. The service worker caches aggressively; users get an update prompt
   report numbers per flight; the PIC's is chosen by the crew table), the label/value pairs read from the page's text nodes (`parseNodes`), the crew
   table (`parseCrew`), each flight's package file list, the addresses and function names in the page's own code, and, for the newest flight, every
   package file (size, type, start of text), the whole report as cleaned raw HTML and the headers of its download links. The result is cut into
-  parts (`chunkSections`), each with its own COPY button; names are NOT hidden; nothing is uploaded. Delete the script, the button and the test
-  once CVR's data is understood.
+  parts (`chunkSections`), each with its own COPY button; names are NOT hidden; nothing is uploaded. The box first asks FULL SCAN or EXPORT CHECK
+  (the second only reads the page's own code and controls: the source of its export / sync / edit functions via `extractFunction`, its filters and
+  links, nothing fetched). Delete the script, the button and the test once CVR's data is understood.
 - **Flight Details tab (`FlightDetailsTab.jsx`, `utils/ofpDetails.js`,
   `utils/flightDetailsCalc.js`)** — the briefing overlay's first tab, only for a
   briefing started from an imported OFP (`route.flightDetails`, built in
