@@ -6,7 +6,9 @@ const mono = 'var(--cb-font-mono)'
 // Shown in the picture area while a satellite or winds picture is built from nothing: a satellite circling a globe,
 // a line of text, and one chip per step lighting up in turn. For show only, like the METAR/TAF loader: the steps run
 // on a timer, and the last one keeps blinking if the picture is slow.
-export default function SatLoader({ steps }) {
+// `art` replaces the globe; `cover` makes it fill its (positioned) parent with the brand grid and corner marks,
+// and `style` then places it (BriefingView's cover over the map card while an OFP is added).
+export default function SatLoader({ steps, art, cover, style }) {
   const [done, setDone] = useState(0)
 
   useEffect(() => {
@@ -18,11 +20,13 @@ export default function SatLoader({ steps }) {
   const label = done < steps.length ? steps[done].text : 'Finishing picture'
 
   return (
-    <div role="status" aria-live="polite" style={{
+    <div role="status" aria-live="polite" className={cover ? 'cp-loader-cover' : undefined} style={{
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16,
       padding: '32px 10px 28px', border: '1px solid var(--cp-border)', borderRadius: 6, background: 'var(--cp-bg2)',
+      ...style,
     }}>
-      <div className="cp-orbit-art" aria-hidden="true">
+      {cover && ['tl', 'tr', 'bl', 'br'].map(c => <span key={c} className={`cp-loader-corner ${c}`} aria-hidden="true" />)}
+      {art ?? <div className="cp-orbit-art" aria-hidden="true">
         <svg viewBox="0 0 160 110" width="160" height="110" fill="none" stroke="var(--cp-acc)">
           <ellipse cx="80" cy="55" rx="68" ry="24" strokeWidth="1" strokeDasharray="3 5" opacity="0.35" />
           <circle cx="80" cy="55" r="26" strokeWidth="1.6" />
@@ -37,7 +41,7 @@ export default function SatLoader({ steps }) {
             <rect x="17" y="9" width="6" height="6" />
           </svg>
         </div>
-      </div>
+      </div>}
 
       <div className="cp-label">{label}…</div>
 

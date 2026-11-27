@@ -327,6 +327,44 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
   animation: cp-orbit 3.2s linear infinite;
 }
 .cp-chip-scan { animation: blink 0.9s ease-in-out infinite; }
+
+/* ── Loader shown over the map card while an OFP is added (SatLoader `cover` + OfpRouteArt) ── */
+.cp-loader-cover { justify-content: center; overflow: hidden; }
+.cp-loader-cover::before { /* faint brand grid */
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.55;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 23px, var(--cp-border2) 23px 24px),
+    repeating-linear-gradient(90deg, transparent 0 23px, var(--cp-border2) 23px 24px);
+}
+.cp-loader-cover::after { /* gradient stripe */
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+  background: linear-gradient(135deg, #3FE0C5 0%, #3B8DFF 55%, #5B6BFF 100%);
+}
+.cp-loader-cover > * { position: relative; }
+.cp-loader-corner { position: absolute !important; width: 12px; height: 12px; border: 0 solid var(--cp-acc); animation: cp-corner-pulse 1.6s ease-in-out infinite; }
+.cp-loader-corner.tl { top: 10px; left: 10px; border-top-width: 2px; border-left-width: 2px; }
+.cp-loader-corner.tr { top: 10px; right: 10px; border-top-width: 2px; border-right-width: 2px; }
+.cp-loader-corner.bl { bottom: 10px; left: 10px; border-bottom-width: 2px; border-left-width: 2px; }
+.cp-loader-corner.br { bottom: 10px; right: 10px; border-bottom-width: 2px; border-right-width: 2px; }
+.cp-route-art { position: relative; width: 200px; height: 90px; flex: none; }
+.cp-route-art svg { position: absolute; inset: 0; overflow: visible; }
+.cp-route-base { stroke: var(--cp-acc); opacity: 0.3; stroke-width: 1; stroke-dasharray: 3 5; fill: none; }
+.cp-route-draw { stroke: var(--cp-acc); stroke-width: 2; fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: cp-route-draw 2.1s cubic-bezier(.45, 0, .25, 1) infinite; }
+.cp-route-ap { fill: var(--cp-bg2); stroke: var(--cp-acc); stroke-width: 1.6; }
+.cp-route-code { font: 500 9px var(--cb-font-mono); letter-spacing: 0.1em; fill: var(--cp-txt); text-anchor: middle; }
+.cp-route-art .cp-route-plane {
+  inset: auto; left: 0; top: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; color: var(--cp-acc);
+  offset-path: path('M 24 60 Q 100 -10 176 60'); offset-rotate: auto; offset-distance: 0%;
+  animation: cp-route-fly 2.1s cubic-bezier(.45, 0, .25, 1) infinite;
+  filter: drop-shadow(0 0 4px rgba(var(--cp-acc-rgb, 63,224,197), 0.8));
+}
+@keyframes cp-route-draw { 0% { stroke-dashoffset: 1; } 85%, 100% { stroke-dashoffset: 0; } }
+@keyframes cp-route-fly { 0% { offset-distance: 0%; } 85%, 100% { offset-distance: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .cp-route-art .cp-route-plane { animation: none; offset-distance: 50%; }
+  .cp-route-draw { animation: none; stroke-dashoffset: 0.15; }
+  .cp-loader-corner { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .cp-orbiter { animation: none; offset-distance: 25%; }
   .cp-chip-scan { animation: none; }

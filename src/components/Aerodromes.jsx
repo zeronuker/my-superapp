@@ -4,6 +4,7 @@ import RadarSweepLoader, { computeAnimDuration } from './RadarSweepLoader'
 import { getRoleStyle } from '../utils/metarSeverity'
 import { useCalculatorStore } from '../store/calculatorStore'
 import ResetButton from './ResetButton'
+import ModeStrip from './ModeStrip'
 
 // Airline logos and names — same public, CORS-open, key-less endpoint Malaysia
 // Airports' own site calls client-side. Cached at module scope so the list
@@ -28,6 +29,8 @@ async function loadAirlineLogos() {
   }
   return airlineLogosCache
 }
+
+const DIRECTIONS = [{ id: 'D', label: 'Departure' }, { id: 'A', label: 'Arrival' }]
 
 const AIRPORTS = [
   { label: 'KUL — KLIA Terminal 1', value: 'KLIA' },
@@ -284,18 +287,7 @@ export default function Aerodromes() {
         <div className="cp-divider" />
       </div>
 
-      <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
-        <button
-          className={`cp-btn${direction === 'D' ? ' active' : ''}`}
-          style={{ flex: 1 }}
-          onClick={() => setField({ direction: 'D' })}
-        >Departure</button>
-        <button
-          className={`cp-btn${direction === 'A' ? ' active' : ''}`}
-          style={{ flex: 1 }}
-          onClick={() => setField({ direction: 'A' })}
-        >Arrival</button>
-      </div>
+      <ModeStrip options={DIRECTIONS} value={direction} onChange={d => setField({ direction: d })} marginBottom={10} />
 
       <div style={{ marginBottom: 10 }}>
         <div style={label}>Airport</div>
@@ -335,8 +327,13 @@ export default function Aerodromes() {
           value={query}
           onChange={e => { setField({ query: e.target.value }); if (error) setError(null) }}
           onKeyDown={e => { if (e.key === 'Enter') search() }}
+          style={{ minWidth: 0 }}
         />
-        <button className="cp-btn" onClick={search} disabled={loading} style={{ whiteSpace: 'nowrap' }}>
+        {/* `.cp-btn` clips its overflow, which lets a flex item shrink below its text: on a phone the box squeezed the
+            button and cut "Searching…". It keeps a width that fits that label in full (so the label change never moves
+            anything) and the box gives way. The shimmer while busy is the same as the other fetch buttons. */}
+        <button className={`cp-btn cp-fetch-btn${loading ? ' busy' : ''}`} onClick={search} disabled={loading}
+          style={{ whiteSpace: 'nowrap', flexShrink: 0, minWidth: 124 }}>
           {loading ? 'Searching…' : 'Search'}
         </button>
       </div>

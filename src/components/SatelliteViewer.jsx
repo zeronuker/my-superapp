@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useCalculatorStore } from '../store/calculatorStore'
 import { ModuleHeader } from './ModuleChrome'
-import BriefingTabBar from './BriefingTabBar'
+import ModeStrip from './ModeStrip'
 import Seg from './Seg'
 import LinkPicker from './LinkPicker'
 import { AddChip, MenuChip } from './LinkChips'
@@ -112,7 +112,7 @@ export default function SatelliteViewer() {
     <div>
       <ModuleHeader title="SATELLITE" subtitle="CLOUD · WINDS ALOFT · STORMS" />
 
-      <BriefingTabBar tabs={VIEWS} active={view} onSelect={id => { setView(id); setSeen(s => ({ ...s, [id]: true })) }} />
+      <ModeStrip options={VIEWS} value={view} onChange={id => { setView(id); setSeen(s => ({ ...s, [id]: true })) }} marginBottom={16} />
 
       <SectionHeader title="Source" />
       <div className="cp-label" style={{ marginBottom: 4 }}>BRIEFING</div>

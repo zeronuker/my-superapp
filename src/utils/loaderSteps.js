@@ -23,6 +23,13 @@ export const STORM_STEPS = [
   { chip: 'DRAWING MAP', text: 'Drawing map' },
 ]
 
+// Adding an OFP to a saved briefing (BriefingView's cover over the map card).
+export const OFP_STEPS = [
+  { chip: 'READING OFP', text: 'Reading OFP' },
+  { chip: 'PLOTTING ROUTE', text: 'Plotting route' },
+  { chip: 'DRAWING MAP', text: 'Drawing map' },
+]
+
 export const loaderMs = steps => steps.length * STEP_MS
 
 // How long a picture that is already built must still wait so every step shows (0 once the time is up).

@@ -65,13 +65,16 @@ function MatchChip({ field }) {
 // Per-entry sync status — derived from existing store fields, no new per-log
 // data needed: a log counts as synced once the store's lastSyncedAt (set by
 // any successful push) is at or after that log's own updatedAt.
-export const isLogSynced = (log, lastSyncedAt) => !!lastSyncedAt && log.updatedAt <= lastSyncedAt
+export const isLogSynced = (log, lastSyncedAt, logSyncedAt) => {
+  const at = Math.max(lastSyncedAt || 0, logSyncedAt?.[log.id] || 0)
+  return !!at && log.updatedAt <= at
+}
 
-function LogCard({ log, onOpen, onDelete, syncCode, lastSyncedAt, onSyncNow, syncBusy, query, matchField, briefings }) {
+function LogCard({ log, onOpen, onDelete, syncCode, lastSyncedAt, logSyncedAt, onSyncNow, busy, query, matchField, briefings }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const n = log.sectors.length
-  const synced = isLogSynced(log, lastSyncedAt)
-  const syncing = !!syncCode && rowSyncing(syncBusy, synced)
+  const synced = isLogSynced(log, lastSyncedAt, logSyncedAt)
+  const syncing = !!syncCode && rowSyncing(busy, synced)
   return (
     <div onClick={() => onOpen(log.id)} className="cp-card-bg2" style={{
       display: 'flex', border: `1px solid ${syncing ? 'var(--cp-acc)' : 'var(--cp-border2)'}`, borderRadius: 6,
@@ -117,7 +120,7 @@ function LogCard({ log, onOpen, onDelete, syncCode, lastSyncedAt, onSyncNow, syn
               ...(briefings ? { color: 'var(--cp-yellow)', border: '1px solid var(--cp-yellow)' } : { color: 'var(--cp-dim)', border: '1px solid var(--cp-border2)' }),
             }}>{briefings ? `${briefings} BRIEFING${briefings === 1 ? '' : 'S'}` : 'NO BRIEFING'}</span>
             <MatchChip field={matchField} />
-            <SyncStatus syncCode={syncCode} synced={synced} busy={syncBusy} onSync={() => onSyncNow(log.id)} />
+            <SyncStatus syncCode={syncCode} synced={synced} busy={busy} onSync={() => onSyncNow(log.id)} />
           </span>
         </div>
       </div>
@@ -338,7 +341,7 @@ function SyncToast({ children, actions }) {
 
 export default function LogList({
   logs, onNew, onOpen, onDelete,
-  syncCode, lastSyncedAt, onSyncNow, syncBusy, syncError,
+  syncCode, lastSyncedAt, logSyncedAt, onSyncNow, syncingId, syncError,
   syncPromptId, onDismissSyncPrompt, onOpenSettings,
   onView, onImport,
   viewCodeHistory, onAddViewCode, onRemoveViewCode,
@@ -347,7 +350,7 @@ export default function LogList({
   const [query, setQuery] = useState('')
   const q = query.trim()
 
-  const [viewInput, setViewInput] = useState(() => viewCodeHistory[0] ?? '')
+  const [viewInput, setViewInput] = useState('')   // empty: the recent codes show as pills below it
   const [viewBusy, setViewBusy] = useState(false)
   const [pendingCode, setPendingCode] = useState('')
   const [viewError, setViewError] = useState('')
@@ -442,7 +445,7 @@ export default function LogList({
   const viewedUndated = q ? [] : filteredViewedLogs.filter(l => !parseLogYM(l))
   const renderLog = (log) => (
     <LogCard key={log.id} log={log} onOpen={onOpen} onDelete={onDelete}
-      syncCode={syncCode} lastSyncedAt={lastSyncedAt} onSyncNow={onSyncNow} syncBusy={syncBusy}
+      syncCode={syncCode} lastSyncedAt={lastSyncedAt} logSyncedAt={logSyncedAt} onSyncNow={onSyncNow} busy={syncingId === log.id}
       query={q} matchField={mineMatches?.get(log.id)} briefings={briefingCount(log, links)} />
   )
   const renderViewedLog = (log) => (

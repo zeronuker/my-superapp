@@ -29,6 +29,9 @@ import CartoRouteMap, { hasCartoLoadedBefore, sigmetPopupEl } from './CartoRoute
 import OfflineCoastlineMap from './OfflineCoastlineMap'
 import FlightDetailsTab from './FlightDetailsTab'
 import FromCvr from './FromCvr'
+import SatLoader from './SatLoader'
+import OfpRouteArt from './OfpRouteArt'
+import { OFP_STEPS, holdForLoader } from '../utils/loaderSteps'
 import { briefingDates } from '../utils/cvrRank'
 import SavedSatellite from './SavedSatellite'
 import BriefingTabBar from './BriefingTabBar'
@@ -777,12 +780,14 @@ export default function BriefingView() {
   if (ofpAsk) ofpAskShown.current = ofpAsk
   const ofpAskPresence = usePresence(!!ofpAsk)
   const [ofpJob, setOfpJob] = useState(null)        // { f, fd, pts }: the map is being redrawn
+  const ofpStartedAt = useRef(null)                // when the loader over the map came up: it stays for every step's turn
   const [cvrOpen, setCvrOpen] = useState(false)     // the "From CVR" picker (reuses the + NEW page's FromCvr list)
   const cvrPresence = usePresence(cvrOpen)
 
   const startOfp = (f) => {
     setOfpAsk(null)
     const fd = flightDetailsFrom(f, lookupAirport(f.dep)?.tz ?? null, lookupAirport(f.arr)?.tz ?? null)
+    ofpStartedAt.current = ofpStartedAt.current || Date.now()
     setOfpJob({ f, fd, pts: ofpWaypoints(f) })
     setOfpBusy('drawing')
   }
@@ -800,12 +805,12 @@ export default function BriefingView() {
     const file = e.target.files?.[0]
     e.target.value = ''   // lets the same file be chosen again
     if (!file || !localEntry) return
-    setOfpNote(''); setOfpBusy('reading')
+    setOfpNote(''); setOfpBusy('reading'); ofpStartedAt.current = Date.now()
     const r = await readOfpFile(file)
-    if (!r.ok) { setOfpNote(r.error); setOfpBusy(''); return }
+    if (!r.ok) { setOfpNote(r.error); setOfpBusy(''); ofpStartedAt.current = null; return }
     const f = ofpToFields(r)
     const warn = ofpMismatch(localEntry.route, f)
-    if (warn) { setOfpBusy(''); setOfpAsk({ f, warn }); return }
+    if (warn) { setOfpBusy(''); ofpStartedAt.current = null; setOfpAsk({ f, warn }); return }
     startOfp(f)
   }
   useEffect(() => {
@@ -820,9 +825,11 @@ export default function BriefingView() {
         if (dead) return
         if (!snap) {
           setOfpNote("Couldn't redraw the map — check your connection and try again. Nothing was changed.")
-          setOfpJob(null); setOfpBusy(''); return
+          setOfpJob(null); setOfpBusy(''); ofpStartedAt.current = null; return
         }
       }
+      await holdForLoader(ofpStartedAt.current ?? Date.now(), OFP_STEPS)   // every loader step gets its turn
+      if (dead) return
       const next = applyOfp(localEntry, ofpJob.f, ofpJob.fd)
       const res = await attachOfp(localEntry.id, { ...next, ofpAt: Date.now() }, snap)
       if (dead) return
@@ -831,7 +838,7 @@ export default function BriefingView() {
         setActiveTab('flight')
         if (!ofpJob.pts) setOfpNote('OFP added. It has no waypoint positions, so the map was not redrawn.')
       }
-      setOfpJob(null); setOfpBusy('')
+      setOfpJob(null); setOfpBusy(''); ofpStartedAt.current = null
     })()
     return () => { dead = true }
   }, [ofpJob])  // eslint-disable-line react-hooks/exhaustive-deps
@@ -1208,11 +1215,18 @@ export default function BriefingView() {
                 onChange={pickOfp} style={{ display: 'none' }} aria-label="Choose OFP file" />}
               {ofpNote && <div role="status" style={{ fontSize: 11, color: 'var(--cp-yellow)', margin: '-6px 0 12px' }}>{ofpNote}</div>}
 
+              {/* flow-root keeps the card's bottom margin inside, so the cover below (which stops 20px short of the bottom) matches the card */}
+              <div style={{ position: 'relative', display: 'flow-root' }}>
               <RouteMap key={ofpJob?.pts ? 'redraw' : 'saved'} ref={routeMapRef} dep={route.dep} arr={route.arr} destAltList={destAltList} eraList={eraList} isOffline={isOffline}
                 mapSnapshot={ofpJob?.pts ? null : savedEntry?.mapSnapshot ?? null} mapView={savedEntry?.mapView ?? null} savedAt={savedEntry?.savedAt}
                 saved={isSaved && !ofpJob?.pts} redrawing={!!ofpJob?.pts} sigmets={sigmets}
                 routeFixes={ofpJob?.pts ?? data?.routeFixes} routeError={ofpJob?.pts ? null : data?.routeError}
                 fixNamesOn={ofpJob?.pts ? true : !!flightDetails && data?.routeFixes?.length > 0} />
+              {/* While an OFP is added the map card is covered: the old picture, the live map being photographed under it and the
+                  swap to the new picture are never seen. It lives outside RouteMap, which is rebuilt for the redraw. */}
+              {ofpBusy && <SatLoader cover steps={OFP_STEPS} art={<OfpRouteArt dep={route.dep} arr={route.arr} />}
+                style={{ position: 'absolute', inset: '0 0 20px 0', zIndex: 5, borderRadius: 10, padding: '14px 12px' }} />}
+              </div>
 
               <BriefingTabBar
                 tabs={tabs}

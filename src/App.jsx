@@ -539,7 +539,7 @@ export default function App() {
       {briefing.open && (
         <ErrorBoundary name="Briefing" resetKey={`${briefing.route?.dep}-${briefing.route?.arr}-${briefing.savedId || ''}-${briefing.open}`}>
           <Suspense fallback={null}>
-            <BriefingView key={`${JSON.stringify(briefing.route)}-${briefing.savedId || 'new'}`} />
+            <BriefingView key={briefing.savedId || `${JSON.stringify(briefing.route)}-new`} />
           </Suspense>
         </ErrorBoundary>
       )}

@@ -6,8 +6,7 @@ import LogEditor from './pages/LogEditor'
 import { generateSyncCode, pushLogs, viewLogs, claimAndRestore } from './services/sync'
 import { relativeTimeFromNow } from './utils/relativeTime'
 import { useCalculatorStore } from '../../store/calculatorStore'
-import { syncBriefingsNow, syncLinkedBriefings } from '../../services/briefingCloud'
-import { resolveLinks } from '../../utils/briefingLink'
+import { syncBriefingsNow, syncOneLog } from '../../services/briefingCloud'
 import { Dots, SyncBar } from '../../components/SyncStatus'
 import { useTransitionAnim } from '../../useTransitionAnim'
 
@@ -20,7 +19,7 @@ export default function DutyLogModule({ onOpenSettings, animStyle }) {
     addAircraft, removeAircraft, updateAircraft,
     addSector, removeSector, updateSector,
     addCrew, updateCrew, removeCrew, copyCrew,
-    syncCode, lastSyncedAt, markSynced, replaceLogs, ensureDeviceId,
+    syncCode, lastSyncedAt, logSyncedAt, markSynced, replaceLogs, ensureDeviceId,
     viewCodeHistory, addViewCode, removeViewCode,
   } = useDutyLogStore()
 
@@ -33,7 +32,7 @@ export default function DutyLogModule({ onOpenSettings, animStyle }) {
   // unlike the mockup's flat list, "+ NEW" here jumps straight into the editor.
   const [justCreatedId, setJustCreatedId] = useState(null)
   const [syncPromptId, setSyncPromptId] = useState(null)
-  const [syncBusy, setSyncBusy] = useState(false)
+  const [syncingId, setSyncingId] = useState(null)   // the log whose card SYNC is running
   const [syncError, setSyncError] = useState('')
 
   // If the log being edited disappears (e.g. deleted), fall back to the list.
@@ -60,24 +59,19 @@ export default function DutyLogModule({ onOpenSettings, animStyle }) {
     if (id === syncPromptId) setSyncPromptId(null)
   }
 
-  // A log card's SYNC: all the duty logs go up, then the briefings linked to the card's log (if any).
+  // A log card's SYNC: only that log goes up. One at a time.
   const handleSyncNow = async (logId) => {
-    if (!syncCode) return
+    if (!syncCode || syncingId) return
     setSyncError('')
-    setSyncBusy(true)
+    setSyncingId(logId)
     try {
-      const deviceId = ensureDeviceId()
-      await pushLogs(syncCode, logs, deviceId)
-      markSynced(syncCode)
-      const { bySector } = resolveLinks(logs, useCalculatorStore.getState().briefing.saves)
-      const linked = (logs.find(l => l.id === logId)?.sectors ?? []).map(s => bySector.get(s.id)?.saveId).filter(Boolean)
-      await syncLinkedBriefings(linked)
+      await syncOneLog(logId)
     } catch (e) {
       setSyncError(e.status === 403
         ? 'This device no longer owns this code — ownership was transferred to another device.'
         : e.message)
     } finally {
-      setSyncBusy(false)
+      setSyncingId(null)
     }
   }
 
@@ -109,8 +103,9 @@ export default function DutyLogModule({ onOpenSettings, animStyle }) {
           onDelete={handleDeleteFromList}
           syncCode={syncCode}
           lastSyncedAt={lastSyncedAt}
+          logSyncedAt={logSyncedAt}
           onSyncNow={handleSyncNow}
-          syncBusy={syncBusy}
+          syncingId={syncingId}
           syncError={syncError}
           syncPromptId={syncPromptId}
           onDismissSyncPrompt={() => setSyncPromptId(null)}
@@ -137,7 +132,8 @@ export function DutyLogBackupSync() {
   const briefingSaves = useCalculatorStore(s => s.briefing.saves)
   const briefingCloud = useCalculatorStore(s => s.briefing.cloud)
   const briefingsBackedUp = briefingSaves.filter(b => briefingCloud.synced[b.id] === b.name).length
-  const logsBackedUp = logs.filter(l => isLogSynced(l, lastSyncedAt)).length
+  const logSyncedAt = useDutyLogStore(s => s.logSyncedAt)
+  const logsBackedUp = logs.filter(l => isLogSynced(l, lastSyncedAt, logSyncedAt)).length
 
   const [copied, setCopied] = useState(false)
   const [copiedBookmark, setCopiedBookmark] = useState(false)

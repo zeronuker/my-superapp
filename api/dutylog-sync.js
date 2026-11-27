@@ -10,6 +10,7 @@
  *
  * GET  /api/dutylog-sync?code=XXXX-XXXX-XXXX   -> { logs, updatedAt }                  read-only view, no ownership check
  * PUT  /api/dutylog-sync?code=XXXX-XXXX-XXXX   body: { logs: [...], deviceId }         push — owner-only, auto-claims if unowned
+ * PUT  /api/dutylog-sync?code=XXXX-XXXX-XXXX&logId=ID  body: { log, deviceId }          push ONE log (replaced, or added) — the others stay
  * POST /api/dutylog-sync?code=XXXX-XXXX-XXXX   body: { deviceId }                      claim + restore — transfers ownership
  *
  * Saved briefings share the same code, owner and device id. They are far bigger than a
@@ -275,15 +276,19 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'PUT') {
-    const logs = req.body?.logs
+    // ?logId=X with body { log }: replace (or add) just that one log and leave the others as they are.
+    const logId = req.query.logId
+    const one = req.body?.log
+    let logs = req.body?.logs
     const deviceId = req.body?.deviceId
-    if (!Array.isArray(logs)) {
-      return res.status(400).json({ error: 'logs array required' })
+    if (logId ? one?.id !== logId : !Array.isArray(logs)) {
+      return res.status(400).json({ error: logId ? 'log with that id required' : 'logs array required' })
     }
     if (!deviceId) {
       return res.status(400).json({ error: 'deviceId required' })
     }
-    if (Buffer.byteLength(JSON.stringify(logs)) > MAX_PAYLOAD_BYTES) {
+    const tooBig = (l) => Buffer.byteLength(JSON.stringify(l)) > MAX_PAYLOAD_BYTES
+    if (!logId && tooBig(logs)) {
       return res.status(413).json({ error: 'backup too large' })
     }
     try {
@@ -291,6 +296,11 @@ export default async function handler(req, res) {
       const existingOwner = snap.exists ? snap.data().ownerDeviceId : null
       if (existingOwner && existingOwner !== deviceId) {
         return res.status(403).json({ error: 'this code is owned by another device' })
+      }
+      if (logId) {
+        const have = snap.exists ? snap.data().logs ?? [] : []
+        logs = have.some(l => l.id === logId) ? have.map(l => (l.id === logId ? one : l)) : [...have, one]
+        if (tooBig(logs)) return res.status(413).json({ error: 'backup too large' })
       }
       // Merge, and leave the owner alone when there is one: a claim made a moment ago must not be undone.
       await ref.set(existingOwner ? { logs, updatedAt: Date.now() } : { logs, updatedAt: Date.now(), ownerDeviceId: deviceId }, { merge: true })

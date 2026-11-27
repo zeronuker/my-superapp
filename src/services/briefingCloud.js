@@ -11,7 +11,7 @@
 import { briefingRow } from '../utils/savedBriefings'
 import { useCalculatorStore } from '../store/calculatorStore'
 import useDutyLogStore from '../modules/dutylog/store/dutylogStore'
-import { pushLogs } from '../modules/dutylog/services/sync'
+import { pushLog } from '../modules/dutylog/services/sync'
 import { fetchTimeout } from '../utils/fetchTimeout'
 
 // The server refuses a document over 900 000 bytes; a data URL is plain ASCII.
@@ -179,22 +179,26 @@ export async function syncBriefingsNow(onProgress) {
   setBriefingCloud({ at: Date.now(), synced })
 }
 
-// A saved briefing's SYNC when it is linked to a duty log: the duty logs go up too (they always go as a set).
-export async function syncLogsNow() {
-  const { syncCode, logs, ensureDeviceId, markSynced } = useDutyLogStore.getState()
+// A saved briefing's own SYNC: just that briefing goes up (always, so a changed link goes too); nothing else is
+// sent and nothing is deleted in the cloud.
+export async function syncOneBriefing(id) {
+  const { syncCode, ensureDeviceId } = useDutyLogStore.getState()
   if (!syncCode) throw new Error('Create a cloud sync code in Settings first.')
-  await pushLogs(syncCode, logs, ensureDeviceId())
-  markSynced(syncCode)
+  const save = useCalculatorStore.getState().briefing.saves.find(b => b.id === id)
+  if (!save) return
+  const sent = await pushSaves(syncCode, ensureDeviceId(), [save])
+  const { briefing, setBriefingCloud } = useCalculatorStore.getState()   // read again: the send took a while
+  setBriefingCloud({ at: Date.now(), synced: { ...briefing.cloud.synced, ...sent } })
 }
 
-// A Duty Log card's SYNC: just the briefings linked to that log go up, the others are left alone.
-export async function syncLinkedBriefings(saveIds) {
-  const { syncCode, ensureDeviceId } = useDutyLogStore.getState()
-  const { briefing, setBriefingCloud } = useCalculatorStore.getState()
-  const saves = briefing.saves.filter(b => saveIds.includes(b.id))
-  if (!saves.length) return
-  const sent = await pushSaves(syncCode, ensureDeviceId(), saves)
-  setBriefingCloud({ at: Date.now(), synced: { ...briefing.cloud.synced, ...sent } })
+// A duty log's own SYNC: just that log goes up; the other logs and all briefings are left alone.
+export async function syncOneLog(id) {
+  const { syncCode, logs, ensureDeviceId, markLogSynced } = useDutyLogStore.getState()
+  if (!syncCode) throw new Error('Create a cloud sync code in Settings first.')
+  const log = logs.find(l => l.id === id)
+  if (!log) return
+  await pushLog(syncCode, log, ensureDeviceId())
+  markLogSynced(id)
 }
 
 // VIEW: read-only list of what the code holds.

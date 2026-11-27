@@ -21,7 +21,7 @@ import Collapse from './Collapse'
 import { Field, TimeCol, Chip } from './OfpBits'
 import { useOnlineStatus } from '../utils/useOnlineStatus'
 import useDutyLogStore from '../modules/dutylog/store/dutylogStore'
-import { syncBriefingsNow, syncLogsNow } from '../services/briefingCloud'
+import { syncOneBriefing } from '../services/briefingCloud'
 import { CloudView, BriefingRowText } from './SavedBriefingsCloud'
 import { ModuleHeader } from './ModuleChrome'
 import { useTransitionAnim, animDurationMs } from '../useTransitionAnim'
@@ -100,17 +100,15 @@ export default function BriefingModule() {
   const fileRef = useRef(null)
   const topRef = useRef(null)   // the FROM OFP | MANUAL switch, just above the OFP card
   const syncCode = useDutyLogStore(s => s.syncCode)
-  const [syncBusy, setSyncBusy] = useState(false)
+  const [syncingId, setSyncingId] = useState(null)   // the briefing whose row SYNC is running
   const [syncError, setSyncError] = useState('')
   const [deletingId, setDeletingId] = useState(null)   // saved briefing awaiting delete confirmation
-  // A row's SYNC: the saved briefings go up, then the duty logs too if that briefing is linked to one.
+  // A row's SYNC: only that briefing goes up. One at a time.
   const syncNow = async (saveId) => {
-    setSyncError(''); setSyncBusy(true)
-    try {
-      await syncBriefingsNow()
-      if (links.bySave.has(saveId)) await syncLogsNow()
-    } catch (e) { setSyncError(e.message) }
-    setSyncBusy(false)
+    if (syncingId) return
+    setSyncError(''); setSyncingId(saveId)
+    try { await syncOneBriefing(saveId) } catch (e) { setSyncError(e.message) }
+    setSyncingId(null)
   }
 
   useEffect(() => {
@@ -442,7 +440,7 @@ export default function BriefingModule() {
             }
             renderItem={b => {
             const synced = cloud.synced[b.id] === b.name
-            const syncing = rowSyncing(syncBusy, synced)
+            const syncing = rowSyncing(syncingId === b.id, synced)
             return (
               <div key={b.id} style={{ position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px', marginBottom: 8, border: `1px solid ${syncing ? 'var(--cp-acc)' : 'var(--cp-border)'}`, borderRadius: 10, background: 'var(--cp-bg2)' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -451,7 +449,7 @@ export default function BriefingModule() {
                   onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSavedBriefing(b.id) } }}
                   style={{ width: '100%', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}>
                   <BriefingRowText r={briefingRow(b)} logged={links.bySave.has(b.id)}
-                    status={<SyncStatus syncCode={syncCode} synced={synced} busy={syncBusy} onSync={() => syncNow(b.id)} />}
+                    status={<SyncStatus syncCode={syncCode} synced={synced} busy={syncingId === b.id} onSync={() => syncNow(b.id)} />}
                     action={<ExportBriefingButton entry={b} link={links.bySave.get(b.id)} dutyLogs={dutyLogs} />} />
                 </div>
                 </div>

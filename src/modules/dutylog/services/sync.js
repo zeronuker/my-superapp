@@ -21,11 +21,11 @@ export function generateSyncCode() {
   return groups.join('-')
 }
 
-export async function pushLogs(code, logs, deviceId) {
-  const res = await fetchTimeout(`/api/dutylog-sync?code=${encodeURIComponent(code)}`, {
+async function put(url, body) {
+  const res = await fetchTimeout(url, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ logs, deviceId }),
+    body: JSON.stringify(body),
   })
   if (!res.ok) {
     const data = await res.json().catch(() => ({}))
@@ -34,6 +34,14 @@ export async function pushLogs(code, logs, deviceId) {
     throw err
   }
 }
+
+// Every duty log, as a set: the cloud copy becomes exactly these.
+export const pushLogs = (code, logs, deviceId) =>
+  put(`/api/dutylog-sync?code=${encodeURIComponent(code)}`, { logs, deviceId })
+
+// Just this one log: the cloud replaces (or adds) it and leaves the others alone.
+export const pushLog = (code, log, deviceId) =>
+  put(`/api/dutylog-sync?code=${encodeURIComponent(code)}&logId=${encodeURIComponent(log.id)}`, { log, deviceId })
 
 // Read-only — no ownership check, no side effects on either device.
 export async function viewLogs(code) {

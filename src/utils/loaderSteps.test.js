@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { CLOUD_STEPS, WIND_STEPS, STORM_STEPS, STEP_MS, loaderMs, loaderWaitMs, holdForLoader } from './loaderSteps'
+import { CLOUD_STEPS, WIND_STEPS, STORM_STEPS, OFP_STEPS, STEP_MS, loaderMs, loaderWaitMs, holdForLoader } from './loaderSteps'
 
 describe('loaderSteps', () => {
   it('has the four chips for each view, in order', () => {
@@ -9,6 +9,10 @@ describe('loaderSteps', () => {
 
   it('has the three chips for the storms view', () => {
     expect(STORM_STEPS.map(s => s.chip)).toEqual(['FETCH STORMS', 'OVERLAYING ROUTE', 'DRAWING MAP'])
+  })
+
+  it('has the three chips for adding an OFP', () => {
+    expect(OFP_STEPS.map(s => s.chip)).toEqual(['READING OFP', 'PLOTTING ROUTE', 'DRAWING MAP'])
   })
 
   it('lets every step have its turn', () => {

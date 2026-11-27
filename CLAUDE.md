@@ -106,6 +106,12 @@ api/
   only) Tab position and Tab order, then Default tab (the tool that opens at start and the fallback for tabs/grouped;
   the launcher always opens on the home grid). There is no "remember last tab" any more. The tab icons live in the
   brand kit's `SettingsWindow.jsx`, so an icon fix is pushed to the brand-kit repo and the pointer bumped here.
+- **Mode strip (`components/ModeStrip.jsx`)** — the Calculator-style boxed tab strip, left-aligned, one even row on a phone
+  (`cp-mode-*` rules in `index.css`). Used by Prayer (SOLAT/QIBLAT/FLIGHT), Satellite (CLOUD/WINDS/STORMS) and Aerodromes
+  (Departure/Arrival); use it for any new sub-tabs. The Calculator and B737 Performance still carry their own copy of the markup.
+- **`.cp-btn` clips its overflow (oxygen.css)**, so as a flex item it can shrink below its own text (a phone cut the Aerodromes
+  "Searching…" button). Give a button beside an input `flexShrink: 0` and a `minWidth` that fits its longest label, and the
+  input `minWidth: 0`.
 - **Tab highlight (`components/useGlide.jsx`)** — the gliding highlight under the active tab (top tab bar, grouped nav,
   saved-briefing / Satellite folder tabs) is placed from `getBoundingClientRect` converted back with the tab's
   rendered/layout width ratio, NOT from `offsetLeft`: under the app's CSS `zoom` (Settings → Font size) iPad Safari
@@ -308,7 +314,9 @@ when asked. The service worker caches aggressively; users get an update prompt
   them; the save's date is its OFP STD (else the day it was saved), matched as the UTC or the departure-local date.
   Only the Flight Details (`route.flightDetails`) and the route's waypoints (`route.routeText`, `data.routeFixes`)
   change: everything else in the save (name, airports, alternates, FIRs, weather/NOTAM/SIGMET, Satellite pictures) is
-  left as saved, and the OFP's own alternates/FIRs are ignored. The live map is shown for a moment, photographed with
+  left as saved, and the OFP's own alternates/FIRs are ignored. While it works a loader covers the whole map card (`SatLoader` `cover` + `OfpRouteArt`, chips `OFP_STEPS`, held for every
+  step's turn like the other loaders), so the old picture, the live map under it and the swap are never seen; the window
+  itself is NOT rebuilt (`App.jsx` keys a saved briefing by its id alone, not its route). The live map is photographed with
   the fix names on (SIGMET zones as of the save time, `sigmetsAt`) and the new picture REPLACES the old one
   (`mapSnapshot`/`mapView`); if the photo fails nothing changes. `ofpAt` on the save (also in `briefingRow`) makes the
   next cloud SYNC resend the briefing and its map (`planSync`/`pushOne`).
@@ -325,6 +333,13 @@ when asked. The service worker caches aggressively; users get an update prompt
   a `border` shorthand next to `borderLeft` loses the left edge when React re-renders. A new sector/aircraft opens by itself; arriving from a
   briefing (`focusSectorId`) opens that sector. Limits stay 2 aircraft, 8 sectors (the add buttons read MAX…). The saved
   log data, the briefing links and the cloud sync are unchanged.
+- **Row SYNC buttons (Saved Briefings list, Duty Log list)** — each sends ONLY its own row, one at a time (other
+  rows' buttons are ignored while one runs, and only that row shows SYNCING): `syncOneBriefing(id)` (`pushSaves` with
+  one save, deletes nothing) and `syncOneLog(id)` (`pushLog` → `PUT /api/dutylog-sync?code=…&logId=…` body `{ log,
+  deviceId }`: the server replaces or adds that one log in the stored array, same owner check and size limit).
+  Linked items are NOT synced along (a briefing's cloud copy may lack its duty-log link until that log is synced).
+  A log counts as synced when `updatedAt` <= the later of the global `lastSyncedAt` (Settings' SYNC, which sends
+  everything and is the only thing that deletes cloud copies) and its own `logSyncedAt[id]` (`isLogSynced`).
 - **Saved Briefings cloud backup (`services/briefingCloud.js`,
   `components/SavedBriefingsCloud.jsx`, `api/dutylog-sync.js` `&kind=briefing`)** —
   works like the Duty Log's backup and shares its sync code, owner device and
@@ -407,7 +422,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   `weatherAPI.js` / `notamAPI.js`), SkyLink only gets called if those fail.
   Its `aircraft` / `aircraft-performance` resources exist in the proxy but
   have no frontend caller currently.
-- **Satellite tab, CLOUD view (`SatelliteViewer.jsx` is the shell: folder tabs CLOUD | WINDS | STORMS (`BriefingTabBar.jsx`, shared with the saved
+- **Satellite tab, CLOUD view (`SatelliteViewer.jsx` is the shell: tabs CLOUD | WINDS | STORMS (`ModeStrip.jsx`, the Calculator-style strip; `BriefingTabBar.jsx` stays for the saved
   briefing window) over one box of choices: BRIEFING (the Duty Log's `LinkPicker` + `LinkChips`), REGION (a `Seg`, only
   with no briefing picked) and the WINDS flight LEVEL (a `Seg`); `CloudPane.jsx`, `SatPicture.jsx`, `services/satelliteSnapshot.js`,
   `utils/satSnapshot.js` + `satFrames.js`)** — in Flight Data. A still infrared cloud picture, no

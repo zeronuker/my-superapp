@@ -1,13 +1,18 @@
 import { describe, it, expect, vi } from 'vitest'
 
 // The two stores are only used by the UI-facing calls; these tests cover the pure parts.
-const duty = vi.hoisted(() => ({ state: {}, pushLogs: vi.fn() }))
+const duty = vi.hoisted(() => ({ state: {}, pushLog: vi.fn() }))
+// every request the real cloudApi makes:
+const net = vi.hoisted(() => ({ calls: [] }))
 const cal = vi.hoisted(() => ({ state: {} }))
 vi.mock('../store/calculatorStore', () => ({ useCalculatorStore: { getState: () => cal.state } }))
 vi.mock('../modules/dutylog/store/dutylogStore', () => ({ default: { getState: () => duty.state } }))
-vi.mock('../modules/dutylog/services/sync', () => ({ pushLogs: duty.pushLogs }))
+vi.mock('../modules/dutylog/services/sync', () => ({ pushLog: duty.pushLog }))
+vi.mock('../utils/fetchTimeout', () => ({
+  fetchTimeout: async (url, opts = {}) => { net.calls.push([opts.method ?? 'GET', url]); return { ok: true, status: 200, json: async () => ({ items: [] }) } },
+}))
 
-import { planSync, splitMap, syncSaves, pushSaves, syncLogsNow, syncBriefingsNow, fetchOne, fetchAll, MAP_PIECE_CHARS } from './briefingCloud'
+import { planSync, splitMap, syncSaves, pushSaves, syncOneLog, syncOneBriefing, syncBriefingsNow, fetchOne, fetchAll, MAP_PIECE_CHARS } from './briefingCloud'
 
 const save = (id, name, mapSnapshot = 'img') => ({ id, name, savedAt: 1, route: { dep: 'WMKK', arr: 'WSSS' }, data: {}, mapSnapshot })
 
@@ -242,27 +247,46 @@ describe('pushSaves', () => {
   })
 })
 
-describe('syncLogsNow', () => {
-  it('sends all the duty logs under the sync code, then marks them synced', async () => {
-    const markSynced = vi.fn()
-    duty.state = { syncCode: 'CODE', logs: [{ id: 'L1' }, { id: 'L2' }], ensureDeviceId: () => 'dev', markSynced }
-    duty.pushLogs.mockResolvedValue()
-    await syncLogsNow()
-    expect(duty.pushLogs).toHaveBeenCalledWith('CODE', [{ id: 'L1' }, { id: 'L2' }], 'dev')
-    expect(markSynced).toHaveBeenCalledWith('CODE')
+describe('syncOneLog', () => {
+  it('sends just that duty log, then marks just that one synced', async () => {
+    const markLogSynced = vi.fn()
+    duty.state = { syncCode: 'CODE', logs: [{ id: 'L1' }, { id: 'L2' }], ensureDeviceId: () => 'dev', markLogSynced }
+    duty.pushLog.mockResolvedValue()
+    await syncOneLog('L2')
+    expect(duty.pushLog).toHaveBeenCalledWith('CODE', { id: 'L2' }, 'dev')
+    expect(markLogSynced).toHaveBeenCalledWith('L2')
   })
 
-  it('does not mark them synced when the upload fails', async () => {
-    const markSynced = vi.fn()
-    duty.state = { syncCode: 'CODE', logs: [], ensureDeviceId: () => 'dev', markSynced }
-    duty.pushLogs.mockRejectedValue(new Error('offline'))
-    await expect(syncLogsNow()).rejects.toThrow('offline')
-    expect(markSynced).not.toHaveBeenCalled()
+  it('does not mark it synced when the upload fails', async () => {
+    const markLogSynced = vi.fn()
+    duty.state = { syncCode: 'CODE', logs: [{ id: 'L1' }], ensureDeviceId: () => 'dev', markLogSynced }
+    duty.pushLog.mockRejectedValue(new Error('offline'))
+    await expect(syncOneLog('L1')).rejects.toThrow('offline')
+    expect(markLogSynced).not.toHaveBeenCalled()
   })
 
   it('asks for a sync code first when there is none', async () => {
-    duty.state = { syncCode: null, logs: [], ensureDeviceId: () => 'dev', markSynced: vi.fn() }
-    await expect(syncLogsNow()).rejects.toThrow('sync code')
+    duty.state = { syncCode: null, logs: [], ensureDeviceId: () => 'dev', markLogSynced: vi.fn() }
+    await expect(syncOneLog('L1')).rejects.toThrow('sync code')
+  })
+})
+
+describe('syncOneBriefing', () => {
+  it('sends just that briefing, deletes nothing, and marks just that one synced', async () => {
+    net.calls.length = 0
+    const setBriefingCloud = vi.fn()
+    duty.state = { syncCode: 'CODE', ensureDeviceId: () => 'dev' }
+    cal.state = { briefing: { saves: [save('a', 'A'), save('b', 'B')], cloud: { synced: { a: 'A' } } }, setBriefingCloud }
+    await syncOneBriefing('b')
+    const writes = net.calls.filter(([m]) => m !== 'GET')
+    expect(writes.length).toBeGreaterThan(0)
+    expect(writes.every(([m, url]) => m === 'PUT' && url.includes('id=b'))).toBe(true)
+    expect(setBriefingCloud).toHaveBeenCalledWith(expect.objectContaining({ synced: { a: 'A', b: 'B' } }))
+  })
+
+  it('asks for a sync code first when there is none', async () => {
+    duty.state = { syncCode: null, ensureDeviceId: () => 'dev' }
+    await expect(syncOneBriefing('a')).rejects.toThrow('sync code')
   })
 })
 

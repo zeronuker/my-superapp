@@ -12,49 +12,16 @@ import { useQibla }            from './hooks/useQibla'
 import PrayerTimesPage         from './pages/PrayerTimes'
 import QiblaPage               from './pages/Qibla'
 import FlightPage              from './pages/Flight'
-import { T }                   from './components/tokens'
-import { TabIcon }             from '../../components/TabIcon'
+import ModeStrip               from '../../components/ModeStrip'
 import { useTransitionAnim }   from '../../useTransitionAnim'
 import { SettingsRow, SettingsNote, Seg } from '@brand/SettingsWindow'
 
 // ── Sub-nav ──────────────────────────────────────────────────────────────────
-function SubNav({ active, onChange }) {
-  const tabs = [
-    { id: 'times',  label: 'SOLAT',  icon: '🕐' },
-    { id: 'qiblat', label: 'QIBLAT', icon: '🧭' },
-    { id: 'flight', label: 'FLIGHT', icon: '✈️' },
-  ]
-  return (
-    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
-      <div className="cp-card-bg3" style={{
-        display: 'inline-flex',
-        border: '1px solid var(--cp-border)',
-        borderRadius: 6,
-        padding: 3,
-        gap: 3,
-      }}>
-        {tabs.map(t => {
-          const on = active === t.id
-          return (
-            <button key={t.id} onClick={() => onChange(t.id)} style={{
-              fontFamily: T.mono, fontSize: 10, fontWeight: 700, letterSpacing: '0.14em',
-              padding: '7px 16px', borderRadius: 4,
-              border: `1px solid ${on ? 'var(--cp-acc)' : 'transparent'}`,
-              cursor: 'pointer',
-              background: on ? 'var(--cp-accdim)' : 'transparent',
-              color: on ? 'var(--cp-acc)' : T.dim,
-              transition: 'all 0.12s',
-              display: 'flex', alignItems: 'center', gap: 6,
-            }}>
-              <TabIcon id={t.id} emoji={t.icon} size={13} />
-              {t.label}
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
+const TABS = [
+  { id: 'times',  label: 'SOLAT',  icon: '🕐' },
+  { id: 'qiblat', label: 'QIBLAT', icon: '🧭' },
+  { id: 'flight', label: 'FLIGHT', icon: '✈️' },
+]
 
 // ── Module root ───────────────────────────────────────────────────────────────
 export default function PrayerModule({ clockFormat = '24hr', animStyle }) {
@@ -77,7 +44,7 @@ export default function PrayerModule({ clockFormat = '24hr', animStyle }) {
 
   return (
     <div className="prayer-shell">
-      <SubNav active={tab} onChange={setTab} />
+      <ModeStrip options={TABS} value={tab} onChange={setTab} />
 
       <div key={tab} className={tabAnim.className} style={tabAnim.style}>
       {tab === 'times' && (

@@ -48,6 +48,7 @@ const useDutyLogStore = create(persist(
     editingId: null,
     syncCode: null,
     lastSyncedAt: null,
+    logSyncedAt: {},   // { [logId]: time } — logs sent one at a time by their own row's SYNC
     deviceId: null,
     viewCodeHistory: [],
 
@@ -60,6 +61,7 @@ const useDutyLogStore = create(persist(
     clearAll: () => set({ logs: [], editingId: null }),
 
     markSynced: (code) => set({ syncCode: code, lastSyncedAt: Date.now() }),
+    markLogSynced: (id) => set((s) => ({ logSyncedAt: { ...s.logSyncedAt, [id]: Date.now() } })),
 
     // Used by the Saved Briefings import: the code is shared with the briefings.
     setSyncCode: (code) => set({ syncCode: code }),

@@ -266,6 +266,35 @@ describe('duty-log endpoints: ownership writes', () => {
     await logsCall('PUT', { body: { deviceId: 'dev9', logs: [] } })
     expect(fb.docs.get(`dutylogs/${CODE}`).ownerDeviceId).toBe('dev9')
   })
+
+  describe('one log (?logId=)', () => {
+    const putOne = (log, deviceId = 'dev1', logId = log?.id) => logsCall('PUT', { query: { kind: undefined, logId }, body: { log, deviceId } })
+    beforeEach(() => { fb.docs.set(`dutylogs/${CODE}`, { logs: [{ id: 'A', v: 1 }, { id: 'B', v: 1 }], updatedAt: 1, ownerDeviceId: 'dev1' }) })
+
+    it('replaces just that log and leaves the others as they are', async () => {
+      expect((await putOne({ id: 'B', v: 2 })).code).toBe(200)
+      expect(fb.docs.get(`dutylogs/${CODE}`).logs).toEqual([{ id: 'A', v: 1 }, { id: 'B', v: 2 }])
+    })
+
+    it('adds a log the cloud does not have yet', async () => {
+      await putOne({ id: 'C', v: 1 })
+      expect(fb.docs.get(`dutylogs/${CODE}`).logs.map(l => l.id)).toEqual(['A', 'B', 'C'])
+    })
+
+    it('starts a new code with its first log and makes the sender the owner', async () => {
+      fb.docs.delete(`dutylogs/${CODE}`)
+      await putOne({ id: 'A' }, 'dev9')
+      expect(fb.docs.get(`dutylogs/${CODE}`)).toMatchObject({ logs: [{ id: 'A' }], ownerDeviceId: 'dev9' })
+    })
+
+    it('refuses another device, a log whose id does not match, and a result over the size limit', async () => {
+      expect((await putOne({ id: 'A', v: 2 }, 'dev2')).code).toBe(403)
+      expect((await putOne({ id: 'A' }, 'dev1', 'B')).code).toBe(400)
+      expect((await putOne(undefined, 'dev1', 'A')).code).toBe(400)
+      expect((await putOne({ id: 'A', big: 'x'.repeat(2_000_000) })).code).toBe(413)
+      expect(fb.docs.get(`dutylogs/${CODE}`).logs).toEqual([{ id: 'A', v: 1 }, { id: 'B', v: 1 }])
+    })
+  })
 })
 
 describe('limits per code', () => {
