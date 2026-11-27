@@ -64,6 +64,9 @@ const picturesDiffer = (s, row) => (s.satSnapshot?.takenAt ?? null) !== (row.sat
 // An OFP added (or changed) after the briefing was saved redraws its map and rewrites its flight details.
 const ofpDiffers = (s, row) => (s.ofpAt ?? null) !== (row.ofpAt ?? null)
 
+// Actual data attached (or refreshed, or removed) after the briefing was uploaded: the entry itself carries it, so only the entry goes up again.
+const actualDiffers = (s, row) => (s.actual?.attachedAt ?? null) !== (row.actualAt ?? null)
+
 // What a sync has to do: push saves the cloud lacks, holds under another name (a rename), holds
 // without its row summary (uploaded before the VIEW list drew rows) or holds with other pictures;
 // delete cloud copies of saves that are gone from this device.
@@ -71,7 +74,7 @@ export function planSync(saves, cloudItems) {
   const cloud = new Map(cloudItems.map(i => [i.id, i]))
   const local = new Set(saves.map(s => s.id))
   return {
-    push: saves.filter(s => { const c = cloud.get(s.id); return !c || c.name !== s.name || !c.row || picturesDiffer(s, c.row) || ofpDiffers(s, c.row) }),
+    push: saves.filter(s => { const c = cloud.get(s.id); return !c || c.name !== s.name || !c.row || picturesDiffer(s, c.row) || ofpDiffers(s, c.row) || actualDiffers(s, c.row) }),
     remove: cloudItems.filter(i => !local.has(i.id)).map(i => i.id),
   }
 }

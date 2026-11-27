@@ -352,7 +352,7 @@ export const CHANGELOG = [
     ],
   },
   {
-    v: "v3.10", date: "Nov 2026", current: true,
+    v: "v3.10", date: "Nov 2026",
     title: "OFP from CVR & Duty Log redesign",
     notes: [
       "NEW: Get an OFP from CVR with a bookmark (Settings → Cloud Sync): on the CVR Voyage Reports page one tap sends the month's OFPs to the Briefing's From CVR list, with step-by-step progress, retry for failed ones and revised OFPs replacing old ones.",
@@ -372,6 +372,21 @@ export const CHANGELOG = [
       "FIX: Prayer flight tab on iPad: Tab moved backwards and closed the keyboard (the airport fields kept Shift on); it now moves from field to field.",
       "FIX: iPad: the highlight under the Cloud / Winds / Storms and other tabs sat off its tab with a larger Font size.",
       "IMP: OxygenOS-style motion and depth layer; pop-ups with text fields centre above the on-screen keyboard and lock scrolling behind them.",
+    ],
+  },
+  {
+    v: "v3.11", date: "Nov 2026", current: true,
+    title: "Actual flight data from CVR",
+    notes: [
+      "NEW: Flight Details has a PLANNED | ACTUAL strip. ACTUAL keeps the plan and folds CVR's recorded figures in beside it in green: actual off block, take off, landing and on block on a flight profile drawn to scale (taxi and flight times, early / on time / delay against the OFP's STA), block and flight time, fuel and burn with the extra fuel and why, PAX, ZFW, TOW and regulated TOW, and the crew with who flew.",
+      "NEW: The CVR bookmark also sends the month's reports export (the actual data). Tap OFP → From CVR on a saved briefing and the flight's actual data is attached with the OFP; ATTACH and REFRESH sit on the ACTUAL view for later. The flight is found by its OFP number.",
+      "IMP: Difference chips are green or red: times, burn, ZFW and TOW are green when early or less and red when late or more; block and arrival fuel are green for plus.",
+      "IMP: Flight Details shows the local time beside the UTC time at STD and STA.",
+      "IMP: Saved briefing SYNC buttons (Saved Briefings and Duty Log lists) send only their own row.",
+      "IMP: Adding an OFP to a saved briefing shows a themed loader instead of the briefing flickering.",
+      "IMP: Prayer, Satellite and Aerodromes sub tabs use the Calculator's left-aligned mode strip.",
+      "IMP: Duty Log editor shows the whole duty's total block time with each sector's block time, flight time and burn.",
+      "FIX: Aerodromes: the Search button no longer clips its label on a phone. Duty Log: the sync code is no longer pre-filled.",
     ],
   },
 ]

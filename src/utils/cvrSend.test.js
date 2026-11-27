@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll } from 'vitest'
 // public/cvr-send.js runs from a bookmark on the CVR site; with no document it only exposes its
 // its bits of logic: reading a flight off a Voyage Reports roster row, choosing the package to take,
 // which flights are this month's and which the inbox already holds.
-let parseRow, pickOfp, inMonth, splitLabel, alreadySent
+let parseRow, pickOfp, inMonth, splitLabel, alreadySent, exportId, exportParams, looksLikeExport
 beforeAll(async () => {
   await import('../../public/cvr-send.js')
   parseRow = globalThis.__cbParseRow
@@ -11,6 +11,9 @@ beforeAll(async () => {
   inMonth = globalThis.__cbInMonth
   splitLabel = globalThis.__cbSplitLabel
   alreadySent = globalThis.__cbAlreadySent
+  exportId = globalThis.__cbExportId
+  exportParams = globalThis.__cbExportParams
+  looksLikeExport = globalThis.__cbLooksLikeExport
 })
 
 const TEXT = '\n  OD1703 |\n TWU   BKI | 07-Nov-2026 | PIC AMIR RASHID … 9M-LNQ 140706 Submitted'
@@ -118,5 +121,36 @@ describe('cvr-send.js pickOfp', () => {
     expect(() => pickOfp(undefined, SECTOR)).toThrow(/no flight plan package/)
     expect(() => pickOfp([pack(1, { readable: false })], SECTOR)).toThrow(/cannot be read yet/)
     expect(() => pickOfp([pack(1, { files: [{ name: 'PFP.pdf' }, { name: 'PFB.pdf' }] })], SECTOR)).toThrow(/no XmlOFP. It holds: PFP.pdf, PFB.pdf/)
+  })
+})
+
+describe('cvr-send.js actual-data export', () => {
+  const NOW = new Date(2026, 10, 27, 9, 30)   // 27 Nov 2026, device clock
+
+  it('one inbox entry a month, so a new run replaces it', () => {
+    expect(exportId(NOW)).toBe('export-2026-11')
+    expect(exportId(new Date(2027, 0, 3))).toBe('export-2027-01')
+  })
+
+  it('asks for a CSV, this month up to today, with the page\'s other filters and its anti-forgery token', () => {
+    const p = exportParams({ token: 'TOK', isoDates: true, filters: { startDate: '2025-11-01', endDate: '2026-02-01', crewId: '5218', status: 'Submitted', carrierCode: '' } }, NOW)
+    expect(Object.fromEntries(p)).toEqual({ __RequestVerificationToken: 'TOK', format: 'csv', startDate: '2026-11-01', endDate: '2026-11-27', crewId: '5218', status: 'Submitted' })
+  })
+
+  it('when the page\'s date boxes are not yyyy-mm-dd, its own range is used as it is', () => {
+    const p = exportParams({ token: 'TOK', isoDates: false, filters: { startDate: '01/11/2026', endDate: '27/11/2026' } }, NOW)
+    expect(Object.fromEntries(p)).toEqual({ __RequestVerificationToken: 'TOK', format: 'csv', startDate: '01/11/2026', endDate: '27/11/2026' })
+  })
+
+  it('no token on the page: none is sent, the rest still is', () => {
+    expect(Object.fromEntries(exportParams({ token: '', isoDates: true, filters: {} }, NOW))).toEqual({ format: 'csv', startDate: '2026-11-01', endDate: '2026-11-27' })
+  })
+
+  it('tells the reports file from the sign-in page and from an error', () => {
+    expect(looksLikeExport('No,Flight Date,UTC Day, ACFT REG,ACFT TYPE,FLIGHT CODE,FLIGHT NO,FLIGHT TYPE,OFP REF CODE\n1,25/Nov/2026')).toBe(true)
+    expect(looksLikeExport('No,Flight Date\r\n1,x')).toBe(false)
+    expect(looksLikeExport('<!doctype html><html>Sign in</html>')).toBe(false)
+    expect(looksLikeExport('')).toBe(false)
+    expect(looksLikeExport(undefined)).toBe(false)
   })
 })

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { flightDetailsFrom, ofpWaypoints, ofpMismatch, applyOfp } from './ofpAttach'
+import { flightDetailsFrom, ofpWaypoints, ofpMismatch, applyOfp, keepActual } from './ofpAttach'
 
 const fields = (over = {}) => ({
   dep: 'WMKK', arr: 'OPKC', flight: 'MH2623', info: { std: '2026-11-04T10:00:00Z' },
@@ -61,5 +61,21 @@ describe('applyOfp', () => {
     const { route, data } = applyOfp(s, fields({ routeText: 'WMKK OPKC' }), flightDetailsFrom(fields()))
     expect(route.routeText).toBe('WMKK DCT OPKC')
     expect(data).toBe(s.data)
+  })
+})
+
+describe('keepActual', () => {
+  const fd = no => ({ info: { ofpNo: no } })
+  it('the same OFP keeps its actual data', () => {
+    const actual = { ofpNo: '198537', pax: 162 }
+    expect(keepActual({ actual }, fd('198537'))).toBe(actual)
+  })
+  it('another OFP drops it', () => {
+    expect(keepActual({ actual: { ofpNo: '198537' } }, fd('198600'))).toBeNull()
+  })
+  it('nothing to keep, no number to compare, or no flight details: null', () => {
+    expect(keepActual({}, fd('198537'))).toBeNull()
+    expect(keepActual({ actual: { ofpNo: null } }, fd(null))).toBeNull()
+    expect(keepActual({ actual: { ofpNo: '1' } }, undefined)).toBeNull()
   })
 })

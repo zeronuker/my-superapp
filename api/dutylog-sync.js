@@ -37,6 +37,10 @@
  * GET    ...&kind=ofp                    -> { items: [{ id, label, sentAt }] }  newest first
  * GET    ...&kind=ofp&id=ID              -> { text, label, sentAt }
  * DELETE ...&kind=ofp&id=ID
+ *
+ * Actual-data inbox (&kind=actual): the same bookmark also drops CVR's reports export (the CSV, all the flights of
+ * the month) here, one entry per month (id export-YYYY-MM, a new run replaces it). The app finds a briefing's flight
+ * in it by OFP number. Same four calls and rules as the OFP inbox (it is the same code), stored in `actuals`.
  */
 
 import { initializeApp, getApps, cert } from 'firebase-admin/app'
@@ -50,14 +54,19 @@ const MAX_OFP_BYTES = 4_000_000   // an XmlOFP as sent (Vercel refuses bodies ov
 // Per code: the same 100 saved briefings the app itself allows, and room for a month or more of CVR OFPs.
 const MAX_BRIEFINGS = 100
 const MAX_OFPS = 200
+const MAX_ACTUALS = 36 // one reports export a month: three years
 const BRIEFING_ID_RE = /^[A-Za-z0-9-]{1,64}$/
 // How many pieces each picture may have, by kind (a piece is up to 700 000 characters).
 const MAX_PIECES = { map: 50, sat: 10, wind: 10 }
 
 // Read-only cross-origin access for eLogbook's duty-log link feature.
 const CORS_ORIGINS = ['https://www.claudeborne.my', 'http://localhost:5173']
-// The CVR bookmark posts from the company site; it may use the OFP inbox and nothing else.
+// The CVR bookmark posts from the company site; it may use the two inboxes (OFPs, actual data) and nothing else.
 const CVR_ORIGIN = 'https://cvr.batikair.com.my'
+const INBOXES = {
+  ofp: { coll: 'ofps', noun: 'OFP', max: MAX_OFPS },
+  actual: { coll: 'actuals', noun: 'export', max: MAX_ACTUALS },
+}
 
 // The raw error can carry database paths and project details: log it, tell the client little.
 function fail(res, e) {
@@ -184,40 +193,40 @@ async function handleBriefing(req, res, ref) {
   return res.status(405).json({ error: 'method not allowed' })
 }
 
-async function handleOfp(req, res, ref) {
+async function handleInbox(req, res, ref, { coll, noun, max }) {
   const id = req.query.id ? String(req.query.id) : null
-  if (id && !BRIEFING_ID_RE.test(id)) return res.status(400).json({ error: 'bad OFP id' })
+  if (id && !BRIEFING_ID_RE.test(id)) return res.status(400).json({ error: `bad ${noun} id` })
   if (req.method !== 'GET' && !id) return res.status(400).json({ error: 'id required' })
-  const ofps = ref.collection('ofps')
+  const items = ref.collection(coll)
   try {
     // Only a code that exists: a typo in the bookmark must not make a new, unseen mailbox.
     if (!(await ref.get()).exists) return res.status(404).json({ error: 'no backup found for this code' })
     if (req.method === 'GET') {
       if (!id) {
-        const list = await ofps.select('label', 'sentAt').get()
-        const items = list.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.sentAt - a.sentAt)
-        return res.status(200).json({ items })
+        const list = await items.select('label', 'sentAt').get()
+        const rows = list.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.sentAt - a.sentAt)
+        return res.status(200).json({ items: rows })
       }
-      const doc = await ofps.doc(id).get()
-      if (!doc.exists) return res.status(404).json({ error: 'OFP not found' })
+      const doc = await items.doc(id).get()
+      if (!doc.exists) return res.status(404).json({ error: `${noun} not found` })
       const { gz, text, label, sentAt } = doc.data()
       // `text`: an OFP stored before they were gzipped.
       return res.status(200).json({ text: gz ? gunzipSync(Buffer.from(gz, 'base64')).toString() : text, label, sentAt })
     }
     if (req.method === 'POST') {
       const text = req.body
-      if (typeof text !== 'string' || !text) return res.status(400).json({ error: 'OFP text required' })
-      if (Buffer.byteLength(text) > MAX_OFP_BYTES) return res.status(413).json({ error: 'OFP too large' })
+      if (typeof text !== 'string' || !text) return res.status(400).json({ error: `${noun} text required` })
+      if (Buffer.byteLength(text) > MAX_OFP_BYTES) return res.status(413).json({ error: `${noun} too large` })
       const gz = gzipSync(text).toString('base64')
-      if (gz.length > MAX_PAYLOAD_BYTES) return res.status(413).json({ error: 'OFP too large' })
-      if (!(await ofps.doc(id).get()).exists && (await ofps.count().get()).data().count >= MAX_OFPS) {
-        return res.status(409).json({ error: `this code already holds ${MAX_OFPS} OFPs: remove some in the app` })
+      if (gz.length > MAX_PAYLOAD_BYTES) return res.status(413).json({ error: `${noun} too large` })
+      if (!(await items.doc(id).get()).exists && (await items.count().get()).data().count >= max) {
+        return res.status(409).json({ error: `this code already holds ${max} ${noun}s: remove some in the app` })
       }
-      await ofps.doc(id).set({ gz, label: String(req.query.label ?? '').slice(0, 60), sentAt: Date.now() })
+      await items.doc(id).set({ gz, label: String(req.query.label ?? '').slice(0, 60), sentAt: Date.now() })
       return res.status(200).json({ ok: true })
     }
     if (req.method === 'DELETE') {
-      await ofps.doc(id).delete()
+      await items.doc(id).delete()
       return res.status(200).json({ ok: true })
     }
   } catch (e) {
@@ -229,7 +238,7 @@ async function handleOfp(req, res, ref) {
 
 export default async function handler(req, res) {
   const origin = req.headers.origin
-  if (origin === CVR_ORIGIN && req.query.kind === 'ofp') {
+  if (origin === CVR_ORIGIN && Object.hasOwn(INBOXES, req.query.kind)) {
     res.setHeader('Access-Control-Allow-Origin', origin)
   } else if (CORS_ORIGINS.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin)
@@ -241,8 +250,8 @@ export default async function handler(req, res) {
   // A briefing sync sends one request per changed briefing, so it gets a bigger allowance.
   // The CVR bookmark sends a month of OFPs in one go (a list call, then one POST per flight).
   const isBriefing = req.query.kind === 'briefing'
-  const kind = isBriefing ? 'briefing' : req.query.kind === 'ofp' ? 'ofp' : 'logs'
-  const limit = { briefing: 150, ofp: 60, logs: 20 }[kind]
+  const kind = isBriefing ? 'briefing' : Object.hasOwn(INBOXES, req.query.kind) ? req.query.kind : 'logs'
+  const limit = { briefing: 150, ofp: 60, actual: 60, logs: 20 }[kind]
   if (rateLimited(req, res, { limit, windowMs: 60_000, key: kind })) return
 
   const code = String(req.query.code || '').toUpperCase()
@@ -261,7 +270,7 @@ export default async function handler(req, res) {
   const ref = db.collection('dutylogs').doc(code)
 
   if (isBriefing) return handleBriefing(req, res, ref)
-  if (req.query.kind === 'ofp') return handleOfp(req, res, ref)
+  if (Object.hasOwn(INBOXES, req.query.kind)) return handleInbox(req, res, ref, INBOXES[req.query.kind])
 
   if (req.method === 'GET') {
     try {

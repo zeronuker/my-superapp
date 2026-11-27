@@ -59,6 +59,25 @@ describe('an OFP added after saving', () => {
   })
 })
 
+describe('actual data attached after saving', () => {
+  const withActual = (s, at) => ({ ...s, actual: { ofpNo: '1', attachedAt: at } })
+  it('is pushed again (the entry carries it), but the map is not resent', async () => {
+    const cloudItem = { id: 'a', name: 'A', mapParts: 1, row: { ofpAt: null, actualAt: null } }
+    expect(planSync([withActual(save('a', 'A'), 7)], [cloudItem]).push.map(s => s.id)).toEqual(['a'])
+    const api = fakeApi({ items: [cloudItem] })
+    await syncSaves('code', 'dev', [withActual(save('a', 'A'), 7)], api)
+    expect(api.sent.map(x => x[0])).toEqual(['put'])
+    expect(api.puts[0].row.actualAt).toBe(7)
+  })
+  it('a refresh (a new attach time) goes up again, and removing it does too', () => {
+    expect(planSync([withActual(save('a', 'A'), 9)], [{ id: 'a', name: 'A', mapParts: 1, row: { actualAt: 7 } }]).push).toHaveLength(1)
+    expect(planSync([save('a', 'A')], [{ id: 'a', name: 'A', mapParts: 1, row: { actualAt: 7 } }]).push).toHaveLength(1)
+  })
+  it('is left alone once the cloud row shows the same attach time', () => {
+    expect(planSync([withActual(save('a', 'A'), 7)], [{ id: 'a', name: 'A', mapParts: 1, row: { actualAt: 7 } }]).push).toEqual([])
+  })
+})
+
 describe('planSync', () => {
   it('pushes new saves and renamed ones, removes cloud copies that are gone', () => {
     const saves = [save('a', 'A'), save('b', 'B2'), save('c', 'C')]

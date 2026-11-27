@@ -16,6 +16,10 @@
 // A row it cannot send (no report number, or flight text it cannot read) is listed in the panel with the reason
 // and what its buttons call, so a flight-day row is never silently left out.
 // It drops each XmlOFP into the SuperApp OFP inbox (/api/dutylog-sync?kind=ofp), one flight after another.
+// After the flights it also sends the ACTUAL DATA: CVR's reports export (the same file the page's Export button gives, as CSV,
+// this month's flights) goes to the actual-data inbox (/api/dutylog-sync?kind=actual&id=export-YYYY-MM, one entry a month, each
+// run replaces it). It is a POST with the page's anti-forgery token, exactly like the Export button; it only downloads a file.
+// The app finds a briefing's flight in it by OFP number (src/utils/cvrActual.js).
 // The bookmark sets window.__cbCvr = { api: <SuperApp origin>, code: <sync code>, dry?: true }.
 // The endpoints are not documented: if CVR changes them this shows CVR's error; importing a file still works.
 //
@@ -86,6 +90,29 @@
     return !!ofpNo && Number(/ · OFP (\d+)$/.exec(item?.label || '')?.[1]) === ofpNo
   }
 
+  // The actual-data inbox entry for the month: one per calendar month, so a new run replaces it. Tested.
+  const exportId = now => `export-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  // The form body for the page's Export (the same fields its Export button posts), asking for a CSV. `page`:
+  // { token, isoDates (the page's date boxes take yyyy-mm-dd), filters: { startDate, endDate, crewId, carrierCode,
+  // searchTerm, status, submissionType } as the page shows them }. With yyyy-mm-dd boxes the range is this month up to
+  // today; otherwise the page's own range is used as it is. Tested.
+  const EXPORT_FILTERS = ['startDate', 'endDate', 'crewId', 'carrierCode', 'searchTerm', 'status', 'submissionType']
+  function exportParams(page, now) {
+    const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    const f = { ...(page.filters || {}) }
+    if (page.isoDates) { f.startDate = iso(new Date(now.getFullYear(), now.getMonth(), 1)); f.endDate = iso(now) }
+    const p = new URLSearchParams()
+    if (page.token) p.set('__RequestVerificationToken', page.token)
+    p.set('format', 'csv')
+    for (const k of EXPORT_FILTERS) if (f[k]) p.set(k, f[k])
+    return p
+  }
+  // Is this text the reports export (a CSV with its header), not the sign-in page or an error? Tested.
+  const looksLikeExport = text => { const head = String(text || '').split(/\r?\n/, 1)[0]; return /\bFLIGHT NO\b/.test(head) && /\bOFP REF CODE\b/.test(head) }
+
+  globalThis.__cbExportId = exportId
+  globalThis.__cbExportParams = exportParams
+  globalThis.__cbLooksLikeExport = looksLikeExport
   globalThis.__cbParseRow = parseRow
   globalThis.__cbPickOfp = pickOfp
   globalThis.__cbInMonth = inMonth
@@ -189,6 +216,7 @@
     #cb-cvr .rt span { display:block; font-size:11px; color:var(--dim); letter-spacing:.1em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     #cb-cvr .rt .why { white-space:normal; letter-spacing:.02em; margin-top:2px; color:var(--red); overflow-wrap:anywhere; }
     #cb-cvr .rt .why.warn { color:var(--yellow); }
+    #cb-cvr .rt .why.info { color:var(--dim); }
     #cb-cvr .tg { flex:none; font-size:11px; letter-spacing:.08em; padding:2px 7px; border-radius:3px; border:1px solid var(--line2); color:var(--dim); }
     #cb-cvr .tg.ok { color:var(--mint); border-color:color-mix(in srgb,var(--mint) 40%,transparent); background:color-mix(in srgb,var(--mint) 9%,transparent); }
     #cb-cvr .tg.warn { color:var(--yellow); border-color:color-mix(in srgb,var(--yellow) 40%,transparent); background:color-mix(in srgb,var(--yellow) 9%,transparent); }
@@ -389,6 +417,33 @@
     return { kind: 'sent', ofpNo, revised, warn }
   }
 
+  // The month's reports export: asked for the way the page's Export button does (a POST with its anti-forgery token),
+  // then sent to the actual-data inbox. Returns { kind: 'sent' | 'dry', flights } or throws with the reason.
+  async function sendActual() {
+    const el = id => document.getElementById(id)
+    const tokenEl = document.querySelector('input[name="__RequestVerificationToken"]') || document.querySelector('meta[name="__RequestVerificationToken"]')
+    const start = el('startDate')
+    const page = {
+      token: tokenEl ? tokenEl.value || tokenEl.content : '',
+      isoDates: !!start && (start.type === 'date' || /^\d{4}-\d{2}-\d{2}$/.test(start.value)),
+      filters: Object.fromEntries(EXPORT_FILTERS.map(k => [k, el(k)?.value || ''])),
+    }
+    const r = await fetch('/VoyageReports/Export', {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'text/csv, */*' }, body: exportParams(page, now).toString(),
+    })
+    if (!r.ok) throw await refused(r)
+    const text = await r.text()
+    if (!looksLikeExport(text)) throw /<html|<!doctype/i.test(text.slice(0, 500)) ? fatal(new Error(RELOGIN)) : new Error('CVR did not answer with the reports file.')
+    const flights = Math.max(0, text.split(/\r?\n/).filter(Boolean).length - 1)
+    if (cfg.dry) return { kind: 'dry', flights, kb: Math.round(text.length / 1024) }
+    const label = `REPORTS ${exportId(now).slice(7)}`
+    const s = await fetch(`${cfg.api}/api/dutylog-sync?` + new URLSearchParams({ code: cfg.code, kind: 'actual', id: exportId(now), label }), {
+      method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: text,
+    })
+    if (!s.ok) throw new Error(`SuperApp refused it (${s.status}): ${(await s.json().catch(() => ({}))).error || ''}`)
+    return { kind: 'sent', flights }
+  }
+
   // One flight's row in the list; the returned function shows its outcome.
   function flightRow(f) {
     const p = splitLabel(f.label)
@@ -407,7 +462,7 @@
       ic.textContent = { ok: '✓', dry: '✓', skip: '–', fail: '✕' }[kind]
       tg.textContent = tag
       tg.className = 'tg ' + ({ ok: 'ok', dry: 'warn', fail: 'bad' }[kind] || '')
-      if (why) rt.appendChild(h('span', 'why' + (warn ? ' warn' : ''), why))
+      if (why) rt.appendChild(h('span', 'why' + (warn === 'info' ? ' info' : warn ? ' warn' : ''), why))
       list.scrollTop = list.scrollHeight
     }
   }
@@ -427,6 +482,7 @@
     sec.append(h('span', '', monthName), h('i'), cnt)
     const segsEl = h('div', 'segs')
     flights.forEach(() => segsEl.appendChild(h('div', 'seg')))
+    segsEl.appendChild(h('div', 'seg'))   // the reports export, after the flights
     top.append(sec, segsEl)
     foot.replaceChildren(acts(close()))   // while sending: stops the flights not yet started
 
@@ -471,13 +527,37 @@
       }
     }
 
+    // The actual data: the month's reports export, after the OFPs.
+    {
+      const seg = segs[flights.length], show = flightRow({ label: 'ACTUAL DATA' })
+      seg.classList.add('cur')
+      let r, err
+      try { r = await sendActual() } catch (e) { err = e }
+      if (closed) return
+      seg.classList.remove('cur')
+      if (err) {
+        n.fail++
+        show('fail', 'FAILED', err.fatal ? 'Login expired.' : err.message)
+        seg.classList.add('fail')
+      } else {
+        show(r.kind === 'dry' ? 'dry' : 'ok', r.kind === 'dry' ? 'READ' : 'SENT', r.kind === 'dry' ? `${r.kb} kB read, not sent.` : `${r.flights} flights in this month's reports.`, 'info')
+        seg.classList.add(r.kind === 'dry' ? 'dry' : 'on')
+      }
+      paint()
+      if (err?.fatal) {
+        card('bad', '⚠', 'YOUR CVR LOGIN EXPIRED', 'Reload this page, sign in, then tap the bookmark again.', [close(), btn('RELOAD PAGE', 'pri', () => location.reload())], true)
+        set('· NOT SENT', 'login expired', 'bad')
+        return
+      }
+    }
+
     const sum = h('div', 'sum')
     const tiles = h('div', 'tiles')
     const tile = (cls, label, value) => { const t = h('div', 'tile ' + cls), b = h('b'); t.append(b, h('span', '', label)); tiles.appendChild(t); count(b, value) }
     tile('g', cfg.dry ? 'READ' : 'SENT', cfg.dry ? n.dry : n.sent)
     tile('', 'HAVE IT', n.skip)
     tile(n.fail ? 'r' : '', 'FAILED', n.fail)
-    const note = h('div', 'note', cfg.dry ? 'Dry run: nothing was sent to SuperApp.' : 'Open SuperApp from your home screen, then Briefing › + NEW › From CVR.' + (n.fail ? ' Retry the failed ones.' : ''))
+    const note = h('div', 'note', cfg.dry ? 'Dry run: nothing was sent to SuperApp.' : 'Open SuperApp from your home screen. OFPs: Briefing › + NEW › From CVR. Actual data comes with the OFP.' + (n.fail ? ' Retry the failed ones.' : ''))
     // Any failure keeps the panel open (RETRY FAILED + CLOSE); otherwise it closes itself after 5 s.
     sum.append(tiles, note, acts(...(n.fail ? [btn('RETRY FAILED', '', start), btn('CLOSE', 'pri', dismiss)] : [countdownClose()])))
     foot.replaceChildren(sum)

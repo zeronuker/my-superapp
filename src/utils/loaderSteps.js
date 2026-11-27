@@ -30,6 +30,9 @@ export const OFP_STEPS = [
   { chip: 'DRAWING MAP', text: 'Drawing map' },
 ]
 
+// The same, when the OFP comes from CVR: its actual data is looked up and attached with it.
+export const OFP_CVR_STEPS = [...OFP_STEPS, { chip: 'ACTUAL DATA', text: 'Looking for actual data' }]
+
 export const loaderMs = steps => steps.length * STEP_MS
 
 // How long a picture that is already built must still wait so every step shows (0 once the time is up).

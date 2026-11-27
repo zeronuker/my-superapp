@@ -1,12 +1,21 @@
+import { useEffect, useMemo, useState } from 'react'
 import { lookupAirport } from '../data/airports'
 import { blockMinutes, fmtHm } from '../utils/ofpTimes'
 import { pctOfLimit, weightLevel, fuelParts, fmtWc } from '../utils/flightDetailsCalc'
+import { compareActual } from '../utils/actualCompare'
 import { Field, TimeCol, Chip } from './OfpBits'
+import ModeStrip from './ModeStrip'
+import { Ae, Ie, Delta, ActLine, Pairs, Pair, Verdict, ActualProfile, ActualCrew, ActualBanner, crewCount, kgFmt } from './ActualParts'
 
 // The Briefing's first tab, shown only for a flight that came from an imported OFP: the same
 // boarding-pass summary as the import card, then fuel, weights, route and FIRs, alternates and
 // the dispatch remarks. `d` is route.flightDetails (BriefingModule builds it from ofpDetails.js).
 // Any section the OFP did not print is left out.
+//
+// PLANNED | ACTUAL (the Calculator's mode strip): ACTUAL leaves everything above as it is and folds CVR's recorded figures in
+// beside the plan, in green (ActualParts.jsx): a green line under each plan figure, a flight profile under STD and STA, a
+// strip of figures that have no plan twin in the card they belong to, and a crew card. `actual` is the save's attached
+// CVR data (utils/cvrActual.js) or null; `onAttachActual()` looks it up and attaches it ({ ok, message }).
 
 const panel = { border: '1px solid var(--cp-border)', borderRadius: 10, background: 'var(--cp-bg2)', padding: 14, marginBottom: 12 }
 const grid2 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(290px, 100%), 1fr))', gap: 12 }
@@ -39,15 +48,20 @@ function KV({ label, value, last }) {
   )
 }
 
-function BoardingPass({ d }) {
+const withExtra = (base, extra) => (extra ? <>{base}{extra}</> : base)
+const NOTE_STYLE = { ...mono, fontSize: 11, color: 'var(--cp-yellow)', marginTop: 10 }
+
+function BoardingPass({ d, act, open }) {
   const { info } = d
+  const a = act?.a, cmp = act?.cmp
   const block = info ? blockMinutes(info.std, info.sta) : null
   const small = { ...mono, fontSize: 10, color: 'var(--cp-dim)', marginBottom: 6 }
+  const types = a?.flightTypes.filter(t => !/^revenue$/i.test(t)).map(t => t.toUpperCase()).join(' · ')
   return (
     <div style={panel}>
       <div style={{ display: 'flex', gap: 10, marginBottom: 12 }}>
-        <Field label="FLIGHT" value={d.flight} sub={d.commercialNo} />
-        <Field label="TAIL" value={info?.tail} sub={info?.type?.replace('/', '/​')} flex={1.7} />
+        <Field label="FLIGHT" value={d.flight} sub={withExtra(d.commercialNo, types && <Ie open={open}>{types}</Ie>)} />
+        <Field label="TAIL" value={info?.tail} sub={withExtra(info?.type?.replace('/', '/​'), a?.type && <Ie open={open}>{a.type}</Ie>)} flex={1.7} />
         <Field label="OFP NO." value={info?.ofpNo} sub={d.routeNo && `RTE ${d.routeNo}`} />
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '2px 0 10px', ...mono }}>
@@ -60,16 +74,26 @@ function BoardingPass({ d }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
         <div>
           <div style={small}>{lookupAirport(d.dep)?.name}</div>
-          <TimeCol label="STD" iso={info?.std} tz={d.depTz} align="left" />
+          <TimeCol label="STD" iso={info?.std} tz={d.depTz} align="left" side />
         </div>
+        {act && <Verdict open={open} verdict={cmp.verdict} />}
         <div style={{ textAlign: 'right' }}>
           <div style={small}>{lookupAirport(d.arr)?.name}</div>
-          <TimeCol label="STA" iso={info?.sta} tz={d.arrTz} align="right" />
+          <TimeCol label="STA" iso={info?.sta} tz={d.arrTz} align="right" side />
         </div>
       </div>
+      {act && (
+        <Ae open={open}>
+          <ActualProfile a={a} cmp={cmp} open={open} />
+          {cmp.times === 'wrong' && <div style={NOTE_STYLE}>CVR's times for this flight are not in order, so the profile and time differences are left out.</div>}
+          {cmp.times === 'none' && <div style={{ ...NOTE_STYLE, color: 'var(--cp-dim)' }}>CVR has no actual times for this flight yet.</div>}
+        </Ae>
+      )}
       <div style={{ display: 'flex', gap: 10, margin: '12px 0 0', padding: '10px 0 0', borderTop: '1px solid var(--cp-border3)' }}>
-        <Field label="BLOCK" value={fmtHm(block)} />
-        <Field label="TRIP" value={fmtHm(info?.tripMin)} />
+        <Field label="BLOCK" value={fmtHm(block)}
+          after={act && cmp.blockMin != null && <Ae open={open}><ActLine delta={<Delta value={cmp.blockDelta} />}>{fmtHm(cmp.blockMin)}</ActLine></Ae>} />
+        <Field label="TRIP" value={fmtHm(info?.tripMin)}
+          after={act && cmp.flightMin != null && <Ae open={open}><ActLine>{fmtHm(cmp.flightMin)}</ActLine></Ae>} />
         <Field label="COST INDEX" value={d.costIndex} />
         <Field label="DISTANCE" value={info?.distNm != null ? `${info.distNm.toLocaleString('en-US')} NM` : null} sub={d.gcdNm != null && `GCD ${d.gcdNm.toLocaleString('en-US')}`} />
       </div>
@@ -77,17 +101,23 @@ function BoardingPass({ d }) {
   )
 }
 
-function FuelCard({ fuel }) {
+function FuelCard({ fuel, act, open }) {
   const parts = fuelParts(fuel)
-  const top = [['BLOCK FUEL', fuel.block, 'var(--cp-acc)'], ['EST T/OFF FUEL', fuel.takeoff], ['ARRIVAL FUEL', fuel.arrival != null && { kg: fuel.arrival }]]
+  const af = act?.a.fuel, cf = act?.cmp.fuel
+  // The actual under a plan figure: [label, plan, colour, actual, difference chip kind]
+  const top = [['BLOCK FUEL', fuel.block, 'var(--cp-acc)', af?.offBlock, cf?.blockDelta], ['EST T/OFF FUEL', fuel.takeoff], ['ARRIVAL FUEL', fuel.arrival != null && { kg: fuel.arrival }, undefined, af?.onBlock, cf?.arrivalDelta]]
+  const burnPct = af?.burn != null && af.offBlock > 0 ? Math.max(0, Math.min(100, (af.burn / af.offBlock) * 100)) : null
+  const why = af && [['Tankering', af.tankering], ['Weather', af.weather], ['Traffic', af.traffic], ['Tech', af.tech], ['Round up', af.roundUp], ['Over fill', af.overfill], ['Fuel in tanks', af.inTanks]]
+    .filter(([, n]) => n > 0).map(([l, n]) => `${l} ${kgFmt(n)}`).join(' · ')
   return (
     <Card title="FUEL (KG)">
       <div style={{ display: 'flex', gap: 10 }}>
-        {top.map(([label, f, color]) => (
+        {top.map(([label, f, color, actual, delta]) => (
           <div key={label} style={{ flex: 1, minWidth: 0 }}>
             <div className="cp-label" style={{ margin: '0 0 2px', letterSpacing: '0.03em', whiteSpace: 'nowrap' }}>{label}</div>
             <div style={{ ...mono, fontSize: 20, color }}>{f ? kg(f.kg) : '—'}</div>
-            <div style={{ ...mono, fontSize: 11, ...dim }}>{f?.min != null ? fmtHm(f.min) : ' '}</div>
+            <div style={{ ...mono, fontSize: 11, ...dim }}>{f?.min != null ? fmtHm(f.min) : '\u00a0'}</div>
+            {act && actual != null && <Ae open={open}><ActLine big delta={<Delta value={delta} unit="kg" kind="plain" />}>{kgFmt(actual)}</ActLine></Ae>}
           </div>
         ))}
       </div>
@@ -103,13 +133,32 @@ function FuelCard({ fuel }) {
         </div>
       ))}
       <div style={{ ...dim, fontSize: 11, marginTop: 6 }}>Min diversion fuel {kg(fuel.minDiversion.kg)} ({fmtHm(fuel.minDiversion.min)})</div>
+      {act && af.offBlock != null && (
+        <Ae open={open}>
+          {burnPct != null && (
+            <div role="img" aria-label="Actual burn against fuel left on block" style={{ display: 'flex', gap: 4, height: 14, margin: '12px 0 4px' }}>
+              <i style={{ display: 'block', height: '100%', flexGrow: burnPct, flexBasis: 0, background: 'var(--cp-actual)' }} />
+              <i style={{ display: 'block', height: '100%', flexGrow: 100 - burnPct, flexBasis: 0, background: 'var(--cp-border)' }} />
+            </div>
+          )}
+          <Pairs bare>
+            <Pair label="BURN">{af.burn != null && <>{kgFmt(af.burn)}<span style={{ marginLeft: 6 }}><Delta value={cf.burnDelta} unit="kg" /></span></>}</Pair>
+            <Pair label="UPLIFT">{af.uplift != null && `${kgFmt(af.uplift)} L`}</Pair>
+            {af.extraAboveMbf > 0 && <Pair label="EXTRA ABOVE MBF">{kgFmt(af.extraAboveMbf)}</Pair>}
+            {why && <Pair label="WHY THE EXTRA">{why}</Pair>}
+            {af.extraBurnNotes.length > 0 && <Pair label="EXTRA BURN">{af.extraBurnNotes.join(' · ')}</Pair>}
+          </Pairs>
+        </Ae>
+      )}
     </Card>
   )
 }
 
-function WeightBar({ label, w }) {
+// `actual` ({ kg, delta }): a tick on the same bar where the actual weight falls, and the actual under it.
+function WeightBar({ label, w, actual, open }) {
   const pct = pctOfLimit(w.kg, w.max)
   const level = weightLevel(pct)
+  const apct = actual ? pctOfLimit(actual.kg, w.max) : null
   return (
     <div style={{ marginBottom: 8 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
@@ -117,24 +166,33 @@ function WeightBar({ label, w }) {
         <span style={mono}>{kg(w.kg)}{w.max != null && ` / ${kg(w.max)}`}{pct != null && ` · ${pct.toFixed(1)}%`}</span>
       </div>
       {level && (
-        <div style={{ height: 6, background: 'var(--cp-bg3)', borderRadius: 3, marginTop: 3, overflow: 'hidden' }}>
-          <i style={{ display: 'block', height: '100%', width: `${Math.min(100, pct)}%`, background: LEVEL_COLORS[level] }} />
+        <div style={{ position: 'relative', height: 6, background: 'var(--cp-bg3)', borderRadius: 3, marginTop: 3 }}>
+          <i style={{ display: 'block', height: '100%', borderRadius: 3, width: `${Math.min(100, pct)}%`, background: LEVEL_COLORS[level] }} />
+          {apct != null && <u className="fd-mk" data-open={!!open} style={{ position: 'absolute', top: -4, left: `${Math.min(100, apct)}%`, width: 3, height: 14, marginLeft: -1, borderRadius: 2, background: 'var(--cp-actual)', boxShadow: '0 0 0 2px var(--cp-bg2)' }} />}
         </div>
       )}
+      {actual && <Ae open={open}><ActLine delta={<Delta value={actual.delta} unit="kg" />}>{kgFmt(actual.kg)}</ActLine></Ae>}
     </div>
   )
 }
 
-function WeightsCard({ w }) {
+function WeightsCard({ w, act, open }) {
   const paxCargo = w.pax != null && w.cargo != null ? ` (pax ${kg(w.pax)} · cargo ${kg(w.cargo)})` : ''
   const legend = [['green', 'up to 70%'], ['amber', '71 to 80%'], ['red', '81%+']]
+  const a = act?.a, cmp = act?.cmp
+  const actualOf = (kgValue, delta) => (a && kgValue != null ? { kg: kgValue, delta } : null)
   return (
     <Card title="WEIGHTS (KG)">
       <KV label="DOW" value={kg(w.dow)} />
       <KV label={`Payload${paxCargo}`} value={kg(w.payload)} last />
       <div style={{ marginTop: 10 }}>
-        {[['ZFW', w.zfw], ['TOW', w.tow], ['LDW', w.ldw]].map(([label, x]) => x && <WeightBar key={label} label={label} w={x} />)}
+        {[['ZFW', w.zfw, actualOf(a?.zfw, cmp?.zfwDelta)], ['TOW', w.tow, actualOf(a?.tow, cmp?.towDelta)], ['LDW', w.ldw]].map(([label, x, actual]) => x && <WeightBar key={label} label={label} w={x} actual={actual} open={open} />)}
       </div>
+      {a && (a.pax != null || a.rtow != null) && (
+        <Ae open={open}>
+          <Pairs bare><Pair label="PAX">{a.pax != null ? String(a.pax) : null}</Pair><Pair label="REGULATED TOW">{a.rtow != null ? kgFmt(a.rtow) : null}</Pair></Pairs>
+        </Ae>
+      )}
       <div style={{ display: 'flex', gap: 14, marginTop: 10, fontSize: 11, ...dim }}>
         {legend.map(([k, text]) => (
           <span key={k}><b style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 2, marginRight: 5, background: LEVEL_COLORS[k] }} />{text}</span>
@@ -219,20 +277,61 @@ function RemarksCard({ r }) {
   )
 }
 
-export default function FlightDetailsTab({ d }) {
+const HOLD_MS = 700   // the spinner stays long enough to be seen
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+
+export default function FlightDetailsTab({ d, actual = null, onAttachActual, canAttach = false, readOnly = false }) {
   const hasAlternates = d.alternates.length > 0 || d.enrouteAlts.length > 0 || d.takeoffAlt || d.edto
+  const [view, setView] = useState('planned')
+  const [busy, setBusy] = useState('')       // '' | 'attaching' | 'refreshing'
+  const [note, setNote] = useState('')       // why an attach did not work
+  const [reveal, setReveal] = useState(false)
+  const cmp = useMemo(() => (actual ? compareActual(d, actual) : null), [d, actual])
+  const act = actual ? { a: actual, cmp } : null
+  // The recorded figures fold in a moment after the view changes (two frames, so the folded state paints first).
+  const showing = view === 'actual' && !!actual && busy !== 'attaching'
+  useEffect(() => {
+    if (!showing) { setReveal(false); return undefined }
+    let r2
+    const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => setReveal(true)) })
+    return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2) }
+  }, [showing])
+  const attach = async () => {
+    if (busy || !onAttachActual) return
+    setNote(''); setBusy(actual ? 'refreshing' : 'attaching')
+    const [r] = await Promise.all([onAttachActual(), sleep(HOLD_MS)])
+    if (!r.ok) setNote(r.message || 'Could not attach the actual data.')
+    setBusy('')
+  }
   return (
     <>
-      <BoardingPass d={d} />
+      <ModeStrip marginBottom={12} value={view} onChange={setView}
+        options={[{ id: 'planned', label: 'PLANNED' }, { id: 'actual', label: 'ACTUAL', color: 'var(--cp-actual)' }]} />
+      <Ae open={view === 'actual'}>
+        <ActualBanner actual={actual} busy={busy} note={note} canAttach={canAttach} readOnly={readOnly} onAttach={attach} />
+      </Ae>
+      <BoardingPass d={d} act={act} open={reveal} />
       {(d.fuel || d.weights) && (
         <div style={grid2}>
-          {d.fuel && <FuelCard fuel={d.fuel} />}
-          {d.weights && <WeightsCard w={d.weights} />}
+          {d.fuel && <FuelCard fuel={d.fuel} act={act} open={reveal} />}
+          {d.weights && <WeightsCard w={d.weights} act={act} open={reveal} />}
         </div>
+      )}
+      {act && (
+        <Ae open={reveal}>
+          <Card title={`CREW (${crewCount(actual.crew)})`}><ActualCrew crew={actual.crew} /></Card>
+        </Ae>
       )}
       <RouteCard d={d} />
       {hasAlternates && <AlternatesCard d={d} />}
       <RemarksCard r={d.remarks} />
+      {act && (
+        <Ae open={reveal}>
+          <div style={{ ...mono, fontSize: 10, lineHeight: 1.5, letterSpacing: '0.04em', color: 'var(--cp-dim)', marginTop: 10 }}>
+            <span style={{ fontSize: 8, fontWeight: 700, letterSpacing: '0.12em', color: 'var(--cp-actual)' }}>ACT</span> Source: CVR reports export · OFP {actual.ofpNo}
+          </div>
+        </Ae>
+      )}
     </>
   )
 }

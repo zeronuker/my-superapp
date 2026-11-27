@@ -171,6 +171,49 @@ describe('OFP inbox (kind=ofp)', () => {
   })
 })
 
+describe('Actual-data inbox (kind=actual)', () => {
+  const CVR = 'https://cvr.batikair.com.my'
+  const act = (method, query = {}, extra = {}) => call(method, { query: { kind: 'actual', ...query }, ...extra })
+  const CSV = 'No,Flight Date,OFP REF CODE\n1,25/Nov/2026,198537\n'
+  beforeEach(() => { fb.docs.set(`dutylogs/${CODE}`, { logs: [], updatedAt: 1, ownerDeviceId: 'dev1' }) })
+
+  it('the CVR site posts the month\'s export; the app lists it, fetches it whole and deletes it', async () => {
+    const sent = await act('POST', { id: 'export-2026-11', label: 'REPORTS 2026-11' }, { body: CSV, origin: CVR })
+    expect(sent.code).toBe(200)
+    expect(sent.headers['Access-Control-Allow-Origin']).toBe(CVR)
+    expect((await act('GET')).body.items).toEqual([{ id: 'export-2026-11', label: 'REPORTS 2026-11', sentAt: expect.any(Number) }])
+    expect((await act('GET', { id: 'export-2026-11' })).body.text).toBe(CSV)
+    expect(fb.docs.get(`dutylogs/${CODE}/actuals/export-2026-11`).gz).toBeTruthy()
+    expect((await act('DELETE', { id: 'export-2026-11' })).code).toBe(200)
+    expect((await act('GET')).body.items).toEqual([])
+  })
+
+  it('a second run replaces the month\'s entry instead of adding another', async () => {
+    await act('POST', { id: 'export-2026-11' }, { body: CSV })
+    await act('POST', { id: 'export-2026-11' }, { body: CSV + '2,26/Nov/2026,198600\n' })
+    expect((await act('GET')).body.items).toHaveLength(1)
+    expect((await act('GET', { id: 'export-2026-11' })).body.text).toContain('198600')
+  })
+
+  it('keeps it apart from the OFP inbox and the logs, and gives the CVR site nothing else', async () => {
+    await act('POST', { id: 'export-2026-11' }, { body: CSV })
+    expect((await call('GET', { query: { kind: 'ofp' } })).body.items).toEqual([])
+    expect(fb.docs.get(`dutylogs/${CODE}`).logs).toEqual([])
+    expect((await call('GET', { origin: CVR })).headers['Access-Control-Allow-Origin']).toBeUndefined()
+  })
+
+  it('refuses an unknown code, a missing or bad id, an empty or oversize export', async () => {
+    fb.docs.clear()
+    expect((await act('POST', { id: 'a' }, { body: CSV })).code).toBe(404)
+    fb.docs.set(`dutylogs/${CODE}`, { logs: [] })
+    expect((await act('POST', {}, { body: CSV })).code).toBe(400)
+    expect((await act('POST', { id: '../x' }, { body: CSV })).code).toBe(400)
+    expect((await act('POST', { id: 'a' }, { body: '' })).code).toBe(400)
+    expect((await act('POST', { id: 'a' }, { body: 'x'.repeat(4_100_000) })).code).toBe(413)
+    expect((await act('GET', { id: 'nope' })).code).toBe(404)
+  })
+})
+
 describe('picture pieces: map, cloud (sat) and winds (wind)', () => {
   const put = (query, body) => call('PUT', { query: { id: 'a', ...query }, body: { deviceId: 'dev1', ...body } })
 

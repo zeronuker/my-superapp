@@ -23,6 +23,7 @@
   --cp-hover:   var(--cb-surface-3);
   /* Status colors — no direct brand token; keep explicit, override for light */
   --cp-green:   #4ade80;
+  --cp-actual:  #9be84f;   /* CVR's recorded (actual) figures on the Flight Details tab */
   --cp-yellow:  #fcd34d;
   --cp-orange:  #fdba74;
   --cp-red:     #f87171;
@@ -51,6 +52,7 @@
   --cp-bginput: #ffffff;
   --cp-dim:     #677187;
   --cp-green:   #14522a;
+  --cp-actual:  #3f7d0f;
   --cp-yellow:  #6b3d00;
   --cp-orange:  #7c2a00;
   --cp-red:     #8b1212;
@@ -66,6 +68,7 @@
     --cp-dim:     #677187;
     --cp-fir:     #906800;
     --cp-green:   #14522a;
+  --cp-actual:  #3f7d0f;
     --cp-yellow:  #6b3d00;
     --cp-orange:  #7c2a00;
     --cp-red:     #8b1212;
@@ -873,4 +876,37 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
   --cbs-line:   var(--cp-border2);
   --cbs-line-2: var(--cp-border);
   --cbs-top:    var(--ios-edge, 0px);
+}
+
+/* ── Flight Details tab: the ACTUAL view (components/ActualParts.jsx) ─────────────────────────────────────────
+   The planned tab stays as it is; ACTUAL folds the recorded figures in beside the plan, in --cp-actual. Everything
+   folds with grid-template rows/columns going 0fr <-> 1fr (any content height), at the app's animation speed. */
+.fd-ae { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden;
+  transition: grid-template-rows calc(var(--cp-dur) * 1.7) cubic-bezier(.4,0,.2,1), opacity calc(var(--cp-dur) * 1.3) ease, visibility 0s calc(var(--cp-dur) * 1.7); }
+.fd-ae[data-open="true"] { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; }
+.fd-ae > .fd-in { overflow: hidden; min-height: 0; }
+.fd-ie { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; vertical-align: bottom; white-space: nowrap; color: var(--cp-actual);
+  transition: max-width calc(var(--cp-dur) * 1.7) cubic-bezier(.4,0,.2,1), opacity calc(var(--cp-dur) * 1.3) ease; }
+.fd-ie[data-open="true"] { max-width: 160px; opacity: 1; }
+.fd-endmid { flex: 0 0 auto; display: grid; grid-template-columns: 0fr; opacity: 0; align-self: center; text-align: center;
+  transition: grid-template-columns calc(var(--cp-dur) * 1.7) cubic-bezier(.4,0,.2,1), opacity calc(var(--cp-dur) * 1.3) ease; }
+.fd-endmid[data-open="true"] { grid-template-columns: 1fr; opacity: 1; }
+.fd-endmid > .fd-in { overflow: hidden; min-width: 0; padding: 0 6px; }
+.fd-prof { position: relative; height: 82px; clip-path: inset(-8px 100% -8px -8px);
+  transition: clip-path calc(var(--cp-dur) * 4.6) cubic-bezier(.4,0,.2,1) calc(var(--cp-dur) * .8); }
+.fd-prof[data-open="true"] { clip-path: inset(-8px -8px -8px -8px); }
+.fd-cols > * { opacity: 0; transform: translateY(6px); transition: opacity calc(var(--cp-dur) * 1.5) ease, transform calc(var(--cp-dur) * 1.5) cubic-bezier(.2,.8,.3,1); }
+.fd-cols[data-open="true"] > * { opacity: 1; transform: none; }
+.fd-cols[data-open="true"] > :nth-child(1) { transition-delay: calc(var(--cp-dur) * 1); } .fd-cols[data-open="true"] > :nth-child(2) { transition-delay: calc(var(--cp-dur) * 1.5); }
+.fd-cols[data-open="true"] > :nth-child(3) { transition-delay: calc(var(--cp-dur) * 2); } .fd-cols[data-open="true"] > :nth-child(4) { transition-delay: calc(var(--cp-dur) * 2.6); }
+.fd-cols[data-open="true"] > :nth-child(5) { transition-delay: calc(var(--cp-dur) * 3.2); } .fd-cols[data-open="true"] > :nth-child(6) { transition-delay: calc(var(--cp-dur) * 3.8); }
+.fd-mk { opacity: 0; transition: opacity calc(var(--cp-dur) * 1.3) ease calc(var(--cp-dur) * .6); }
+.fd-mk[data-open="true"] { opacity: 1; }
+.fd-chev { display: inline-block; transition: transform calc(var(--cp-dur) * 1.2) ease; }
+.fd-chev[data-open="true"] { transform: rotate(180deg); }
+.fd-narrow { display: none; }
+@media (max-width: 640px) {
+  .fd-offs, .fd-wide { display: none; } .fd-narrow { display: inline; }
+  .fd-t1 { font-size: 15px !important; } .fd-tt { gap: 10px !important; }
+  .fd-av2 { font-size: 12px !important; } .fd-al2 { font-size: 7px !important; letter-spacing: 0.04em !important; } .fd-av3 { font-size: 10px !important; }
 }

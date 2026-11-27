@@ -28,3 +28,8 @@ export function applyOfp(save, f, flightDetails) {
   const data = pts ? { ...rest, routeFixes: pts } : save.data
   return { route, data }
 }
+
+// The save's actual data (CVR's recorded figures, see utils/cvrActual.js) belongs to ONE OFP: it was found by that OFP's number.
+// When another OFP is put in, the old actual data no longer describes this flight and goes; the same OFP again keeps it.
+export const keepActual = (save, flightDetails) =>
+  save.actual && save.actual.ofpNo && save.actual.ofpNo === flightDetails?.info?.ofpNo ? save.actual : null

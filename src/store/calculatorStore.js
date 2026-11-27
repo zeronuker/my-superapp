@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { makeBriefingId, autoBriefingName, sortByNewest, pickNextAfterDelete } from '../utils/savedBriefings'
 import { loadSavesChecked, idbBackend, isQuotaError, loadCloudState, saveCloudState } from '../services/briefingStorage'
 import { syncSnapshotCaches } from '../services/briefingSync'
+import { keepActual } from '../utils/ofpAttach'
 import { showAlert } from '../alertBus'
 
 // Named, manually-managed saves (unlike every cb-*-cache key, which is a
@@ -370,7 +371,9 @@ export const useCalculatorStore = create((set, get) => ({
   attachOfp: async (id, { route, data, ofpAt }, map) => {
     const current = get().briefing.saves.find(b => b.id === id)
     if (!current) return { ok: false }
-    const next = { ...current, route, data, ofpAt, ...(map ? { mapSnapshot: map.image, mapView: map.view } : {}) }
+    const { actual: _old, ...rest } = current
+    const kept = keepActual(current, route.flightDetails)   // actual data belongs to one OFP number: another OFP drops it
+    const next = { ...rest, route, data, ofpAt, ...(kept ? { actual: kept } : {}), ...(map ? { mapSnapshot: map.image, mapView: map.view } : {}) }
     try { await idbBackend.put(next) } catch (err) { return { ok: false, reason: isQuotaError(err) ? 'full' : 'error' } }
     set(s => ({
       briefing: {
@@ -379,6 +382,18 @@ export const useCalculatorStore = create((set, get) => ({
         ...(s.briefing.savedId === id ? { route, data } : {}),
       },
     }))
+    get().markBriefingUnsynced(id)
+    return { ok: true }
+  },
+  // CVR's recorded figures for this save's flight (see utils/cvrActual.js), shown by the Flight Details tab's ACTUAL view:
+  // { ...figures, sentAt (when the bookmark sent them), attachedAt }. null removes them. The open view reads them from the save.
+  attachActual: async (id, actual) => {
+    const current = get().briefing.saves.find(b => b.id === id)
+    if (!current) return { ok: false }
+    const { actual: _old, ...rest } = current
+    const next = actual ? { ...rest, actual } : rest
+    try { await idbBackend.put(next) } catch (err) { return { ok: false, reason: isQuotaError(err) ? 'full' : 'error' } }
+    set(s => ({ briefing: { ...s.briefing, saves: s.briefing.saves.map(b => (b.id === id ? next : b)) } }))
     get().markBriefingUnsynced(id)
     return { ok: true }
   },

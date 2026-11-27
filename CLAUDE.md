@@ -8,7 +8,7 @@ Guidance for working in this repository.
 plus a prayer-times module. Single-page app, tabbed calculators, deployed to
 Vercel (auto-deploys from `master`).
 
-Current version: **v3.10** — driven by `src/changelog.js`'s `current: true`
+Current version: **v3.11** — driven by `src/changelog.js`'s `current: true`
 entry (`currentVersion(CHANGELOG)` in `App.jsx`); also keep `package.json`'s
 `version` and `README.md`'s "Current version" line in sync with it.
 
@@ -287,16 +287,30 @@ when asked. The service worker caches aggressively; users get an update prompt
   aircraft, times and crew. The number on the row is the OFP number, not the report number.
   Before the flight the pilot imports the OFP file (IMPORT OFP). Do not chase this again unless
   CVR's page changes.
-- **CVR inspector (TEMPORARY, `public/cvr-peek.js`, Settings → Cloud Sync COPY CVR INSPECTOR BOOKMARK, `src/utils/cvrPeek.test.js`)** —
-  a read-only bookmark to find out everything CVR holds beyond the XmlOFP, to decide which actual data to pull. Run on the Voyage Reports page it
-  reads (GET only; never calls the page's functions, never fetches an address that sounds like send / email / submit / save) the latest 10 flights:
-  every report of each (the same GET as the page's details button, `/VoyageReports/Details?reportId=`, answers HTML; one CVR per pilot, so two
-  report numbers per flight; the PIC's is chosen by the crew table), the label/value pairs read from the page's text nodes (`parseNodes`), the crew
-  table (`parseCrew`), each flight's package file list, the addresses and function names in the page's own code, and, for the newest flight, every
-  package file (size, type, start of text), the whole report as cleaned raw HTML and the headers of its download links. The result is cut into
-  parts (`chunkSections`), each with its own COPY button; names are NOT hidden; nothing is uploaded. The box first asks FULL SCAN or EXPORT CHECK
-  (the second only reads the page's own code and controls: the source of its export / sync / edit functions via `extractFunction`, its filters and
-  links, nothing fetched). Delete the script, the button and the test once CVR's data is understood.
+- **Actual data from CVR (`public/cvr-send.js` `sendActual`, `api/dutylog-sync.js` `&kind=actual`, `services/cvrInbox.js` / `actualLookup.js`,
+  `utils/cvrActual.js`, `utils/actualCompare.js`, `components/ActualParts.jsx`, store `attachActual`, Flight Details tab's ACTUAL view)** — the same
+  bookmark, after the OFPs, also asks CVR for the month's REPORTS EXPORT: `POST /VoyageReports/Export` with the page's anti-forgery token and `format=csv`, exactly
+  what the page's own Export button posts (a download; the bookmark never calls the page's Update / Sync / Email). With yyyy-mm-dd date boxes the range is this
+  month up to today, else the page's own range; the page's other filters ride along. The CSV (134 columns, one row per flight, full UTC date and time on every time;
+  checked against 240 real flights) goes to the actual-data inbox, `dutylogs/<code>/actuals/export-YYYY-MM` (one entry a month, each run replaces it; same
+  gzip/CORS/rate rules as the OFP inbox: it is the same handler, `handleInbox`, so no new function). The panel shows it as an "ACTUAL DATA" row and a last segment.
+  The CSV's OFP REF CODE equals the briefing's OFP number (`route.flightDetails.info.ofpNo`), so the flight is found exactly, no picking:
+  `actualLookup.lookupActual` reads the newest exports and `cvrActual.findActual` takes the row (a flight listed twice, one row without times: the row with times
+  wins). The figures live on the save as `actual` = `{ …figures, sentAt, attachedAt }` (IndexedDB; in the cloud entry; `row.actualAt` makes SYNC resend the
+  entry, not the map). `attachOfp` keeps `actual` only for the same OFP number (`keepActual`). It is attached WITH the OFP when the OFP is added From CVR
+  (`BriefingView` looks it up while the map is drawn, loader step ACTUAL DATA), and later by the ACTUAL view's ATTACH / REFRESH button.
+  A briefing with no OFP has no Flight Details tab, so no ACTUAL view. Planned times are always the OFP's own STD / STA, never CVR's schedule.
+  What is read: flight, reg, aircraft type code, flight types (the junk `|||` dropped), off block / take off / landing / on block, taxi out and in, block and
+  flight time, PAX, ZFW, RTOW, actual TOW, fuel (off / on block, burn, uplift litres, extra above MBF, tankering / weather / traffic / tech / round up / over fill /
+  in tanks, extra-burn notes), crew (PIC and SIC with who flew and who monitored, cabin ICC + CC, engineer / instructor / observers when listed).
+  NOT read, by decision: CVR's own delay and delay codes, specific gravity, receipt, remarks (all empty or absent in the export), pictures, dispatcher, and the duty
+  report / end times (they need the slower report page, `/VoyageReports/Details?reportId=`; planned as a later step, with a rule to show "—" when the end is before the
+  report time or more than 24 h after it). CVR's own mistakes are met, not hidden: times out of order (a wrong date on the on-block time) = `actualTimes` 'wrong':
+  no profile, verdict or time differences, with a note. The ACTUAL view (PLANNED | ACTUAL, the Calculator's mode strip) leaves the plan as it is and folds in, in
+  `--cp-actual` (green), a line under each plan figure, a flight profile drawn to scale under STD / STA (ground, climb, cruise, descent; the climb and descent shapes are
+  for looks only), the verdict between STD and STA (against the OFP's STA), a strip per card for figures with no plan twin, and a crew card (cabin crew folded
+  until tapped). Folds are `.fd-*` rules in index.css (grid 0fr / 1fr at `--cp-dur`). Chips: times, burn, ZFW, TOW green when less or early, red when more or late;
+  block and arrival fuel green for plus. `TimeCol side` puts local beside UTC (Flight Details only; the Briefing tab's card keeps the stacked one).
 - **Flight Details tab (`FlightDetailsTab.jsx`, `utils/ofpDetails.js`,
   `utils/flightDetailsCalc.js`)** — the briefing overlay's first tab, only for a
   briefing started from an imported OFP (`route.flightDetails`, built in

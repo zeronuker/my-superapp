@@ -31,7 +31,8 @@ import FlightDetailsTab from './FlightDetailsTab'
 import FromCvr from './FromCvr'
 import SatLoader from './SatLoader'
 import OfpRouteArt from './OfpRouteArt'
-import { OFP_STEPS, holdForLoader } from '../utils/loaderSteps'
+import { OFP_STEPS, OFP_CVR_STEPS, holdForLoader } from '../utils/loaderSteps'
+import { lookupActual } from '../services/actualLookup'
 import { briefingDates } from '../utils/cvrRank'
 import SavedSatellite from './SavedSatellite'
 import BriefingTabBar from './BriefingTabBar'
@@ -772,6 +773,7 @@ export default function BriefingView() {
   // Adding an OFP to this saved briefing (ADD / CHANGE OFP): read the file, then redraw the map with its waypoints
   // while the live map is shown for a moment, then store both. Nothing changes unless every step worked.
   const attachOfp = useCalculatorStore(s => s.attachOfp)
+  const attachActual = useCalculatorStore(s => s.attachActual)
   const ofpFileRef = useRef(null)
   const [ofpBusy, setOfpBusy] = useState('')        // '' | 'reading' | 'drawing'
   const [ofpNote, setOfpNote] = useState('')        // why it did not work (or a heads-up), shown under the row
@@ -784,11 +786,12 @@ export default function BriefingView() {
   const [cvrOpen, setCvrOpen] = useState(false)     // the "From CVR" picker (reuses the + NEW page's FromCvr list)
   const cvrPresence = usePresence(cvrOpen)
 
-  const startOfp = (f) => {
+  // `withActual`: the OFP came from CVR, so the flight's actual data (if the bookmark has sent it) is attached with it.
+  const startOfp = (f, withActual = false) => {
     setOfpAsk(null)
     const fd = flightDetailsFrom(f, lookupAirport(f.dep)?.tz ?? null, lookupAirport(f.arr)?.tz ?? null)
     ofpStartedAt.current = ofpStartedAt.current || Date.now()
-    setOfpJob({ f, fd, pts: ofpWaypoints(f) })
+    setOfpJob({ f, fd, pts: ofpWaypoints(f), withActual: withActual && !!syncCode })
     setOfpBusy('drawing')
   }
 
@@ -799,7 +802,7 @@ export default function BriefingView() {
     const f = ofpToFields(r)
     const warn = ofpMismatch(localEntry.route, f)
     if (warn) { setOfpAsk({ f, warn, fromCvr: true }); return }
-    startOfp(f)
+    startOfp(f, true)
   }
   const pickOfp = async (e) => {
     const file = e.target.files?.[0]
@@ -816,6 +819,8 @@ export default function BriefingView() {
   useEffect(() => {
     if (!ofpJob || !localEntry) return
     let dead = false
+    // From CVR: the flight's actual data is looked up while the map is drawn (by the new OFP's number), and attached after the OFP.
+    const actualLook = ofpJob.withActual ? lookupActual(syncCode, ofpJob.f.info?.ofpNo) : null
     ;(async () => {
       let snap = null
       if (ofpJob.pts) {
@@ -828,7 +833,7 @@ export default function BriefingView() {
           setOfpJob(null); setOfpBusy(''); ofpStartedAt.current = null; return
         }
       }
-      await holdForLoader(ofpStartedAt.current ?? Date.now(), OFP_STEPS)   // every loader step gets its turn
+      await holdForLoader(ofpStartedAt.current ?? Date.now(), ofpJob.withActual ? OFP_CVR_STEPS : OFP_STEPS)   // every loader step gets its turn
       if (dead) return
       const next = applyOfp(localEntry, ofpJob.f, ofpJob.fd)
       const res = await attachOfp(localEntry.id, { ...next, ofpAt: Date.now() }, snap)
@@ -836,7 +841,14 @@ export default function BriefingView() {
       if (!res.ok) setOfpNote(res.reason === 'full' ? 'OFP not added — device storage is full.' : 'OFP not added — could not write to device storage.')
       else {
         setActiveTab('flight')
-        if (!ofpJob.pts) setOfpNote('OFP added. It has no waypoint positions, so the map was not redrawn.')
+        const found = actualLook ? await actualLook : null
+        if (dead) return
+        const stored = found?.ok ? await attachActual(localEntry.id, found.actual) : null
+        if (dead) return
+        // Not being in the export yet is normal (the report may not be submitted): the ACTUAL tab says so. A real failure is told here.
+        const actualNote = found && !found.ok && found.reason === 'error' ? ` Actual data could not be fetched: ${found.message}` : stored && !stored.ok ? ' Actual data could not be stored.' : ''
+        if (!ofpJob.pts) setOfpNote(`OFP added. It has no waypoint positions, so the map was not redrawn.${actualNote}`)
+        else if (actualNote) setOfpNote(`OFP added.${actualNote}`)
       }
       setOfpJob(null); setOfpBusy(''); ofpStartedAt.current = null
     })()
@@ -1224,7 +1236,7 @@ export default function BriefingView() {
                 fixNamesOn={ofpJob?.pts ? true : !!flightDetails && data?.routeFixes?.length > 0} />
               {/* While an OFP is added the map card is covered: the old picture, the live map being photographed under it and the
                   swap to the new picture are never seen. It lives outside RouteMap, which is rebuilt for the redraw. */}
-              {ofpBusy && <SatLoader cover steps={OFP_STEPS} art={<OfpRouteArt dep={route.dep} arr={route.arr} />}
+              {ofpBusy && <SatLoader cover steps={ofpJob?.withActual ? OFP_CVR_STEPS : OFP_STEPS} art={<OfpRouteArt dep={route.dep} arr={route.arr} />}
                 style={{ position: 'absolute', inset: '0 0 20px 0', zIndex: 5, borderRadius: 10, padding: '14px 12px' }} />}
               </div>
 
@@ -1236,7 +1248,14 @@ export default function BriefingView() {
               />
 
               <div key={activeTab} className={tabAnim.className} style={tabAnim.style}>
-              {activeTab === 'flight' && <FlightDetailsTab d={flightDetails} />}
+              {activeTab === 'flight' && <FlightDetailsTab d={flightDetails} actual={savedEntry?.actual ?? null} readOnly={viewOnly}
+                canAttach={!!localEntry && !!syncCode && !isOffline && !ofpBusy}
+                onAttachActual={async () => {
+                  const r = await lookupActual(syncCode, flightDetails.info?.ofpNo)
+                  if (!r.ok) return r
+                  const res = await attachActual(localEntry.id, r.actual)
+                  return res.ok ? { ok: true } : { ok: false, message: res.reason === 'full' ? 'Not attached — device storage is full.' : 'Not attached — could not write to device storage.' }
+                }} />}
               {activeTab === 'satellite' && <SavedSatellite sat={satSnapshot} wind={windSnapshot} />}
               {activeTab === 'metar' && (
                 <>
@@ -1320,7 +1339,7 @@ export default function BriefingView() {
     </div>
 
     {ofpAskPresence.mounted && ofpAskShown.current && <OfpMismatchPrompt closing={ofpAskPresence.closing}
-      warn={ofpAskShown.current.warn} onAdd={() => startOfp(ofpAskShown.current.f)}
+      warn={ofpAskShown.current.warn} onAdd={() => startOfp(ofpAskShown.current.f, !!ofpAskShown.current.fromCvr)}
       onAnother={() => { const cvr = ofpAskShown.current.fromCvr; setOfpAsk(null); cvr ? setCvrOpen(true) : ofpFileRef.current?.click() }} onCancel={() => setOfpAsk(null)} />}
     {cvrPresence.mounted && (
       <BriefingPromptModal onDismiss={() => setCvrOpen(false)} closing={cvrPresence.closing}>
