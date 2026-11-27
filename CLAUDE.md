@@ -319,6 +319,22 @@ when asked. The service worker caches aggressively; users get an update prompt
   − 1 h 15, end = landing + 15 min) was tried first and checked against 12 real duties' printed times (13 report PDFs + the flight list): the end matched 9 of 12 exactly
   and the report 6 of 11, and it failed exactly on the disrupted or retimed days (the list's "D:" differs from the flight plan's STD), where what the crew filed follows what
   crewing said at the time. Do not go back to a rule without new evidence.
+- **BACKFILL + UPDATE ALL (TEMPORARY, run once, then delete)** — to bring the saved briefings made before the actual data existed up to date. CVR keeps flight PLANS
+  (the XmlOFP packages) only about 4 months, sliding forward daily (28 Jul 2026 was gone on 28 Nov; "only packages uploaded from the app are stored"), while the
+  voyage reports and the export go back much further (the export file ran from 1 Nov 2025). So the flight plans are the thing to fetch before they drop off.
+  1. **Backfill bookmark** (Settings → Cloud Sync COPY CVR BACKFILL BOOKMARK, `BACKFILL_SINCE = '2026-09-20'` in `modules/dutylog/index.jsx`): the same
+  `public/cvr-send.js` with `cfg.since`. It reads every page of the flight list itself (`loadPages`: the page's own address with `pageNumber=1, 2, …` and its filters,
+  stopping at the date, an empty page, a repeated page or 40 pages), then does the usual run for every flight from that date (OFPs, duty times) paced 350 ms apart,
+  and the export for the whole range (`exportParams(page, now, since)`, cut by flight month with `splitExportByMonth` into `export-YYYY-MM` entries; duty times one
+  `duty-YYYY-MM` per month). OFP inbox limit is now 500, `LOOK_IN` 14 exports. NOT tested against the real CVR: the list pages are fetched and parsed like the
+  current page's own `.roster-item` rows.
+  2. **UPDATE ALL** (Saved Briefings list button; `services/bulkUpdate.js` plan, `store/bulkStore.js`, `components/BulkUpdate.jsx` progress bar and report,
+  `services/bulkBridge.js`): each saved briefing in turn. With an OFP number: `lookupActual` + `attachActual`. Manual: `cvrRank.exactMatches` (same route AND same date as
+  the OFP inbox's labels, strict: exactly one) → its OFP is attached with the map redrawn by OPENING the briefing and asking its `BriefingView` (registered runner)
+  to run the usual OFP → From CVR job (the map is photographed live); anything uncertain goes to the "need you" report with its reason. `memoizeLookups(true)` caches the
+  inbox reads during a run (server limit 60 calls a minute). The changed briefings are unsynced: tap SYNC afterwards.
+  To remove once used: the backfill button and `BACKFILL_SINCE` in `modules/dutylog/index.jsx`, the UPDATE ALL block in `BriefingModule.jsx`, `<BulkUpdate />` in `App.jsx`,
+  `bulkUpdate.js` / `bulkBridge.js` / `bulkStore.js` / `BulkUpdate.jsx` (+ tests), the runner registration and `settleBulk` in `BriefingView.jsx`; `since` in `cvr-send.js` may stay.
 - **Flight Details tab (`FlightDetailsTab.jsx`, `utils/ofpDetails.js`,
   `utils/flightDetailsCalc.js`)** — the briefing overlay's first tab, only for a
   briefing started from an imported OFP (`route.flightDetails`, built in

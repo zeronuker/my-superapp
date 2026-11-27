@@ -360,8 +360,8 @@ describe('limits per code', () => {
     expect((await call('PUT', { query: { id: 'last' }, body: { deviceId: 'dev1', entry: entry('last') } })).code).toBe(200)
   })
 
-  it('refuses an OFP inbox item over 200, but a resent one (same id) replaces its entry', async () => {
-    fill('ofps', 200)
+  it('refuses an OFP inbox item over 500, but a resent one (same id) replaces its entry', async () => {
+    fill('ofps', 500)
     expect((await call('POST', { query: { kind: 'ofp', id: 'cvr-new', label: 'L' }, body: '<xml>ofp</xml>' })).code).toBe(409)
     expect((await call('POST', { query: { kind: 'ofp', id: 'x3', label: 'L' }, body: '<xml>ofp</xml>' })).code).toBe(200)
   })

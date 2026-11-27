@@ -54,7 +54,7 @@ const MAX_PAYLOAD_BYTES = 900_000 // Firestore doc limit is 1 MiB
 const MAX_OFP_BYTES = 4_000_000   // an XmlOFP as sent (Vercel refuses bodies over ~4.5 MB); it is stored gzipped
 // Per code: the same 100 saved briefings the app itself allows, and room for a month or more of CVR OFPs.
 const MAX_BRIEFINGS = 100
-const MAX_OFPS = 200
+const MAX_OFPS = 500
 const MAX_ACTUALS = 108 // a reports export, and the duty times, a month: three years
 const BRIEFING_ID_RE = /^[A-Za-z0-9-]{1,64}$/
 // How many pieces each picture may have, by kind (a piece is up to 700 000 characters).

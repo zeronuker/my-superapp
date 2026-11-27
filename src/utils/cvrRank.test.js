@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseCvrLabel, briefingDates, rankCvr } from './cvrRank'
+import { parseCvrLabel, briefingDates, rankCvr, exactMatches } from './cvrRank'
 
 const item = (id, label, sentAt = 1) => ({ id, label, sentAt })
 
@@ -37,5 +37,29 @@ describe('rankCvr', () => {
   it('breaks a tie on the sent time', () => {
     const list = [item('a', 'OD1 KUL-PEN 05-Nov-2026', 1), item('b', 'OD1 KUL-PEN 05-Nov-2026', 2)]
     expect(rankCvr(list, prefer).map(i => i.id)).toEqual(['b', 'a'])
+  })
+})
+
+describe('exactMatches', () => {
+  const items = [
+    { id: 'a', label: 'OD1703 TWU-BKI 07-Nov-2026 · OFP 1', sentAt: 1 },
+    { id: 'b', label: 'OD1005 BKI-KUL 07-Nov-2026 · OFP 2', sentAt: 2 },
+    { id: 'c', label: 'OD1703 TWU-BKI 08-Nov-2026 · OFP 3', sentAt: 3 },
+    { id: 'd', label: 'OD9 XXX-BKI 07-Nov-2026', sentAt: 4 },
+  ]
+  const prefer = { dep: 'WBKW', arr: 'WBKK', dates: ['2026-11-07'] }
+  it('same route and same date only', () => {
+    expect(exactMatches(items, prefer).map(i => i.id)).toEqual(['a'])
+  })
+  it('either of the briefing\'s dates counts (UTC or local)', () => {
+    expect(exactMatches(items, { ...prefer, dates: ['2026-11-06', '2026-11-08'] }).map(i => i.id)).toEqual(['c'])
+  })
+  it('two flights on that route and date are both returned, so the caller can see it is ambiguous', () => {
+    const two = [...items, { id: 'e', label: 'OD1704 TWU-BKI 07-Nov-2026 · OFP 5', sentAt: 5 }]
+    expect(exactMatches(two, prefer).map(i => i.id)).toEqual(['a', 'e'])
+  })
+  it('nothing matches, or an unknown airport never matches', () => {
+    expect(exactMatches(items, { dep: 'WMKK', arr: 'WMKP', dates: ['2026-11-07'] })).toEqual([])
+    expect(exactMatches(items, { dep: null, arr: null, dates: ['2026-11-07'] })).toEqual([])
   })
 })

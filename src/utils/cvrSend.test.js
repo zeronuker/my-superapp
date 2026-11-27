@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll } from 'vitest'
 // public/cvr-send.js runs from a bookmark on the CVR site; with no document it only exposes its
 // its bits of logic: reading a flight off a Voyage Reports roster row, choosing the package to take,
 // which flights are this month's and which the inbox already holds.
-let parseRow, pickOfp, inMonth, splitLabel, alreadySent, exportId, exportParams, looksLikeExport, exportIndex, htmlToText, crewDuty
+let parseRow, pickOfp, inMonth, splitLabel, alreadySent, exportId, exportParams, looksLikeExport, exportIndex, htmlToText, crewDuty, splitExportByMonth, labelDate, sinceOk, listPageUrl
 beforeAll(async () => {
   await import('../../public/cvr-send.js')
   parseRow = globalThis.__cbParseRow
@@ -17,6 +17,10 @@ beforeAll(async () => {
   exportIndex = globalThis.__cbExportIndex
   htmlToText = globalThis.__cbHtmlToText
   crewDuty = globalThis.__cbCrewDuty
+  splitExportByMonth = globalThis.__cbSplitExport
+  labelDate = globalThis.__cbLabelDate
+  sinceOk = globalThis.__cbSinceOk
+  listPageUrl = globalThis.__cbListPageUrl
 })
 
 const TEXT = '\n  OD1703 |\n TWU   BKI | 07-Nov-2026 | PIC AMIR RASHID … 9M-LNQ 140706 Submitted'
@@ -210,5 +214,42 @@ describe('cvr-send.js actual-data export', () => {
     expect(crewDuty(PAGE([['5218', 'AMIR TEST', 'CPT', 'PIC', '-', '-', '-']]))).toBeNull()
     expect(crewDuty(undefined)).toBeNull()
     expect(crewDuty(PAGE([ROW('5218', 'AMIR TEST', 'CPT', 'PIC', '25-Xyz-2026 12:45', '26-Nov-2026 00:02')]))).toBeNull()
+  })
+
+  it('labelDate and sinceOk: a backfill takes the flights from its start date up to today', () => {
+    expect(labelDate('OD820 KUL-ICN 25-Nov-2026')).toBe('2026-11-25')
+    expect(labelDate('nothing')).toBeNull()
+    const today = new Date(2026, 10, 28)
+    expect(sinceOk('OD1 A-B 20-Sep-2026', '2026-09-20', today)).toBe(true)    // the start day itself
+    expect(sinceOk('OD1 A-B 19-Sep-2026', '2026-09-20', today)).toBe(false)
+    expect(sinceOk('OD1 A-B 28-Nov-2026', '2026-09-20', today)).toBe(true)
+    expect(sinceOk('OD1 A-B 29-Nov-2026', '2026-09-20', today)).toBe(false)   // not yet flown
+    expect(sinceOk('no date here', '2026-09-20', today)).toBe(false)
+  })
+
+  it('listPageUrl: the same page and filters with another page number', () => {
+    expect(listPageUrl('https://cvr.batikair.com.my/VoyageReports?pageNumber=4&startDate=2025-11-27&endDate=2026-11-27&crewId=5218&carrierCode=OD', 5))
+      .toBe('https://cvr.batikair.com.my/VoyageReports?pageNumber=5&startDate=2025-11-27&endDate=2026-11-27&crewId=5218&carrierCode=OD')
+    expect(listPageUrl('https://cvr.batikair.com.my/VoyageReports', 2)).toBe('https://cvr.batikair.com.my/VoyageReports?pageNumber=2')
+  })
+
+  it('splitExportByMonth: one piece per month of flights, each with the header, oldest month first', () => {
+    const csv = 'No,Flight Date,OFP REF CODE\n1,25/Nov/2026,3\n2,03/Sep/2026,1\n3,"07/Oct/2026",2\n4,28/Nov/2026,4\n'
+    expect(splitExportByMonth(csv)).toEqual([
+      { ym: '2026-09', text: 'No,Flight Date,OFP REF CODE\n2,03/Sep/2026,1' },
+      { ym: '2026-10', text: 'No,Flight Date,OFP REF CODE\n3,"07/Oct/2026",2' },
+      { ym: '2026-11', text: 'No,Flight Date,OFP REF CODE\n1,25/Nov/2026,3\n4,28/Nov/2026,4' },
+    ])
+  })
+
+  it('splitExportByMonth: a row with no readable date is left out; no date column returns the file whole', () => {
+    expect(splitExportByMonth('No,Flight Date\n1,garbage\n2,01/Jan/2027\n').map(x => x.ym)).toEqual(['2027-01'])
+    expect(splitExportByMonth('No,OFP REF CODE\n1,5\n')).toEqual([{ ym: null, text: 'No,OFP REF CODE\n1,5\n' }])
+    expect(splitExportByMonth('')).toEqual([{ ym: null, text: '' }])
+  })
+
+  it('exportParams: a backfill starts at its date, not at the start of the month', () => {
+    const p = exportParams({ token: 'T', isoDates: true, filters: { startDate: '2025-11-27' } }, new Date(2026, 10, 28), '2026-09-20')
+    expect(Object.fromEntries(p)).toMatchObject({ startDate: '2026-09-20', endDate: '2026-11-28' })
   })
 })

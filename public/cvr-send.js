@@ -23,7 +23,11 @@
 // says whether THAT flight is in the export (ACTUAL ✓ / NO TIMES / NOT YET), found by its OFP number (`exportIndex`).
 // The app finds a briefing's flight in it by OFP number (src/utils/cvrActual.js). The duty REPORT and END times are read off each flight's
 // own report page (GET /VoyageReports/Details?reportId=, the crew table: what the pilot filed) and go up as `duty-YYYY-MM` (JSON, by OFP number).
-// The bookmark sets window.__cbCvr = { api: <SuperApp origin>, code: <sync code>, dry?: true }.
+// BACKFILL (temporary, a second bookmark in Settings): the bookmark also sets `since` ('yyyy-mm-dd'). Then it loads the flight list's pages itself
+// (the same address with pageNumber=1, 2, … and the page's own filters) down to that date, sends every flight from then on, the reports export
+// for the whole range (split into one `export-YYYY-MM` entry per month) and the duty times (one `duty-YYYY-MM` per month), a little slower so
+// the server accepts it all. It is meant to be run once, to fill in briefings saved before the actual data existed.
+// The bookmark sets window.__cbCvr = { api: <SuperApp origin>, code: <sync code>, dry?: true, since?: 'yyyy-mm-dd' }.
 // The endpoints are not documented: if CVR changes them this shows CVR's error; importing a file still works.
 //
 // The panel is SuperApp's ClaudeBorne look with the OxygenOS feel (see src/oxygen.css): square corners, the brand grid and
@@ -128,10 +132,10 @@
   // searchTerm, status, submissionType } as the page shows them }. With yyyy-mm-dd boxes the range is this month up to
   // today; otherwise the page's own range is used as it is. Tested.
   const EXPORT_FILTERS = ['startDate', 'endDate', 'crewId', 'carrierCode', 'searchTerm', 'status', 'submissionType']
-  function exportParams(page, now) {
+  function exportParams(page, now, since) {
     const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
     const f = { ...(page.filters || {}) }
-    if (page.isoDates) { f.startDate = iso(new Date(now.getFullYear(), now.getMonth(), 1)); f.endDate = iso(now) }
+    if (page.isoDates) { f.startDate = since || iso(new Date(now.getFullYear(), now.getMonth(), 1)); f.endDate = iso(now) }
     const p = new URLSearchParams()
     if (page.token) p.set('__RequestVerificationToken', page.token)
     p.set('format', 'csv')
@@ -141,34 +145,70 @@
   // Is this text the reports export (a CSV with its header), not the sign-in page or an error? Tested.
   const looksLikeExport = text => { const head = String(text || '').split(/\r?\n/, 1)[0]; return /\bFLIGHT NO\b/.test(head) && /\bOFP REF CODE\b/.test(head) }
 
+  // One CSV line as its cells (quoted cells with commas and doubled quotes). Tested through exportIndex and splitExportByMonth.
+  const csvLine = line => {
+    const out = []; let c = '', q = false
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i]
+      if (q) { if (ch === '"') { if (line[i + 1] === '"') { c += '"'; i++ } else q = false } else c += ch }
+      else if (ch === '"') q = true
+      else if (ch === ',') { out.push(c); c = '' }
+      else c += ch
+    }
+    out.push(c)
+    return out
+  }
+
   // The OFP numbers an export holds, each true when that flight has actual times (an on-block time), else false. Tested.
   function exportIndex(text) {
-    const split = line => {
-      const out = []; let c = '', q = false
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i]
-        if (q) { if (ch === '"') { if (line[i + 1] === '"') { c += '"'; i++ } else q = false } else c += ch }
-        else if (ch === '"') q = true
-        else if (ch === ',') { out.push(c); c = '' }
-        else c += ch
-      }
-      out.push(c)
-      return out
-    }
     const lines = String(text || '').split(/\r?\n/).filter(Boolean)
-    const head = split(lines[0] || '').map(x => x.trim().toUpperCase())
+    const head = csvLine(lines[0] || '').map(x => x.trim().toUpperCase())
     const ofp = head.indexOf('OFP REF CODE'), on = head.indexOf('ON BLOCK')
     const out = {}
     if (ofp < 0) return out
     for (const l of lines.slice(1)) {
-      const c = split(l), no = (c[ofp] || '').trim()
+      const c = csvLine(l), no = (c[ofp] || '').trim()
       if (no) out[no] = out[no] || (on >= 0 && !!(c[on] || '').trim())
     }
     return out
   }
 
+  // The export cut by the month of each flight (its "Flight Date", 25/Nov/2026): [{ ym: '2026-11', text }], each piece with the header line.
+  // A file with no readable Flight Date column comes back whole with ym null. Tested.
+  function splitExportByMonth(text) {
+    const lines = String(text || '').split(/\r?\n/).filter(Boolean)
+    const head = csvLine(lines[0] || '').map(x => x.trim().toUpperCase())
+    const col = head.indexOf('FLIGHT DATE')
+    if (col < 0) return [{ ym: null, text: String(text || '') }]
+    const groups = new Map()
+    for (const l of lines.slice(1)) {
+      const m = /^\s*\d{1,2}\/([A-Za-z]{3})\/(\d{4})\s*$/.exec(csvLine(l)[col] || '')
+      const mon = m ? MONTHS.indexOf(m[1].toLowerCase()) : -1
+      if (mon < 0) continue
+      const ym = `${m[2]}-${String(mon + 1).padStart(2, '0')}`
+      if (!groups.has(ym)) groups.set(ym, [])
+      groups.get(ym).push(l)
+    }
+    return [...groups].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([ym, rowsOfMonth]) => ({ ym, text: [lines[0], ...rowsOfMonth].join('\n') }))
+  }
+
+  // "OD820 KUL-ICN 25-Nov-2026" -> '2026-11-25', or null. `sinceOk`: the label's date is from `since` ('yyyy-mm-dd') up to today. Tested.
+  function labelDate(label) {
+    const d = /(\d{2})-([A-Za-z]{3})-(\d{4})/.exec(label || '')
+    const mon = d ? MONTHS.indexOf(d[2].toLowerCase()) : -1
+    return mon < 0 ? null : `${d[3]}-${String(mon + 1).padStart(2, '0')}-${d[1]}`
+  }
+  const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const sinceOk = (label, since, now) => { const d = labelDate(label); return !!d && d >= since && d <= isoDay(now) }
+  // The flight list's address for page n, keeping the page's own filters (dates, crew, carrier…). Tested.
+  const listPageUrl = (href, n) => { const u = new URL(href); u.searchParams.set('pageNumber', String(n)); return u.toString() }
+
   globalThis.__cbHtmlToText = htmlToText
   globalThis.__cbCrewDuty = crewDuty
+  globalThis.__cbSplitExport = splitExportByMonth
+  globalThis.__cbLabelDate = labelDate
+  globalThis.__cbSinceOk = sinceOk
+  globalThis.__cbListPageUrl = listPageUrl
   globalThis.__cbExportIndex = exportIndex
   globalThis.__cbExportId = exportId
   globalThis.__cbExportParams = exportParams
@@ -186,15 +226,44 @@
 
   const now = new Date()
   const monthName = now.toLocaleString('en', { month: 'long', year: 'numeric' }).toUpperCase()
-  const rows = [...document.querySelectorAll('.roster-item')]
-    .map(row => parseRow(
-      [...row.querySelectorAll('[onclick],[href]')].map(e => e.getAttribute('onclick') || e.getAttribute('href')).join(' '),
-      row.textContent))
-    .filter(Boolean)
-  // One row per report and sector (a report can hold more than one sector); only this month's.
-  const flights = rows.filter(r => !r.skip && inMonth(r.label, now)).filter((f, i, a) => a.findIndex(x => x.reportId === f.reportId && x.sector === f.sector) === i)
-  // A row with no readable date is kept in the list: it cannot be told apart from this month's.
-  const skipped = rows.filter(r => r.skip && (!labelMonth(r.label) || inMonth(r.label, now))).filter((s, i, a) => a.findIndex(x => x.label === s.label) === i)
+  const MON3 = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+  const periodName = cfg.since ? `SINCE ${cfg.since.slice(8)} ${MON3[+cfg.since.slice(5, 7) - 1]} ${cfg.since.slice(0, 4)}` : monthName
+  const TITLE = cfg.since ? '· BACKFILL' : '· SEND OFP'
+  const parseRows = els => els.map(row => parseRow(
+    [...row.querySelectorAll('[onclick],[href]')].map(e => e.getAttribute('onclick') || e.getAttribute('href')).join(' '),
+    row.textContent)).filter(Boolean)
+  const selected = label => (cfg.since ? sinceOk(label, cfg.since, now) : inMonth(label, now))
+  // The flights to send (one row per report and sector: a report can hold more than one sector) and the rows that cannot be sent.
+  // A row with no readable date is kept in the second list: it cannot be told apart from the wanted ones.
+  let flights = [], skipped = []
+  function setRows(rows) {
+    flights = rows.filter(r => !r.skip && selected(r.label)).filter((f, i, a) => a.findIndex(x => x.reportId === f.reportId && x.sector === f.sector) === i)
+    skipped = rows.filter(r => r.skip && (!labelDate(r.label) || selected(r.label))).filter((s, i, a) => a.findIndex(x => x.label === s.label) === i)
+  }
+  setRows(parseRows([...document.querySelectorAll('.roster-item')]))
+  // A backfill reads every page of the flight list itself (newest first) down to `since`, stopping at an empty page, a page that
+  // repeats the last one (a page number past the end can answer with the last page again) or the 40-page limit.
+  async function loadPages() {
+    const all = []
+    let lastFirst = ''
+    for (let n = 1; n <= 40; n++) {
+      const r = await fetch(listPageUrl(location.href, n), { headers: { Accept: 'text/html, */*' } })
+      if (!r.ok) throw new Error(`CVR answered ${r.status} for page ${n} of the flight list.`)
+      const els = [...new DOMParser().parseFromString(await r.text(), 'text/html').querySelectorAll('.roster-item')]
+      if (!els.length) {
+        if (n === 1) throw new Error('The flight list did not come back. Your CVR login may have expired: reload this page, sign in, then tap the bookmark again.')
+        break
+      }
+      const rows = parseRows(els)
+      const first = rows[0]?.label || ''
+      if (n > 1 && first === lastFirst) break
+      lastFirst = first
+      all.push(...rows)
+      const oldest = rows.map(x => labelDate(x.label)).filter(Boolean).sort()[0]
+      if (oldest && oldest < cfg.since) break
+    }
+    return all
+  }
 
   // ── The panel. It lives on CVR's page, so it brings its own CSS, scoped under #cb-cvr and written out in full
   // (CVR's own button/font rules must not leak in). Colours are SuperApp's dark theme tokens. ──
@@ -368,7 +437,7 @@
   document.body.appendChild(box)
 
   // The header: SUPERAPP wordmark + what it is doing, or (minimised) the short result. `tone`: '' | 'warn' | 'bad'.
-  const state = { sub: '· SEND OFP', pill: 'sending…', tone: '' }
+  const state = { sub: TITLE, pill: 'sending…', tone: '' }
   function paint() {
     dot.className = 'dot' + (state.tone ? ' ' + state.tone : '')
     ttl.replaceChildren(...(box.classList.contains('mini')
@@ -425,13 +494,16 @@
   }
 
   // Rows that cannot be sent, newest first as on the page: why, and what the row's buttons call.
-  if (skipped.length) {
+  function showSkipped() {
+   if (skipped.length) {
     const sk = h('div', 'cant')
     sk.appendChild(h('b', '', `CANNOT SEND (${skipped.length})`))
     skipped.slice(0, 6).forEach(s => sk.appendChild(h('div', '', `${s.label}: ${s.skip}. ${s.has.length ? `Row has: ${s.has.join(', ')}` : 'Row has no buttons'}.`)))
     if (skipped.length > 6) sk.appendChild(h('div', '', `…and ${skipped.length - 6} more`))
     list.appendChild(sk)
+   }
   }
+  if (!cfg.since) showSkipped()
 
   // An expired login answers with the sign-in page (HTML, status 200) instead of the data. Expired / refused logins
   // stop the whole run (`fatal`): every other flight would fail the same way.
@@ -493,7 +565,7 @@
       filters: Object.fromEntries(EXPORT_FILTERS.map(k => [k, el(k)?.value || ''])),
     }
     const r = await fetch('/VoyageReports/Export', {
-      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'text/csv, */*' }, body: exportParams(page, now).toString(),
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'text/csv, */*' }, body: exportParams(page, now, cfg.since).toString(),
     })
     if (!r.ok) throw await refused(r)
     const text = await r.text()
@@ -501,11 +573,15 @@
     const flights = Math.max(0, text.split(/\r?\n/).filter(Boolean).length - 1)
     const index = exportIndex(text)
     if (cfg.dry) return { kind: 'dry', flights, index, kb: Math.round(text.length / 1024) }
-    const label = `REPORTS ${exportId(now).slice(7)}`
-    const s = await fetch(`${cfg.api}/api/dutylog-sync?` + new URLSearchParams({ code: cfg.code, kind: 'actual', id: exportId(now), label }), {
-      method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: text,
-    })
-    if (!s.ok) throw new Error(`SuperApp refused it (${s.status}): ${(await s.json().catch(() => ({}))).error || ''}`)
+    // One entry a month (`export-YYYY-MM`): this month's whole file, or for a backfill the file cut by the month of each flight.
+    const cut = cfg.since ? splitExportByMonth(text).filter(x => x.ym) : []
+    const pieces = cut.length ? cut : [{ ym: exportId(now).slice(7), text }]
+    for (const piece of pieces) {
+      const s = await fetch(`${cfg.api}/api/dutylog-sync?` + new URLSearchParams({ code: cfg.code, kind: 'actual', id: `export-${piece.ym}`, label: `REPORTS ${piece.ym}` }), {
+        method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: piece.text,
+      })
+      if (!s.ok) throw new Error(`SuperApp refused it (${s.status}): ${(await s.json().catch(() => ({}))).error || ''}`)
+    }
     return { kind: 'sent', flights, index }
   }
 
@@ -555,19 +631,36 @@
     }
   }
 
+  let pagesRead = false
   async function start() {
     rowsEl.replaceChildren()
     top.replaceChildren()
     foot.replaceChildren()
-    set('· SEND OFP', 'sending…')
+    set(TITLE, 'sending…')
+    if (cfg.since && !pagesRead) {
+      set(TITLE, 'reading the flight list…')
+      top.append(h('div', 'sec', h('span', '', 'READING THE FLIGHT LIST…')))
+      foot.replaceChildren(acts(close()))
+      try { setRows(await loadPages()) } catch (e) {
+        if (closed) return
+        card('bad', '⚠', 'FLIGHT LIST NOT READ', e.message, [close(), btn('TRY AGAIN', 'pri', start)])
+        set('· NOT SENT', 'not sent', 'bad')
+        return
+      }
+      if (closed) return
+      pagesRead = true
+      list.querySelector('.cant')?.remove()
+      showSkipped()
+      top.replaceChildren()
+    }
     if (!flights.length) {
-      card('warn', '∅', `NO FLIGHTS DATED ${monthName}`, `Open Voyage Reports, make sure ${monthName.charAt(0) + monthName.slice(1).toLowerCase()} is listed, then tap the bookmark again.`, [close()])
-      set('· SEND OFP', 'nothing to send', 'warn')
+      card('warn', '∅', `NO FLIGHTS ${cfg.since ? '' : 'DATED '}${periodName}`, cfg.since ? 'The flight list has no flight from that date on.' : `Open Voyage Reports, make sure ${monthName.charAt(0) + monthName.slice(1).toLowerCase()} is listed, then tap the bookmark again.`, [close()])
+      set(TITLE, 'nothing to send', 'warn')
       return
     }
     const sec = h('div', 'sec')
     const cnt = h('span', '', `0 / ${flights.length}`)
-    sec.append(h('span', '', monthName), h('i'), cnt)
+    sec.append(h('span', '', periodName), h('i'), cnt)
     const segsEl = h('div', 'segs')
     flights.forEach(() => segsEl.appendChild(h('div', 'seg')))
     top.append(sec, segsEl)
@@ -593,6 +686,8 @@
     for (let i = 0; i < flights.length; i++) {
       if (closed) return
       const f = flights[i]
+      if (cfg.since && i) await new Promise(res => setTimeout(res, 350))   // a backfill is paced: the server takes 60 requests a minute
+      if (closed) return
       const show = flightRow(f)
       segs[i].classList.add('cur')
       let r, err
@@ -613,7 +708,7 @@
       {
         const [ex, duty] = await Promise.all([exportP, dutyP, new Promise(res => setTimeout(res, 450))])   // the chip spins at least a moment
         if (closed) return
-        if (duty && r?.ofpNo) duties.push({ ofpNo: r.ofpNo, flight: splitLabel(f.label).flight, ...duty })
+        if (duty && r?.ofpNo) duties.push({ ofpNo: r.ofpNo, flight: splitLabel(f.label).flight, date: labelDate(f.label), ...duty })
         const has = ex.r && r?.ofpNo ? ex.r.index[r.ofpNo] : undefined   // true: has times, false: listed without times, undefined: not listed
         if (ex.e) show.act('fail', 'FAILED')
         else if (!r?.ofpNo) show.act('skip', 'NO OFP')
@@ -642,14 +737,18 @@
       }
     }
 
-    // The duty times go up once, as the month's `duty-` entry (by OFP number); an upload that fails counts as one failed.
+    // The duty times go up as one `duty-YYYY-MM` entry per month of flights (by OFP number); an upload that fails counts as one failed.
     let dutyErr = null
     if (duties.length && !cfg.dry) {
+      const months = new Map()
+      for (const d of duties) { const ym = (d.date || isoDay(now)).slice(0, 7); months.set(ym, [...(months.get(ym) || []), d]) }
       try {
-        const d = await fetch(`${cfg.api}/api/dutylog-sync?` + new URLSearchParams({ code: cfg.code, kind: 'actual', id: exportId(now).replace('export-', 'duty-'), label: `DUTY ${exportId(now).slice(7)}` }), {
-          method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ v: 1, flights: duties }),
-        })
-        if (!d.ok) throw new Error(`SuperApp refused the duty times (${d.status}): ${(await d.json().catch(() => ({}))).error || ''}`)
+        for (const [ym, list_] of months) {
+          const d = await fetch(`${cfg.api}/api/dutylog-sync?` + new URLSearchParams({ code: cfg.code, kind: 'actual', id: `duty-${ym}`, label: `DUTY ${ym}` }), {
+            method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ v: 1, flights: list_ }),
+          })
+          if (!d.ok) throw new Error(`SuperApp refused the duty times (${d.status}): ${(await d.json().catch(() => ({}))).error || ''}`)
+        }
       } catch (e) { dutyErr = e; n.fail++ }
       if (closed) return
     }
@@ -660,7 +759,7 @@
     tile('g', cfg.dry ? 'READ' : 'SENT', cfg.dry ? n.dry : n.sent)
     tile('', 'HAVE IT', n.skip)
     tile(n.fail ? 'r' : '', 'FAILED', n.fail)
-    const note = h('div', 'note', (cfg.dry ? 'Dry run: nothing was sent to SuperApp.' : (ex.e ? 'Actual data was not sent: ' + ex.e.message.replace(/[.\s]+$/, '') + '.' : `Actual data sent: ${ex.r.flights} flights in this month's reports, ${inExport} of yours.`) + (dutyErr ? ' Duty times were not sent: ' + dutyErr.message.replace(/[.\s]+$/, '') + '.' : ` Duty times read for ${duties.length} of ${flights.length} flights.`) + ' Open SuperApp, then add the OFP from CVR to a saved briefing.') + (n.fail ? ' Retry the failed ones.' : ''))
+    const note = h('div', 'note', (cfg.dry ? 'Dry run: nothing was sent to SuperApp.' : (ex.e ? 'Actual data was not sent: ' + ex.e.message.replace(/[.\s]+$/, '') + '.' : `Actual data sent: ${ex.r.flights} flights in ${cfg.since ? 'the' : 'this month\'s'} reports, ${inExport} of yours.`) + (dutyErr ? ' Duty times were not sent: ' + dutyErr.message.replace(/[.\s]+$/, '') + '.' : ` Duty times read for ${duties.length} of ${flights.length} flights.`) + (cfg.since ? ' Open SuperApp, then Saved Briefings, then UPDATE ALL.' : ' Open SuperApp, then add the OFP from CVR to a saved briefing.')) + (n.fail ? ' Retry the failed ones.' : ''))
     // Any failure keeps the panel open (RETRY FAILED + CLOSE); otherwise it closes itself after 5 s.
     sum.append(tiles, note, acts(...(n.fail ? [btn('RETRY FAILED', '', start), btn('CLOSE', 'pri', dismiss)] : [countdownClose()])))
     foot.replaceChildren(sum)
