@@ -288,12 +288,14 @@ when asked. The service worker caches aggressively; users get an update prompt
   Before the flight the pilot imports the OFP file (IMPORT OFP). Do not chase this again unless
   CVR's page changes.
 - **CVR inspector (TEMPORARY, `public/cvr-peek.js`, Settings → Cloud Sync COPY CVR INSPECTOR BOOKMARK, `src/utils/cvrPeek.test.js`)** —
-  a read-only bookmark to find out what CVR holds beyond the XmlOFP (a crew list? actual times?). Run on the Voyage Reports page it lists the
-  latest 3 rows' text, the source of the page's `viewReportDetails` / `viewFlightPlan` / `sendReportEmail` (never called), CVR's file list per
-  flight, `Admin.txt` and `Release.txt` of the first flight's package, and each report's details (the same GET as the page's details button,
-  `/VoyageReports/Details?reportId=`, answers HTML; one CVR per pilot, so two report numbers per flight). FINDINGS at the top say whether a crew
-  list and labelled times (STD/STA vs ATD/ATA, the row's "D: / A:") were seen. Names are NOT hidden (the pilot wants to check the data); nothing is
-  uploaded: the pilot taps COPY and pastes the result. Delete the script, the button and the test once CVR's data is understood.
+  a read-only bookmark to find out everything CVR holds beyond the XmlOFP, to decide which actual data to pull. Run on the Voyage Reports page it
+  reads (GET only; never calls the page's functions, never fetches an address that sounds like send / email / submit / save) the latest 10 flights:
+  every report of each (the same GET as the page's details button, `/VoyageReports/Details?reportId=`, answers HTML; one CVR per pilot, so two
+  report numbers per flight; the PIC's is chosen by the crew table), the label/value pairs read from the page's text nodes (`parseNodes`), the crew
+  table (`parseCrew`), each flight's package file list, the addresses and function names in the page's own code, and, for the newest flight, every
+  package file (size, type, start of text), the whole report as cleaned raw HTML and the headers of its download links. The result is cut into
+  parts (`chunkSections`), each with its own COPY button; names are NOT hidden; nothing is uploaded. Delete the script, the button and the test
+  once CVR's data is understood.
 - **Flight Details tab (`FlightDetailsTab.jsx`, `utils/ofpDetails.js`,
   `utils/flightDetailsCalc.js`)** — the briefing overlay's first tab, only for a
   briefing started from an imported OFP (`route.flightDetails`, built in

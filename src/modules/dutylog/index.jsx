@@ -288,8 +288,8 @@ export function DutyLogBackupSync() {
           <button onClick={copyPeekBookmark} className="cp-btn" style={{ width: '100%', padding: '8px 10px', margin: '12px 0 8px' }}>
             {copiedPeek ? 'COPIED' : 'COPY CVR INSPECTOR BOOKMARK'}</button>
           <div style={{ fontFamily: mono, fontSize: 9, color: 'var(--cp-dim)', letterSpacing: '0.06em', lineHeight: 1.6 }}>
-            Temporary. Set it up the same way, named "CVR inspector". On the CVR Voyage Reports page it shows what CVR holds for your latest
-            flights (crew list, times, files, report details), names included. It only reads and uploads nothing: tap COPY in its box and paste the result to Claude.
+            Temporary. Set it up the same way, named "CVR inspector". On the CVR Voyage Reports page it reads everything CVR holds for your latest
+            10 flights (reports, crew, times, files), names included, and shows it in parts. It only reads and uploads nothing: tap COPY PART 1, paste it to Claude, then PART 2 and so on.
           </div>
         </div>
       ) : (
