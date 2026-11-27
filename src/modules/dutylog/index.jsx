@@ -137,6 +137,7 @@ export function DutyLogBackupSync() {
 
   const [copied, setCopied] = useState(false)
   const [copiedBookmark, setCopiedBookmark] = useState(false)
+  const [copiedPeek, setCopiedPeek] = useState(false)
   const [busy, setBusy] = useState(false)
   const [phase, setPhase] = useState('')           // while syncing: 'logs' | 'briefings'
   const [progress, setProgress] = useState(null)   // { done, total } of the briefings being sent
@@ -199,6 +200,12 @@ export function DutyLogBackupSync() {
     navigator.clipboard?.writeText(bookmark)
     setCopiedBookmark(true)
     setTimeout(() => setCopiedBookmark(false), 1200)
+  }
+  // TEMPORARY: the CVR inspector bookmark (public/cvr-peek.js). It reads and shows, uploads nothing, so it carries no sync code.
+  const copyPeekBookmark = () => {
+    navigator.clipboard?.writeText(`javascript:(()=>{const s=document.createElement('script');s.src='${location.origin}/cvr-peek.js?'+Date.now();document.body.appendChild(s)})()`)
+    setCopiedPeek(true)
+    setTimeout(() => setCopiedPeek(false), 1200)
   }
 
   const relTime = relativeTimeFromNow(lastSyncedAt, now)
@@ -276,6 +283,13 @@ export function DutyLogBackupSync() {
           <div style={{ fontFamily: mono, fontSize: 9, color: 'var(--cp-dim)', letterSpacing: '0.06em', lineHeight: 1.6 }}>
             Sends an OFP from cvr.batikair.com.my to Briefing → + NEW → From CVR. Set up once in Safari: bookmark any page,
             name it "SuperApp OFP", then edit it and paste this as its address. On the CVR site, tap the bookmark.
+          </div>
+
+          <button onClick={copyPeekBookmark} className="cp-btn" style={{ width: '100%', padding: '8px 10px', margin: '12px 0 8px' }}>
+            {copiedPeek ? 'COPIED' : 'COPY CVR INSPECTOR BOOKMARK'}</button>
+          <div style={{ fontFamily: mono, fontSize: 9, color: 'var(--cp-dim)', letterSpacing: '0.06em', lineHeight: 1.6 }}>
+            Temporary. Set it up the same way, named "CVR inspector". On the CVR Voyage Reports page it shows what CVR holds for your latest
+            flights (crew list, times, files) with names hidden. It only reads and uploads nothing: tap COPY in its box and paste the result to Claude.
           </div>
         </div>
       ) : (

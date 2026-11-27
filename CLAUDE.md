@@ -287,6 +287,12 @@ when asked. The service worker caches aggressively; users get an update prompt
   aircraft, times and crew. The number on the row is the OFP number, not the report number.
   Before the flight the pilot imports the OFP file (IMPORT OFP). Do not chase this again unless
   CVR's page changes.
+- **CVR inspector (TEMPORARY, `public/cvr-peek.js`, Settings → Cloud Sync COPY CVR INSPECTOR BOOKMARK, `src/utils/cvrPeek.test.js`)** —
+  a read-only bookmark to find out what CVR holds beyond the XmlOFP (a crew list? actual times?). Run on the Voyage Reports page it lists the
+  latest 3 rows' text, the source of the page's `viewReportDetails` / `viewFlightPlan` / `sendReportEmail` (never called), CVR's file list per
+  flight, and, only when the pilot taps OPEN REPORT DETAILS, what the page's own `viewReportDetails()` fetches. FINDINGS at the top say whether a crew
+  list and labelled times (STD/STA vs ATD/ATA) were seen. Names are masked (role word + name, name-like JSON keys); nothing is uploaded: the pilot
+  taps COPY and pastes the result. Delete the script, the button and the test once CVR's data is understood.
 - **Flight Details tab (`FlightDetailsTab.jsx`, `utils/ofpDetails.js`,
   `utils/flightDetailsCalc.js`)** — the briefing overlay's first tab, only for a
   briefing started from an imported OFP (`route.flightDetails`, built in
