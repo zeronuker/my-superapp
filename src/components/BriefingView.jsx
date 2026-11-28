@@ -33,7 +33,6 @@ import SatLoader from './SatLoader'
 import OfpRouteArt from './OfpRouteArt'
 import { OFP_STEPS, OFP_CVR_STEPS, holdForLoader } from '../utils/loaderSteps'
 import { lookupActual } from '../services/actualLookup'
-import { registerRunner } from '../services/bulkBridge'
 import { briefingDates } from '../utils/cvrRank'
 import SavedSatellite from './SavedSatellite'
 import BriefingTabBar from './BriefingTabBar'
@@ -788,10 +787,6 @@ export default function BriefingView() {
   const cvrPresence = usePresence(cvrOpen)
 
   // `withActual`: the OFP came from CVR, so the flight's actual data (if the bookmark has sent it) is attached with it.
-  // UPDATE ALL (temporary, services/bulkUpdate.js): while this saved briefing is open it can run the same job as OFP → From CVR for the caller and
-  // say how it went. `bulkResolve` is that caller's promise, settled where the job ends below.
-  const bulkResolve = useRef(null)
-  const startOfpRef = useRef(null)
   const startOfp = (f, withActual = false) => {
     setOfpAsk(null)
     const fd = flightDetailsFrom(f, lookupAirport(f.dep)?.tz ?? null, lookupAirport(f.arr)?.tz ?? null)
@@ -799,13 +794,6 @@ export default function BriefingView() {
     setOfpJob({ f, fd, pts: ofpWaypoints(f), withActual: withActual && !!syncCode })
     setOfpBusy('drawing')
   }
-
-  startOfpRef.current = startOfp
-  const settleBulk = (outcome) => { bulkResolve.current?.(outcome); bulkResolve.current = null }
-  useEffect(() => {
-    if (!localEntry?.id) return undefined
-    return registerRunner({ id: localEntry.id, run: (f) => new Promise(resolve => { bulkResolve.current = resolve; startOfpRef.current(f, true) }) })
-  }, [localEntry?.id])  // eslint-disable-line react-hooks/exhaustive-deps
 
   // A CVR OFP chosen in the picker: read like a file, then the same mismatch check and attach as pickOfp.
   const onCvrLoaded = (r) => {
@@ -842,7 +830,6 @@ export default function BriefingView() {
         if (dead) return
         if (!snap) {
           setOfpNote("Couldn't redraw the map — check your connection and try again. Nothing was changed.")
-          settleBulk({ ok: false, note: "Couldn't redraw the map: check the connection." })
           setOfpJob(null); setOfpBusy(''); ofpStartedAt.current = null; return
         }
       }
@@ -851,10 +838,8 @@ export default function BriefingView() {
       const next = applyOfp(localEntry, ofpJob.f, ofpJob.fd)
       const res = await attachOfp(localEntry.id, { ...next, ofpAt: Date.now() }, snap)
       if (dead) return
-      if (!res.ok) {
-        setOfpNote(res.reason === 'full' ? 'OFP not added — device storage is full.' : 'OFP not added — could not write to device storage.')
-        settleBulk({ ok: false, note: res.reason === 'full' ? 'Device storage is full.' : 'Could not write to device storage.' })
-      } else {
+      if (!res.ok) setOfpNote(res.reason === 'full' ? 'OFP not added — device storage is full.' : 'OFP not added — could not write to device storage.')
+      else {
         setActiveTab('flight')
         const found = actualLook ? await actualLook : null
         if (dead) return
@@ -864,7 +849,6 @@ export default function BriefingView() {
         const actualNote = found && !found.ok && found.reason === 'error' ? ` Actual data could not be fetched: ${found.message}` : stored && !stored.ok ? ' Actual data could not be stored.' : ''
         if (!ofpJob.pts) setOfpNote(`OFP added. It has no waypoint positions, so the map was not redrawn.${actualNote}`)
         else if (actualNote) setOfpNote(`OFP added.${actualNote}`)
-        settleBulk({ ok: true, actual: !!stored?.ok, note: actualNote })
       }
       setOfpJob(null); setOfpBusy(''); ofpStartedAt.current = null
     })()

@@ -38,12 +38,3 @@ export function rankCvr(items, prefer) {
     .sort((a, b) => a.t - b.t || (a.ymd < b.ymd ? 1 : a.ymd > b.ymd ? -1 : 0) || b.item.sentAt - a.item.sentAt)
     .map(x => x.item)
 }
-
-// The items of the "From CVR" list that are this briefing's flight beyond doubt: same dep/arr AND same date. UPDATE ALL attaches an OFP by itself
-// only when exactly one item qualifies (two would be a guess; none means CVR holds no flight plan for it).
-export function exactMatches(items, prefer) {
-  return items.filter(item => {
-    const p = parseCvrLabel(item.label)
-    return !!p.dep && p.dep === prefer.dep && p.arr === prefer.arr && prefer.dates.includes(p.ymd)
-  })
-}

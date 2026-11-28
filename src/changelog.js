@@ -381,7 +381,6 @@ export const CHANGELOG = [
       "NEW: Flight Details has a PLANNED | ACTUAL strip. ACTUAL keeps the plan and folds CVR's recorded figures in beside it in green: actual off block, take off, landing and on block on a flight profile drawn to scale (taxi and flight times, early / on time / delay against the OFP's STA), block and flight time, fuel and burn with the extra fuel and why, PAX, ZFW, TOW and regulated TOW, and the crew with who flew.",
       "NEW: The CVR bookmark also sends the month's reports export (the actual data). Tap OFP → From CVR on a saved briefing and the flight's actual data is attached with the OFP; ATTACH and REFRESH sit on the ACTUAL view for later. The flight is found by its OFP number.",
       "NEW: The ACTUAL crew card shows the duty REPORT and END times (UTC) as you filed them on the flight's report; the bookmark reads them from each flight's report page (a wrong date on the end is put right).",
-      "NEW (temporary): a CVR backfill bookmark (Settings → Cloud Sync) and an UPDATE ALL button on the Saved Briefings list bring every older saved briefing up to date: actual data and duty times, and for manual briefings the CVR flight plan with the map redrawn.",
       "IMP: Difference chips are green or red: times, burn, ZFW and TOW are green when early or less and red when late or more; block and arrival fuel are green for plus.",
       "IMP: Flight Details shows the local time beside the UTC time at STD and STA.",
       "IMP: Saved briefing SYNC buttons (Saved Briefings and Duty Log lists) send only their own row.",

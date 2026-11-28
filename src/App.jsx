@@ -20,7 +20,6 @@ import { showAlert } from './alertBus'
 import { APP_VERSION, resolveAccentId } from './appConstants'
 import { useTransitionAnim, usePresence, ANIM_SPEED_MS } from './useTransitionAnim'
 import { useScrollLock } from './useScrollLock'
-import BulkUpdate from './components/BulkUpdate'   // TEMPORARY: UPDATE ALL's progress and report
 
 // Each tab is code-split into its own chunk, loaded on demand when first opened.
 // vite-plugin-pwa precaches every emitted chunk, so offline still works.
@@ -544,8 +543,6 @@ export default function App() {
           </Suspense>
         </ErrorBoundary>
       )}
-
-      <BulkUpdate />
 
       {/* ── Resume Briefing pill — shown only while a briefing is paused (the
            NOTAM "view all" tab-jump hid it but it is still live, possibly unsaved). ── */}

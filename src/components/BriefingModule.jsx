@@ -24,7 +24,6 @@ import useDutyLogStore from '../modules/dutylog/store/dutylogStore'
 import { syncOneBriefing } from '../services/briefingCloud'
 import { CloudView, BriefingRowText } from './SavedBriefingsCloud'
 import { ModuleHeader } from './ModuleChrome'
-import { useBulkStore } from '../store/bulkStore'
 import { useTransitionAnim, animDurationMs } from '../useTransitionAnim'
 import { SyncStatus, SyncBar, rowSyncing } from './SyncStatus'
 import ConfirmDeleteModal from './ConfirmDeleteModal'
@@ -101,7 +100,6 @@ export default function BriefingModule() {
   const fileRef = useRef(null)
   const topRef = useRef(null)   // the FROM OFP | MANUAL switch, just above the OFP card
   const syncCode = useDutyLogStore(s => s.syncCode)
-  const bulkRunning = useBulkStore(s => s.status === 'running')
   const [syncingId, setSyncingId] = useState(null)   // the briefing whose row SYNC is running
   const [syncError, setSyncError] = useState('')
   const [deletingId, setDeletingId] = useState(null)   // saved briefing awaiting delete confirmation
@@ -419,19 +417,6 @@ export default function BriefingModule() {
           display: 'inline-flex', alignItems: 'center', gap: 5, letterSpacing: '0.1em',
         }}>+ NEW</button>
       } />
-
-      {/* TEMPORARY: bring every saved briefing up to date after the CVR backfill bookmark (services/bulkUpdate.js). Remove when it has been used. */}
-      {saves.length > 0 && syncCode && (
-        <div style={{ border: '1px dashed var(--cp-border)', borderRadius: 8, padding: '10px 12px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <div style={{ flex: 1, minWidth: 180, fontSize: 11, color: 'var(--cp-dim)', lineHeight: 1.5 }}>
-            <b style={{ color: 'var(--cp-txt)', fontWeight: 500 }}>Update every saved briefing</b> with CVR's flight data. Run the CVR backfill bookmark first. Stay on this screen while it works.
-          </div>
-          <button className="cp-btn" onClick={() => useBulkStore.getState().start()} disabled={!isOnline || bulkRunning}
-            style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.1em', padding: '9px 12px', flexShrink: 0, minWidth: 150, borderColor: 'var(--cp-acc)', color: 'var(--cp-acc)' }}>
-            {isOnline ? `UPDATE ALL (${saves.length})` : 'OFFLINE'}
-          </button>
-        </div>
-      )}
 
       <div className="cp-label" style={{ marginBottom: 10 }}>
         Saved · offline{query.trim() ? ` · ${found.length} of ${saves.length} match${found.length === 1 ? '' : 'es'}` : ''}

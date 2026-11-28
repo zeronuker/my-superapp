@@ -4,17 +4,6 @@
 import { listActuals, fetchInboxActual } from './cvrInbox'
 import { actualsFromCsv } from '../utils/cvrActual'
 
-// UPDATE ALL looks up dozens of briefings in a row, all in the same few export files: while it runs (`memoizeLookups(true)`) each inbox call is made
-// once, so the server's 60-calls-a-minute allowance is not used up. Off otherwise, so ATTACH / REFRESH always read the newest.
-let memo = null
-export function memoizeLookups(on) { memo = on ? new Map() : null }
-const once = (key, fn) => {
-  if (!memo) return fn()
-  if (!memo.has(key)) memo.set(key, fn().catch(e => { memo?.delete(key); throw e }))
-  return memo.get(key)
-}
-const inboxApi = { list: code => once(`list:${code}`, () => listActuals(code)), fetch: (code, id) => once(`${code}:${id}`, () => fetchInboxActual(code, id)) }
-
 const LOOK_IN = 14   // the newest exports to read: a flight is in the month it flew (the bookmark sends the current month, a backfill all months since a date)
 
 /**
@@ -24,7 +13,7 @@ const LOOK_IN = 14   // the newest exports to read: a flight is in the month it 
  *    or { ok: false, reason: 'no-ofp' | 'nothing-sent' | 'not-found' | 'error', message }.
  * `api` is injectable for tests.
  */
-export async function lookupActual(code, ofpNo, api = inboxApi) {
+export async function lookupActual(code, ofpNo, api = { list: listActuals, fetch: fetchInboxActual }) {
   if (!ofpNo) return { ok: false, reason: 'no-ofp', message: 'This briefing has no OFP number to look the flight up by.' }
   let items
   try { items = await api.list(code) } catch (e) {

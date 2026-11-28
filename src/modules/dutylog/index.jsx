@@ -137,7 +137,6 @@ export function DutyLogBackupSync() {
 
   const [copied, setCopied] = useState(false)
   const [copiedBookmark, setCopiedBookmark] = useState(false)
-  const [copiedBackfill, setCopiedBackfill] = useState(false)
   const [busy, setBusy] = useState(false)
   const [phase, setPhase] = useState('')           // while syncing: 'logs' | 'briefings'
   const [progress, setProgress] = useState(null)   // { done, total } of the briefings being sent
@@ -200,16 +199,6 @@ export function DutyLogBackupSync() {
     navigator.clipboard?.writeText(bookmark)
     setCopiedBookmark(true)
     setTimeout(() => setCopiedBookmark(false), 1200)
-  }
-
-  // TEMPORARY: the same bookmark, told to go back to BACKFILL_SINCE (public/cvr-send.js `since`): it reads every page of the flight list. Delete with UPDATE ALL.
-  const BACKFILL_SINCE = '2026-09-20'
-  const backfillBookmark = syncCode && `javascript:(()=>{window.__cbCvr={api:'${location.origin}',code:'${syncCode}',since:'${BACKFILL_SINCE}'};` +
-    `const s=document.createElement('script');s.src='${location.origin}/cvr-send.js?'+Date.now();document.body.appendChild(s)})()`
-  const copyBackfillBookmark = () => {
-    navigator.clipboard?.writeText(backfillBookmark)
-    setCopiedBackfill(true)
-    setTimeout(() => setCopiedBackfill(false), 1200)
   }
 
   const relTime = relativeTimeFromNow(lastSyncedAt, now)
@@ -287,13 +276,6 @@ export function DutyLogBackupSync() {
           <div style={{ fontFamily: mono, fontSize: 9, color: 'var(--cp-dim)', letterSpacing: '0.06em', lineHeight: 1.6 }}>
             Sends your OFPs and the month's actual flight data from cvr.batikair.com.my. Set up once in Safari: bookmark any page,
             name it "SuperApp OFP", then edit it and paste this as its address. On the CVR site, tap the bookmark. Then in a saved briefing, OFP → From CVR adds both.
-          </div>
-
-          <button onClick={copyBackfillBookmark} className="cp-btn" style={{ width: '100%', padding: '8px 10px', margin: '12px 0 8px' }}>
-            {copiedBackfill ? 'COPIED' : 'COPY CVR BACKFILL BOOKMARK'}</button>
-          <div style={{ fontFamily: mono, fontSize: 9, color: 'var(--cp-dim)', letterSpacing: '0.06em', lineHeight: 1.6 }}>
-            Temporary, to run once. Set it up the same way, named "CVR backfill". On the Voyage Reports page it reads every page of your flight list back to
-            {' '}{BACKFILL_SINCE.slice(8)}/{BACKFILL_SINCE.slice(5, 7)}/{BACKFILL_SINCE.slice(0, 4)} and sends those flights' OFPs, actual data and duty times (a few minutes). Then Saved Briefings → UPDATE ALL.
           </div>
         </div>
       ) : (
