@@ -76,7 +76,7 @@ export default function BriefingModule() {
     deleteSavedBriefing: s.deleteSavedBriefing,
   })))
   const [cache] = useState(() => loadWithExpiry(CACHE_KEY))
-  const [mode,         setMode]         = useState(cache?.mode || 'ofp')
+  const [mode,         setMode]         = useState(cache?.mode || 'manual')
   // Set when the flight came from an OFP: { flight, info (tail, type, ofpNo, std, sta, computed, tripMin, distNm), details (ofpDetails.js), filedRoute, depTz, arrTz }
   const [ofp,          setOfp]          = useState(cache?.ofp ?? null)
   const [dep,          setDep]          = useState(cache?.dep || '')
@@ -116,7 +116,7 @@ export default function BriefingModule() {
   }, [mode, ofp, dep, arr, routeText, destAlts, enrouteCount, enrouteAlts, firs, importedAt])
 
   const handleReset = () => {
-    setMode('ofp'); setOfp(null)
+    setMode('manual'); setOfp(null)
     setDep(''); setArr(''); setRouteText('')
     setDestAlts({ alt1: '', alt2: '' })
     setEnrouteCount(1); setEnrouteAlts(padEnroute([]))
@@ -412,7 +412,7 @@ export default function BriefingModule() {
       ) : (
       <>
       <ModuleHeader title="BRIEFING" subtitle="FLIGHT BRIEFING PACK" action={
-        <button onClick={() => setScreen('new')} className="cp-btn" style={{
+        <button onClick={() => { setMode(ofp ? 'ofp' : 'manual'); setScreen('new') }} className="cp-btn" style={{
           color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)',
           display: 'inline-flex', alignItems: 'center', gap: 5, letterSpacing: '0.1em',
         }}>+ NEW</button>
