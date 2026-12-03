@@ -442,7 +442,7 @@ export default function BriefingModule() {
             const synced = cloud.synced[b.id] === b.name
             const syncing = rowSyncing(syncingId === b.id, synced)
             return (
-              <div key={b.id} style={{ position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px', marginBottom: 8, border: `1px solid ${syncing ? 'var(--cp-acc)' : 'var(--cp-border)'}`, borderRadius: 10, background: 'var(--cp-bg2)' }}>
+              <div key={b.id} className="cp-card-bg2" style={{ position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 12px', marginBottom: 8, border: `1px solid ${syncing ? 'var(--cp-acc)' : 'var(--cp-border)'}`, borderRadius: 10 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                 {/* A div, not a button: the sync status inside it can be a button. */}
                 <div role="button" tabIndex={0} onClick={() => openSavedBriefing(b.id)}
