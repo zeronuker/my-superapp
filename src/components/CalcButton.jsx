@@ -26,6 +26,8 @@ export default function CalcButton({ style, children, onClick, colSpan, rowSpan,
       style={{
         ...style,
         opacity: pressed ? 0.65 : hover ? 0.85 : 1,
+        // Keycap: 2px edge under the key that collapses on press (the label sinks instead of the button moving).
+        boxShadow: `0 ${pressed ? 0 : 2}px 0 var(--cb-edge), ${style?.boxShadow || 'var(--cb-sh1)'}`,
         gridColumn: colSpan ? `span ${colSpan}` : undefined,
         gridRow: rowSpan ? `span ${rowSpan}` : undefined,
       }}
@@ -36,7 +38,7 @@ export default function CalcButton({ style, children, onClick, colSpan, rowSpan,
       <div style={{
         width: '100%', height: '100%',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        transform: pressed ? 'scale(0.91)' : hover ? 'scale(0.97)' : 'scale(1)',
+        transform: pressed ? 'translateY(2px) scale(0.91)' : hover ? 'scale(0.97)' : 'scale(1)',
       }}>
         {children}
       </div>

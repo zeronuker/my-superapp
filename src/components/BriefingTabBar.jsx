@@ -25,7 +25,7 @@ export default function BriefingTabBar({ tabs, active, onSelect, counts = {} }) 
                 position: 'relative', zIndex: 1,
                 display: 'flex', alignItems: 'center', gap: 6,
                 fontFamily: 'var(--cb-font-mono)', fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase',
-                padding: '7px 16px', borderRadius: '5px 5px 0 0', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
+                padding: '7px 16px', borderRadius: '4px 4px 0 0', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
                 background: 'transparent',
                 border: `1px solid ${isActive ? 'transparent' : 'var(--cp-border2)'}`,
                 color: isActive ? 'var(--cp-acc)' : 'var(--cp-dim)',
@@ -34,7 +34,7 @@ export default function BriefingTabBar({ tabs, active, onSelect, counts = {} }) 
             >
               {tab.label}
               {counts[tab.id] != null && <span style={{
-                fontSize: 9.5, fontWeight: 700, padding: '1px 5px', borderRadius: 8,
+                fontSize: 9.5, fontWeight: 700, padding: '1px 5px', borderRadius: 4,
                 background: isActive ? 'var(--cp-bg2)' : 'var(--cp-bg3)',
                 color: isActive ? 'var(--cp-txt)' : 'var(--cp-dim)',
               }}>{counts[tab.id]}</span>}

@@ -28,14 +28,14 @@ export default function ConfirmDeleteModal({ open, what, name, onConfirm, onCanc
           This cannot be undone.
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <button onClick={onConfirm} style={{
-            padding: '10px 14px', borderRadius: 5, cursor: 'pointer', textAlign: 'left',
+          <button onClick={onConfirm} style={{ boxShadow: 'var(--cp-key)',
+            padding: '10px 14px', borderRadius: 4, cursor: 'pointer', textAlign: 'left',
             border: '1px solid rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.10)', color: 'var(--cp-red)',
             fontFamily: mono, fontSize: 12, letterSpacing: '0.03em',
           }}>Delete</button>
-          <button onClick={onCancel} style={{
-            padding: '10px 14px', borderRadius: 5, cursor: 'pointer', textAlign: 'center',
-            border: '1px solid transparent', background: 'none', color: 'var(--cp-dim)',
+          <button onClick={onCancel} style={{ boxShadow: 'var(--cp-key)',
+            padding: '10px 14px', borderRadius: 4, cursor: 'pointer', textAlign: 'center',
+            border: '1px solid var(--cb-line-2)', background: 'var(--cb-surface-2)', color: 'var(--cp-dim)',
             fontFamily: mono, fontSize: 12, letterSpacing: '0.03em',
           }}>Cancel</button>
         </div>

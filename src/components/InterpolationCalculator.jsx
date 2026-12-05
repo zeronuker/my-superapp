@@ -115,7 +115,7 @@ export default function InterpolationCalculator() {
     cellInputBox: active => ({
       background: 'var(--cp-bginput)',
       border: `1px solid ${active ? 'var(--cp-acc)' : 'var(--cp-border)'}`,
-      borderRadius: 3,
+      borderRadius: 4,
     }),
   }
 
@@ -284,9 +284,9 @@ export default function InterpolationCalculator() {
           </table>
         </div>
 
-        <button onClick={addCol} style={{
+        <button onClick={addCol} style={{ boxShadow: 'var(--cp-key)',
           writingMode: 'vertical-rl', textOrientation: 'mixed',
-          padding: '8px 6px', background: 'transparent',
+          padding: '8px 6px', background: 'var(--cb-surface-2)',
           border: '1px dashed var(--cp-border)', borderRadius: 4,
           color: 'var(--cp-dim)', fontFamily: "var(--cb-font-mono)",
           fontSize: 11, letterSpacing: '0.15em', textTransform: 'uppercase',
@@ -296,8 +296,8 @@ export default function InterpolationCalculator() {
           onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--cp-border)'; e.currentTarget.style.color = 'var(--cp-dim)' }}
         >+ Add Column</button>
 
-        <button onClick={addRow} style={{
-          width: '100%', padding: '8px', background: 'transparent',
+        <button onClick={addRow} style={{ boxShadow: 'var(--cp-key)',
+          width: '100%', padding: '8px', background: 'var(--cb-surface-2)',
           border: '1px dashed var(--cp-border)', borderRadius: 4,
           color: 'var(--cp-dim)', fontFamily: "var(--cb-font-mono)",
           fontSize: 11, letterSpacing: '0.15em', textTransform: 'uppercase',

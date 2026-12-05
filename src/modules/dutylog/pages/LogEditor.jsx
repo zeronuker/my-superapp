@@ -7,6 +7,7 @@ import { formatHHMM } from '../utils/formatHHMM'
 import { usePresence, animDurationMs } from '../../../useTransitionAnim'
 import Collapse from '../../../components/Collapse'
 import ChamferFrame from '@brand/ChamferFrame'
+import DatePicker from '@brand/DatePicker'
 import useDutyLogStore from '../store/dutylogStore'
 import { useCalculatorStore } from '../../../store/calculatorStore'
 import { resolveLinks, rankBriefings } from '../../../utils/briefingLink'
@@ -83,7 +84,7 @@ function useWide() {
 const badgeStyle = { fontFamily: mono, fontSize: 9, letterSpacing: '0.1em', color: 'var(--cp-acc)', background: 'var(--cp-accdim)', borderRadius: 4, padding: '2px 7px', flexShrink: 0 }
 const rowStyle = (color, selected) => ({
   display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', cursor: 'pointer',
-  ...frame(color, selected ? color : 'var(--cp-border2)', 4), borderRadius: 6,
+  ...frame(color, selected ? color : 'var(--cp-border2)', 4), borderRadius: 4,
   padding: '9px 10px', ...(selected && { backgroundImage: `linear-gradient(color-mix(in srgb, ${color} 12%, transparent), color-mix(in srgb, ${color} 12%, transparent))` }),
   fontFamily: mono, fontSize: 10, color: 'var(--cp-txt)',
 })
@@ -101,17 +102,17 @@ const addBtnStyle = (atMax) => ({
 })
 
 // The aircraft ▾ / ▴: a large button so a thumb can hit it, kept well away from the REMOVE button at the card's foot.
-const bigArrow = { width: 34, height: 30, display: 'grid', placeItems: 'center', flexShrink: 0, border: '1px solid var(--cp-border)', borderRadius: 5, color: 'var(--cp-txt)', fontSize: 17, lineHeight: 1, background: 'transparent' }
-const removeBtn = { fontFamily: mono, fontSize: 9, letterSpacing: '0.08em', whiteSpace: 'nowrap', cursor: 'pointer', padding: '7px 9px', borderRadius: 5, color: 'var(--cp-red)', background: 'transparent', border: '1px solid color-mix(in srgb, var(--cp-red) 55%, transparent)' }
+const bigArrow = { width: 34, height: 30, display: 'grid', placeItems: 'center', flexShrink: 0, border: '1px solid var(--cp-border)', borderRadius: 4, color: 'var(--cp-txt)', fontSize: 17, lineHeight: 1, background: 'transparent' }
+const removeBtn = { fontFamily: mono, fontSize: 9, letterSpacing: '0.08em', whiteSpace: 'nowrap', cursor: 'pointer', padding: '7px 9px', borderRadius: 4, color: 'var(--cp-red)', background: 'var(--cb-surface-2)', border: '1px solid color-mix(in srgb, var(--cp-red) 55%, transparent)', boxShadow: 'var(--cp-key)' }
 
 // "Remove sector #3? … CANCEL  REMOVE" — nothing is deleted until REMOVE is tapped.
 function ConfirmRemove({ text, onCancel, onConfirm, action = 'REMOVE' }) {
   return (
-    <div role="alertdialog" style={{ marginTop: 8, border: '1px solid var(--cp-red)', borderRadius: 6, padding: '8px 10px',
+    <div role="alertdialog" style={{ marginTop: 8, border: '1px solid var(--cp-red)', borderRadius: 4, padding: '8px 10px',
       background: 'color-mix(in srgb, var(--cp-red) 8%, var(--cp-bg2))', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
       <span style={{ flex: 1, minWidth: 140, fontFamily: mono, fontSize: 10, color: 'var(--cp-txt)', lineHeight: 1.5 }}>{text}</span>
       <button onClick={onCancel} className="cp-btn" style={{ padding: '5px 9px', fontSize: 10 }}>CANCEL</button>
-      <button onClick={onConfirm} style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, cursor: 'pointer', padding: '5px 10px', borderRadius: 5, border: '1px solid var(--cp-red)', background: '#b91c1c', color: '#fff' }}>{action}</button>
+      <button onClick={onConfirm} style={{ boxShadow: 'var(--cp-key)', fontFamily: mono, fontSize: 10, fontWeight: 700, cursor: 'pointer', padding: '5px 10px', borderRadius: 4, border: '1px solid var(--cp-red)', background: '#b91c1c', color: '#fff' }}>{action}</button>
     </div>
   )
 }
@@ -143,7 +144,7 @@ function Aircraft({ logId, aircraft, index, total, actions, onClose, closing = f
   const f = (key) => (v) => set({ [key]: v })
   const stripeColor = aircraftStripeColors[index % aircraftStripeColors.length]
   return (
-    <div className={`dutylog-open cp-card-bg2 cp-reveal-in${closing ? ' is-closing' : ''}`} style={{ ...frame(stripeColor, stripeColor, 5), borderRadius: 6, padding: 10 }}>
+    <div className={`dutylog-open cp-card-bg2 cp-reveal-in${closing ? ' is-closing' : ''}`} style={{ ...frame(stripeColor, stripeColor, 5), borderRadius: 4, padding: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
         <span style={{ ...badgeStyle, color: 'var(--cp-txt)' }}>
           AIRCRAFT #{index + 1}
@@ -164,7 +165,7 @@ function Aircraft({ logId, aircraft, index, total, actions, onClose, closing = f
             value={aircraft.config} onChange={(e) => f('config')(e.target.value.toUpperCase())} />
         </div>
         <div style={{ gridColumn: '2 / span 2', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9,
-          background: 'var(--cp-accdim)', border: '1px solid var(--cp-acc)', borderRadius: 6, padding: '9px 10px' }}>
+          background: 'var(--cp-accdim)', border: '1px solid var(--cp-acc)', borderRadius: 4, padding: '9px 10px' }}>
           <div>
             <label style={{ ...lblStyle, color: 'var(--cp-acc)' }}>DOW</label>
             <div style={{ position: 'relative' }}>
@@ -238,7 +239,7 @@ function TotalsBox({ sectors, sector, index, color }) {
   const tint = `color-mix(in srgb, ${color} 8%, transparent)`
   return (
     <div className="cp-card-bg2" style={{
-      borderStyle: 'solid', borderWidth: '0 1px 1px 4px', borderColor: color, borderRadius: '0 0 6px 6px', padding: '9px 10px',
+      borderStyle: 'solid', borderWidth: '0 1px 1px 4px', borderColor: color, borderRadius: '0 0 4px 4px', padding: '9px 10px',
       backgroundImage: `linear-gradient(${tint}, ${tint})`, display: 'flex', flexDirection: 'column', gap: 9,
     }}>
       <div>
@@ -302,7 +303,7 @@ function SectorEditor({ logId, sector, index, total, color, actions, onRemarks, 
   const acftColor = aircraftStripeColors[selIndex % aircraftStripeColors.length]
 
   return (
-    <div className="dutylog-open cp-card-bg2 cp-reveal-in" data-sector-editor style={{ ...frame(color, color, 5), borderRadius: 6, padding: 10 }}>
+    <div className="dutylog-open cp-card-bg2 cp-reveal-in" data-sector-editor style={{ ...frame(color, color, 5), borderRadius: 4, padding: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <span style={{ ...badgeStyle, color }}>
@@ -655,8 +656,8 @@ export default function LogEditor({ log, actions, onBack }) {
 
       <div style={{ maxWidth: 180 }}>
         <label style={lblStyle}>Date (UTC)</label>
-        <input type="date" className="cp-input" style={{ fontSize: 11, padding: '6px 7px' }}
-          value={log.date} onChange={(e) => f('date')(e.target.value)} />
+        <DatePicker className="cp-input" style={{ fontSize: 11, padding: '6px 7px' }}
+          value={log.date} onChange={(v) => f('date')(v)} />
       </div>
 
       <div style={{ ...secLabel, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

@@ -40,7 +40,7 @@ export default function ResetButton({ onReset, scoped = false, hasUnsavedBriefin
         onMouseLeave={() => { setHover(false); setPressed(false) }}
         onPointerDown={() => setPressed(true)}
         onPointerUp={() => setPressed(false)}
-        style={{
+        style={{ boxShadow: 'var(--cp-key)',
           fontFamily: 'var(--cb-font-mono)', fontSize: 12, letterSpacing: '0.15em',
           textTransform: 'uppercase', padding: '7px 16px', borderRadius: 4,
           border: '1px solid', cursor: 'pointer', transition: 'all 0.12s',
@@ -71,7 +71,7 @@ export default function ResetButton({ onReset, scoped = false, hasUnsavedBriefin
               <div style={{
                 fontSize: 12, color: 'var(--cp-red)', lineHeight: 1.5, marginBottom: 18,
                 padding: '8px 10px', background: 'rgba(248,113,113,0.08)',
-                borderLeft: '2px solid var(--cp-red)', borderRadius: 3,
+                borderLeft: '2px solid var(--cp-red)', borderRadius: 4,
               }}>
                 Any unsaved Flight Briefing will be deleted.
               </div>
@@ -87,8 +87,8 @@ export default function ResetButton({ onReset, scoped = false, hasUnsavedBriefin
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {scoped ? (
                 options.map(opt => (
-                  <button key={opt.value} onClick={() => choose(opt.value)} style={{
-                    padding: '10px 14px', borderRadius: 5, cursor: 'pointer', textAlign: 'left',
+                  <button key={opt.value} onClick={() => choose(opt.value)} style={{ boxShadow: 'var(--cp-key)',
+                    padding: '10px 14px', borderRadius: 4, cursor: 'pointer', textAlign: 'left',
                     border: `1px solid ${opt.danger ? 'rgba(239,68,68,0.4)' : 'var(--cp-border2)'}`,
                     background: opt.danger ? 'rgba(239,68,68,0.10)' : 'var(--cp-bg3)',
                     color: opt.danger ? 'var(--cp-red)' : 'var(--cp-txt)',
@@ -107,17 +107,17 @@ export default function ResetButton({ onReset, scoped = false, hasUnsavedBriefin
                   </button>
                 ))
               ) : (
-                <button onClick={() => choose()} style={{
-                  padding: '10px 14px', borderRadius: 5, cursor: 'pointer', textAlign: 'left',
+                <button onClick={() => choose()} style={{ boxShadow: 'var(--cp-key)',
+                  padding: '10px 14px', borderRadius: 4, cursor: 'pointer', textAlign: 'left',
                   border: '1px solid rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.10)', color: 'var(--cp-red)',
                   fontFamily: 'var(--cb-font-mono)', fontSize: 12, letterSpacing: '0.03em',
                 }}>
                   Reset
                 </button>
               )}
-              <button onClick={() => setOpen(false)} style={{
-                padding: '10px 14px', borderRadius: 5, cursor: 'pointer', textAlign: 'center',
-                border: '1px solid transparent', background: 'none', color: 'var(--cp-dim)',
+              <button onClick={() => setOpen(false)} style={{ boxShadow: 'var(--cp-key)',
+                padding: '10px 14px', borderRadius: 4, cursor: 'pointer', textAlign: 'center',
+                border: '1px solid var(--cb-line-2)', background: 'var(--cb-surface-2)', color: 'var(--cp-dim)',
                 fontFamily: 'var(--cb-font-mono)', fontSize: 12, letterSpacing: '0.03em',
               }}>
                 Cancel

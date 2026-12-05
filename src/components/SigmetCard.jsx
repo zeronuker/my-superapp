@@ -19,13 +19,13 @@ export default function SigmetCard({ s, now, num }) {
     <div style={{
       background: 'var(--cp-bg2)', border: '1px solid var(--cp-border)',
       borderLeft: `3px solid ${expired ? 'var(--cp-red)' : color}`,
-      borderRadius: 6, padding: '10px 14px', opacity: expired ? 0.7 : 1,
+      borderRadius: 4, padding: '10px 14px', opacity: expired ? 0.7 : 1,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginBottom: 4 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {num != null && (
             <span title="Same number as on the map" style={{
-              fontFamily: 'var(--cb-font-mono)', fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 3,
+              fontFamily: 'var(--cb-font-mono)', fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 4,
               color: expired ? 'var(--cp-dim)' : color, border: `1px solid ${expired ? 'var(--cp-dim)' : color}`,
             }}>{num}</span>
           )}

@@ -39,7 +39,7 @@ export default function LinkKeepPrompt({ open, title, subtitle, rows, onConfirm,
           {shown.rows.map(r => {
             const picked = choices[r.key] ?? 'keep'
             return (
-              <div key={r.key} style={{ marginTop: 8, padding: '9px 10px', borderRadius: 8, background: 'var(--cp-bg2)', border: '1px solid var(--cp-border)' }}>
+              <div key={r.key} style={{ marginTop: 8, padding: '9px 10px', borderRadius: 4, background: 'var(--cp-bg2)', border: '1px solid var(--cp-border)' }}>
                 <div style={{ fontFamily: mono, fontSize: 12, color: 'var(--cp-txt)' }}>{r.title}</div>
                 <div style={{ fontFamily: mono, fontSize: 10, color: 'var(--cp-dim)', margin: '3px 0 8px' }}>{r.sub}</div>
                 <div style={{ display: 'flex', gap: 6 }}>

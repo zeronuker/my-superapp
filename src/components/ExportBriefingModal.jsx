@@ -15,7 +15,7 @@ function Row({ checked, indeterminate, onChange, label, hint, child }) {
       display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: child ? '5px 0 5px 26px' : '8px 0',
       borderBottom: '1px dashed var(--cp-border3)', fontSize: child ? 12 : 13, color: child ? 'var(--cp-muted)' : 'var(--cp-txt)',
     }}>
-      <input type="checkbox" checked={checked} onChange={onChange} style={{ accentColor: 'var(--cp-acc)', width: 15, height: 15, margin: 0, flexShrink: 0 }}
+      <input type="checkbox" className="cbchk" checked={checked} onChange={onChange}
         ref={el => { if (el) el.indeterminate = !!indeterminate }} />
       <span style={{ fontFamily: child ? mono : undefined }}>{label}</span>
       {hint != null && <span style={{ marginLeft: 'auto', fontFamily: mono, fontSize: 10, color: 'var(--cp-dim)', whiteSpace: 'nowrap' }}>{hint}</span>}

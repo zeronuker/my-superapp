@@ -1,6 +1,6 @@
 import { useState, useRef, useLayoutEffect } from 'react'
 
-const ANIM_STYLES = ['slide', 'rise']
+const ANIM_STYLES = ['slide', 'rise', 'cascade']
 
 // Speed presets (ms) behind the --cp-dur CSS variable (set in App.jsx).
 export const ANIM_SPEED_MS = { normal: 260, slow: 600, slower: 1100 }

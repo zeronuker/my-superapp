@@ -54,7 +54,7 @@ function DayStrip({ selected, onChange }) {
             onClick={() => onChange(offset)}
             className="cp-card-bg3"
             style={{
-              flex: 1, padding: '8px 4px', borderRadius: 6,
+              flex: 1, padding: '8px 4px', borderRadius: 4,
               border: `1px solid ${active ? 'var(--cp-acc)' : 'var(--cp-border2)'}`,
               ...(active && { backgroundImage: 'linear-gradient(rgba(var(--cp-acc-rgb,63,224,197),0.12), rgba(var(--cp-acc-rgb,63,224,197),0.12))' }),
               cursor: 'pointer', textAlign: 'center',
@@ -124,7 +124,7 @@ export default function PrayerTimesPage({
             ? 'rgba(251,146,60,0.06)'
             : 'rgba(var(--cp-acc-rgb,63,224,197),0.05)',
           border: `1px solid ${denied ? 'rgba(251,146,60,0.25)' : 'rgba(var(--cp-acc-rgb,63,224,197),0.2)'}`,
-          borderRadius: 8, padding: '20px 18px', textAlign: 'center',
+          borderRadius: 4, padding: '20px 18px', textAlign: 'center',
         }}>
           <div style={{ fontSize: 32, marginBottom: 12 }}>{denied ? '🔒' : '📍'}</div>
           <div style={{
@@ -142,7 +142,7 @@ export default function PrayerTimesPage({
               </div>
               <div style={{ fontFamily: T.sans, fontSize: 12, color: T.dim,
                 lineHeight: 1.9, marginBottom: 16, textAlign: 'left',
-                background: 'rgba(0,0,0,0.15)', borderRadius: 6, padding: '10px 14px',
+                background: 'rgba(0,0,0,0.15)', borderRadius: 4, padding: '10px 14px',
               }}>
                 <b style={{ color: T.ink2 }}>On Android:</b><br />
                 Open Chrome → tap ⋮ → Settings →<br />
@@ -166,11 +166,11 @@ export default function PrayerTimesPage({
               </div>
               <button
                 onClick={onGpsLocate}
-                style={{
+                style={{ boxShadow: 'var(--cp-key)',
                   display: 'inline-flex', alignItems: 'center', gap: 8,
                   background: 'rgba(var(--cp-acc-rgb,63,224,197),0.12)',
                   border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.4)',
-                  borderRadius: 6, padding: '10px 20px', cursor: 'pointer',
+                  borderRadius: 4, padding: '10px 20px', cursor: 'pointer',
                   fontFamily: T.mono, fontSize: 10, letterSpacing: '0.14em',
                   color: 'var(--cp-acc)',
                 }}

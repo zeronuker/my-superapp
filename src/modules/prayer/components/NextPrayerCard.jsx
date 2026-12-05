@@ -41,7 +41,7 @@ export default function NextPrayerCard({ times }) {
       margin: '16px 0',
       background: 'linear-gradient(135deg, rgba(var(--cp-acc-rgb,63,224,197),0.1) 0%, rgba(59,141,255,0.07) 100%)',
       border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.25)',
-      borderRadius: 8, padding: '14px 18px',
+      borderRadius: 4, padding: '14px 18px',
       display: 'flex', justifyContent: 'space-between', alignItems: 'center',
     }}>
       <div>

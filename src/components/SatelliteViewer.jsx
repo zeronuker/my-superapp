@@ -91,9 +91,9 @@ export default function SatelliteViewer() {
   const cur = status[view] ?? { hasPic: false, busy: false }
   const fetchButton = isOnline && (
     <div style={{ marginBottom: 20 }}>
-      <button onClick={press} disabled={cur.busy} style={{
+      <button onClick={press} disabled={cur.busy} style={{ boxShadow: 'var(--cp-key)',
         width: '100%', padding: '12px', background: 'rgba(var(--cp-acc-rgb,63,224,197),0.12)',
-        border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.35)', borderRadius: 6,
+        border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.35)', borderRadius: 4,
         cursor: cur.busy ? 'default' : 'pointer', fontFamily: mono, fontSize: 10,
         letterSpacing: '0.16em', color: 'var(--cp-acc)', opacity: cur.busy ? 0.5 : 1 }}>
         {cur.busy ? '⊙ FETCHING…' : cur.hasPic ? '⟳ RETAKE' : '⊕ FETCH SATELLITE IMAGE'}

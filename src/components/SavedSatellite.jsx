@@ -33,7 +33,7 @@ export default function SavedSatellite({ sat, wind }) {
           : (
             <div style={{
               fontFamily: mono, fontSize: 11, letterSpacing: '0.1em', color: 'var(--cp-dim)', textAlign: 'center',
-              padding: '48px 16px', border: '1px solid var(--cp-border)', borderRadius: 6,
+              padding: '48px 16px', border: '1px solid var(--cp-border)', borderRadius: 4,
             }}>
               NO {current.label} PICTURE SAVED IN THIS BRIEFING YET. OPEN THE {current.label} VIEW IN THE SATELLITE TAB (FLIGHT DATA) ONLINE TO MAKE ONE.
             </div>

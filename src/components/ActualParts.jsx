@@ -119,7 +119,7 @@ export function ActualProfile({ a, cmp, open }) {
           ))}
         </svg>
         {dot(0)}{dot(pTo, true)}{dot(pLd, true)}{dot(100)}
-        <span style={{ ...mono, position: 'absolute', left: '50%', top: -3, transform: 'translateX(-50%)', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', color: ACT, background: 'var(--cp-bg2)', padding: '3px 6px', borderRadius: 3, whiteSpace: 'nowrap' }}>
+        <span style={{ ...mono, position: 'absolute', left: '50%', top: -3, transform: 'translateX(-50%)', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', color: ACT, background: 'var(--cp-bg2)', padding: '3px 6px', borderRadius: 4, whiteSpace: 'nowrap' }}>
           ✈{cmp.flightMin != null && ` ${fmtHm(cmp.flightMin)}`}
         </span>
       </div>
@@ -150,7 +150,7 @@ export function ActualCrew({ crew, duty }) {
       <span style={{ ...mono, color: ACT, fontWeight: 600 }}>{pos}</span>
     </div>
   )
-  const tag = t => <span style={{ ...mono, display: 'inline-block', marginLeft: 5, fontSize: 8, fontWeight: 700, letterSpacing: '0.08em', border: `1px solid ${ACT}`, color: ACT, borderRadius: 3, padding: '2px 4px', verticalAlign: 1 }}>{t}</span>
+  const tag = t => <span style={{ ...mono, display: 'inline-block', marginLeft: 5, fontSize: 8, fontWeight: 700, letterSpacing: '0.08em', border: `1px solid ${ACT}`, color: ACT, borderRadius: 4, padding: '2px 4px', verticalAlign: 1 }}>{t}</span>
   return (
     <>
       {duty && (
@@ -165,7 +165,7 @@ export function ActualCrew({ crew, duty }) {
       {crew.cabin.length > 0 && (
         <>
           <button type="button" className="cp-btn" aria-expanded={cabin} onClick={() => setCabin(v => !v)}
-            style={{ ...mono, marginTop: 8, width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, letterSpacing: '0.08em', color: 'var(--cp-dim)', background: 'transparent', border: '1px dashed var(--cp-border)', borderRadius: 6, padding: '0 10px', minHeight: 40 }}>
+            style={{ ...mono, marginTop: 8, width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, letterSpacing: '0.08em', color: 'var(--cp-dim)', background: 'transparent', border: '1px dashed var(--cp-border)', borderRadius: 4, padding: '0 10px', minHeight: 40 }}>
             <span>Cabin crew ({crew.cabin.length})</span><span className="fd-chev" data-open={cabin}>▾</span>
           </button>
           <Ae open={cabin}>{crew.cabin.map(c => row(c.pos, c, c.pos))}</Ae>
@@ -181,7 +181,7 @@ export function ActualBanner({ actual, busy, note, canAttach, onAttach, readOnly
   const badge = <span style={{ ...mono, fontSize: 10, fontWeight: 700, letterSpacing: '0.16em', color: 'var(--cp-bg)', background: ACT, borderRadius: 4, padding: '5px 8px' }}>ACTUAL</span>
   const small = { ...mono, fontSize: 10, lineHeight: 1.4, color: 'var(--cp-dim)', letterSpacing: '0.04em' }
   return (
-    <div style={{ border: `1px solid ${ACT}`, background: `color-mix(in srgb, ${ACT} 10%, var(--cp-bg2))`, borderRadius: 8, padding: '9px 11px', marginBottom: 12 }}>
+    <div style={{ border: `1px solid ${ACT}`, background: `color-mix(in srgb, ${ACT} 10%, var(--cp-bg2))`, borderRadius: 4, padding: '9px 11px', marginBottom: 12 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 10px' }}>
         {badge}
         {busy ? (

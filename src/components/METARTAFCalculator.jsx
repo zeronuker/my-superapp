@@ -310,7 +310,7 @@ export default function METARTAFCalculator() {
       <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
         <button className={`cp-fetch-btn${loading ? ' busy' : ''}`} onClick={() => handleFetch()} disabled={!hasInput || loading} style={{
           flex: 1, padding: '12px', background: 'rgba(var(--cp-acc-rgb,63,224,197),0.12)',
-          border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.35)', borderRadius: 6,
+          border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.35)', borderRadius: 4,
           cursor: hasInput ? 'pointer' : 'default', fontFamily: 'var(--cb-font-mono)', fontSize: 10,
           letterSpacing: '0.16em', color: 'var(--cp-acc)', opacity: hasInput ? 1 : 0.5 }}>
           {loading ? '⊙ FETCHING WEATHER…' : '⊕ FETCH WEATHER'}
@@ -409,7 +409,7 @@ function SeverityLegend() {
   return (
     <div className="cp-card-bg3" style={{
       border: '1px solid var(--cp-border)',
-      borderRadius: 6, padding: '10px 14px',
+      borderRadius: 4, padding: '10px 14px',
       marginBottom: 20,
     }}>
       {/* Flight category row */}
@@ -539,9 +539,9 @@ function AirportCard({ data, now }) {
         {!error && (metar?.length || taf?.length) ? (
           <button
             onClick={() => setDecoded(v => !v)}
-            style={{
+            style={{ boxShadow: 'var(--cp-key)',
               flexShrink: 0,
-              background: decoded ? role.bgLatest : 'transparent',
+              background: decoded ? role.bgLatest : 'var(--cb-surface-2)',
               border: `1px solid ${decoded ? role.color : role.borderDim}`,
               borderRadius: 4, padding: '3px 10px', cursor: 'pointer',
               fontFamily: 'var(--cb-font-mono)', fontSize: 9, fontWeight: 700,

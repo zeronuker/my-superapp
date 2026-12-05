@@ -14,8 +14,11 @@ export const BRIEFING_SAVES_CAP = 100
 const LEGACY_BRIEFING_CACHE_KEY = 'cb-briefing-cache'
 try { localStorage.removeItem(LEGACY_BRIEFING_CACHE_KEY) } catch (_) {}
 
+const OLD_FONT_SCALES = { compact: 0.88, normal: 1, large: 1.13, cockpit: 1.26 }
+
 export const DEFAULT_SETTINGS = {
-  fontScale:      'normal',   // 'compact' | 'normal' | 'large' | 'cockpit'
+  fontScale:      1,          // text zoom 0.85-1.30 (old saves 'compact'|'normal'|'large'|'cockpit' convert on load)
+  fontType:       'jetbrains',// UI font id from @brand/FontPicker FONTS
   defaultTab:     'calculator',
   haptic:         true,
   hapticIntensity:'medium',   // 'light' | 'medium' | 'heavy' — global strength
@@ -33,7 +36,7 @@ export const DEFAULT_SETTINGS = {
   clockFormat:    '24hr',     // '24hr' | '12hr' — global, applies to all clocks
   dashboardWidgets: { utc: true, prayer: true, metar: true },
   animEnabled:    true,       // transitions on/off (off = everything switches instantly)
-  animStyle:      'slide',    // 'slide' | 'rise'  (how tool / settings pages appear)
+  animStyle:      'slide',    // 'slide' | 'rise' | 'cascade'  (how tool / settings pages appear)
   animSpeed:      'normal',   // 'normal' | 'slow' | 'slower'
 }
 
@@ -89,6 +92,8 @@ function loadSettings() {
         merged.themeMode = t === 'light' ? 'light' : 'dark'
       } catch (_) { merged.themeMode = 'dark' }
     }
+    // Migrate: the old 4-step font size becomes the same zoom on the fine slider
+    if (typeof merged.fontScale === 'string') merged.fontScale = OLD_FONT_SCALES[merged.fontScale] || 1
     // Strip the removed auto-refresh setting rather than leaving it orphaned
     // in storage forever.
     if ('autoRefresh' in merged) {

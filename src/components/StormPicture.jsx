@@ -75,7 +75,7 @@ function MapCard({ s, onClose, onFull, closing }) {
       position: 'absolute', zIndex: 2, width: 232, maxWidth: '80%', boxSizing: 'border-box',
       left: `clamp(6px, calc(${x}% - 116px), calc(100% - 238px))`,
       ...(y > 55 ? { bottom: `calc(${100 - y}% + 22px)` } : { top: `calc(${y}% + 22px)` }),
-      background: 'var(--cp-bg2)', border: '1px solid var(--cp-border)', borderLeft: `3px solid ${color(s)}`, borderRadius: 6,
+      background: 'var(--cp-bg2)', border: '1px solid var(--cp-border)', borderLeft: `3px solid ${color(s)}`, borderRadius: 4,
       padding: '8px 10px', fontFamily: mono, fontSize: 11, lineHeight: 1.6, boxShadow: '0 4px 14px rgba(0,0,0,0.5)',
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
@@ -108,7 +108,7 @@ export default function StormPicture({ snap }) {
     <div>
       <div style={{ position: 'relative' }}>
         <img src={snap.image} alt="Tropical cyclones near the route" onClick={() => setCard(null)} style={{
-          display: 'block', width: '100%', height: 'auto', borderRadius: 6, border: '1px solid var(--cp-border)',
+          display: 'block', width: '100%', height: 'auto', borderRadius: 4, border: '1px solid var(--cp-border)',
         }} />
         {snap.storms.map(s => (
           <button key={s.id} aria-label={`${s.name} details`} onClick={e => { e.stopPropagation(); setCard(card === s.id ? null : s.id) }} style={{

@@ -173,7 +173,7 @@ function TimelinePrayerRow({ name, dayIndex, time, elapsedHours, position, done,
       ...(isNext ? {
         background: 'rgba(var(--cp-acc-rgb,63,224,197),0.07)',
         border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.25)',
-        borderRadius: 6, padding: '8px 10px', marginLeft: -10,
+        borderRadius: 4, padding: '8px 10px', marginLeft: -10,
       } : {}),
     }}>
       <span ref={markerRef} style={{
@@ -325,7 +325,7 @@ function HorizontalTimeline({ dep, dest, depClock, arrClock, rows, totalHours, e
                 {/* The next-prayer chip hugs its text; the card box above only reserves space. */}
                 <div style={{
                   display: 'inline-flex', alignItems: 'center', gap: 7,
-                  padding: '1px 6px', borderRadius: 6,
+                  padding: '1px 6px', borderRadius: 4,
                   ...(row.isNext ? {
                     background: 'rgba(var(--cp-acc-rgb,63,224,197),0.07)',
                     border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.25)',
@@ -356,7 +356,7 @@ function DeadReckoningNote() {
       display: 'flex', alignItems: 'flex-start', gap: 8,
       background: 'rgba(251,146,60,0.05)',
       border: '1px solid rgba(251,146,60,0.18)',
-      borderRadius: 6, padding: '10px 12px', marginTop: 4,
+      borderRadius: 4, padding: '10px 12px', marginTop: 4,
     }}>
       <span style={{ fontSize: 13, flexShrink: 0, marginTop: 1 }}>⚠</span>
       <div>
@@ -381,7 +381,7 @@ function CurrentPositionPanel({ elapsedHours, position, elapsedNm, remainNm, fra
   return (
     <div className="cp-card-bg2" style={{
       border: `1px solid ${T.bord2}`,
-      borderRadius: 8, padding: '14px 16px',
+      borderRadius: 4, padding: '14px 16px',
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
         <div style={{ minWidth: 0 }}>
@@ -396,8 +396,8 @@ function CurrentPositionPanel({ elapsedHours, position, elapsedNm, remainNm, fra
           onClick={onRefresh}
           disabled={isRefreshing}
           title="Refresh current position"
-          style={{
-            width: 40, height: 40, flexShrink: 0, borderRadius: 8,
+          style={{ boxShadow: 'var(--cp-key)',
+            width: 40, height: 40, flexShrink: 0, borderRadius: 4,
             background: isRefreshing ? 'rgba(255,255,255,0.04)' : 'rgba(var(--cp-acc-rgb,63,224,197),0.12)',
             border: `1px solid ${isRefreshing ? T.bord2 : 'rgba(var(--cp-acc-rgb,63,224,197),0.35)'}`,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -417,9 +417,9 @@ function CurrentPositionPanel({ elapsedHours, position, elapsedNm, remainNm, fra
       </div>
 
       <div style={{ marginTop: 14 }}>
-        <div style={{ height: 6, borderRadius: 3, background: T.bord2, overflow: 'hidden' }}>
+        <div style={{ height: 6, borderRadius: 4, background: T.bord2, overflow: 'hidden' }}>
           <div style={{
-            height: '100%', width: `${pct}%`, borderRadius: 3,
+            height: '100%', width: `${pct}%`, borderRadius: 4,
             background: 'var(--cp-acc)', transition: 'width 0.4s ease',
           }} />
         </div>
@@ -562,7 +562,7 @@ function FlightTimeBanner({ clockInfo, dep, dest, depTime, arrTime, timeZone }) 
   return (
     <div className="cp-card-bg2" style={{
       border: `1px solid ${T.bord2}`,
-      borderRadius: 6,
+      borderRadius: 4,
       padding: '10px 12px',
     }}>
       {/* Row 1: tz labels + duration */}
@@ -623,7 +623,7 @@ export default function FlightPage({ settings }) {
 
   const seg = (on) => ({
     flex: 1, fontFamily: T.mono, fontSize: 9, letterSpacing: '0.12em',
-    padding: '7px 0', borderRadius: 6, cursor: 'pointer',
+    padding: '7px 0', borderRadius: 4, cursor: 'pointer',
     border: `1px solid ${on ? 'var(--cp-acc)' : 'var(--cp-border2)'}`,
     background: on ? 'var(--cp-accdim)' : 'transparent',
     color: on ? 'var(--cp-acc)' : T.dim,
@@ -733,7 +733,7 @@ export default function FlightPage({ settings }) {
         border: `1px solid ${isOffline
           ? 'rgba(var(--cp-acc-rgb,63,224,197),0.2)'
           : T.bord2}`,
-        borderRadius: 6, padding: '8px 12px', marginBottom: 16,
+        borderRadius: 4, padding: '8px 12px', marginBottom: 16,
       }}>
         <span style={{ fontSize: 15, flexShrink: 0 }}>✈️</span>
         <div>
@@ -851,7 +851,7 @@ export default function FlightPage({ settings }) {
           fontFamily: T.sans, fontSize: 12, color: T.orange,
           background: 'rgba(251,146,60,0.08)',
           border: '1px solid rgba(251,146,60,0.25)',
-          borderRadius: 6, padding: '8px 12px', marginBottom: 12,
+          borderRadius: 4, padding: '8px 12px', marginBottom: 12,
         }}>
           ⚠ {error}
         </div>
@@ -866,7 +866,7 @@ export default function FlightPage({ settings }) {
       <button
         onClick={handleCalculate}
         disabled={isCalculating}
-        style={{
+        style={{ boxShadow: 'var(--cp-key)',
           flex: 1, padding: '12px',
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
           background: isCalculating
@@ -875,7 +875,7 @@ export default function FlightPage({ settings }) {
           border: `1px solid ${isCalculating
             ? T.bord2
             : isStale ? 'rgba(251,146,60,0.35)' : 'rgba(var(--cp-acc-rgb,63,224,197),0.35)'}`,
-          borderRadius: 6, cursor: isCalculating ? 'default' : 'pointer',
+          borderRadius: 4, cursor: isCalculating ? 'default' : 'pointer',
           fontFamily: T.mono, fontSize: 10,
           letterSpacing: '0.16em',
           color: isCalculating ? T.dim : isStale ? T.orange : 'var(--cp-acc)',
@@ -903,7 +903,7 @@ export default function FlightPage({ settings }) {
           <Section title="QIBLA FROM CURRENT POSITION">
             <div className="cp-card-bg2" style={{
               border: `1px solid ${T.bord2}`,
-              borderRadius: 6, padding: '12px 14px',
+              borderRadius: 4, padding: '12px 14px',
             }}>
               {/* Bearing readout */}
               <div style={{ display: 'flex', justifyContent: 'space-between',
@@ -922,7 +922,7 @@ export default function FlightPage({ settings }) {
                 <div style={{
                   background: 'rgba(var(--cp-acc-rgb,63,224,197),0.05)',
                   border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.18)',
-                  borderRadius: 8, padding: '14px 12px',
+                  borderRadius: 4, padding: '14px 12px',
                 }}>
                   <div style={{ fontFamily: T.mono, fontSize: 8, color: 'var(--cp-acc)',
                     letterSpacing: '0.16em', textAlign: 'center', marginBottom: 12 }}>

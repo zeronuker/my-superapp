@@ -107,7 +107,7 @@ function getZoneCoords(icao) {
 function PinnedCard({ label, sublabel, timeStr, dateStr, offset, dst }) {
   return (
     <div className="cp-glass" style={{
-      borderLeft: `3px solid var(--cp-acc)`, borderRadius: 6,
+      borderLeft: `3px solid var(--cp-acc)`, borderRadius: 4,
       padding: '14px 16px', flex: 1, minWidth: 0,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 5, flexWrap: 'wrap' }}>
@@ -124,7 +124,7 @@ function PinnedCard({ label, sublabel, timeStr, dateStr, offset, dst }) {
           <span style={{
             fontFamily: T.mono, fontSize: 8, letterSpacing: '0.08em', color: T.yellow,
             background: 'rgba(234,179,8,0.12)', border: '1px solid rgba(234,179,8,0.3)',
-            borderRadius: 3, padding: '1px 5px',
+            borderRadius: 4, padding: '1px 5px',
           }}>DST</span>
         )}
       </div>
@@ -155,7 +155,7 @@ function ZoneCard({ zone, now, fmt, dst, onRemove, flash }) {
 
   return (
     <div id={`wt-zone-${zone.id}`} className="cp-glass" style={{
-      borderRadius: 6, transition: 'box-shadow 0.3s, border-color 0.3s',
+      borderRadius: 4, transition: 'box-shadow 0.3s, border-color 0.3s',
       border: flash ? `1px solid ${T.acc2}` : '1px solid transparent',
       boxShadow: flash ? `0 0 0 3px color-mix(in srgb, ${T.acc2} 25%, transparent)` : 'none',
       padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10,
@@ -174,7 +174,7 @@ function ZoneCard({ zone, now, fmt, dst, onRemove, flash }) {
             <span style={{
               fontFamily: T.mono, fontSize: 8, letterSpacing: '0.08em', color: T.yellow,
               background: 'rgba(234,179,8,0.12)', border: '1px solid rgba(234,179,8,0.3)',
-              borderRadius: 3, padding: '1px 5px',
+              borderRadius: 4, padding: '1px 5px',
             }}>DST</span>
           )}
         </div>
@@ -190,7 +190,7 @@ function ZoneCard({ zone, now, fmt, dst, onRemove, flash }) {
             <span style={{
               fontFamily: T.mono, fontSize: 9, letterSpacing: '0.1em', color: T.orange,
               background: 'rgba(251,146,60,0.1)', border: '1px solid rgba(251,146,60,0.3)',
-              borderRadius: 3, padding: '1px 5px',
+              borderRadius: 4, padding: '1px 5px',
             }}>{dayOff}</span>
           )}
         </div>
@@ -221,7 +221,7 @@ function WorldMap({ points, now, onSelect }) {
 
   return (
     <div style={{
-      position: 'relative', border: `1px solid ${T.bord}`, borderRadius: 10,
+      position: 'relative', border: `1px solid ${T.bord}`, borderRadius: 4,
       overflow: 'hidden', marginBottom: 20, background: T.bg1,
     }}>
       <svg viewBox={`0 0 ${WORLD_MAP_WIDTH} ${WORLD_MAP_HEIGHT}`} style={{ display: 'block', width: '100%', height: 'auto' }}>
@@ -389,7 +389,7 @@ export default function WorldTimeCalculator() {
       {zones.length < MAX_ZONES ? (
         <>
           <Collapse open={showAdd}>
-          <div className="cp-card-bg3" style={{ border: `1px solid ${T.bord}`, borderRadius: 6, padding: 12 }}>
+          <div className="cp-card-bg3" style={{ border: `1px solid ${T.bord}`, borderRadius: 4, padding: 12 }}>
             <input
               autoFocus
               value={search}
@@ -436,11 +436,11 @@ export default function WorldTimeCalculator() {
           </div>
           </Collapse>
           <Collapse open={!showAdd}>
-            <button onClick={() => setShowAdd(true)} style={{
+            <button onClick={() => setShowAdd(true)} style={{ boxShadow: 'var(--cp-key)',
               width: '100%', padding: '10px',
               background: 'rgba(var(--cp-acc-rgb,63,224,197),0.06)',
               border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.25)',
-              borderRadius: 6, cursor: 'pointer',
+              borderRadius: 4, cursor: 'pointer',
               fontFamily: T.mono, fontSize: 9, letterSpacing: '0.14em', color: T.acc,
             }}>⊕ ADD TIMEZONE</button>
           </Collapse>

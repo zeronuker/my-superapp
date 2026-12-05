@@ -22,6 +22,12 @@ export default defineConfig({
       '@brand/Changelog': resolve(import.meta.dirname, 'brand-kit/component/Changelog.jsx'),
       '@brand/SettingsIcon': resolve(import.meta.dirname, 'brand-kit/component/SettingsIcon.jsx'),
       '@brand/SettingsWindow': resolve(import.meta.dirname, 'brand-kit/component/SettingsWindow.jsx'),
+      '@brand/Select': resolve(import.meta.dirname, 'brand-kit/component/Select.jsx'),
+      '@brand/DatePicker': resolve(import.meta.dirname, 'brand-kit/component/DatePicker.jsx'),
+      '@brand/AccentSwatches': resolve(import.meta.dirname, 'brand-kit/component/AccentSwatches.jsx'),
+      '@brand/FontPicker': resolve(import.meta.dirname, 'brand-kit/component/FontPicker.jsx'),
+      '@brand/SizeSlider': resolve(import.meta.dirname, 'brand-kit/component/SizeSlider.jsx'),
+      '@brand/motion': resolve(import.meta.dirname, 'brand-kit/component/motion.js'),
     },
   },
   plugins: [
@@ -29,6 +35,7 @@ export default defineConfig({
     viteStaticCopy({
       targets: [
         { src: 'brand-kit/static/css/brand.css',  dest: 'brand', rename: { stripBase: true } },
+        { src: 'brand-kit/static/css/motion.css', dest: 'brand', rename: { stripBase: true } },
         { src: 'brand-kit/static/logo/logo-mark.svg',       dest: 'brand', rename: { stripBase: true } },
         { src: 'brand-kit/static/logo/logo-mark-light.svg', dest: 'brand', rename: { stripBase: true } },
         // maplibre-gl-worker.mjs has a plain `import ... from './maplibre-gl-shared.mjs'`

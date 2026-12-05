@@ -107,12 +107,12 @@ function FlagIcon({ code, size = 22 }) {
   const meta = CURRENCY_BY_CODE[code]
   const Flag = meta && Flags[meta.country]
   if (!Flag) {
-    return <span style={{ width: size, height: size * 0.667, borderRadius: 3, display: 'inline-block', background: 'var(--cp-bg3)', flexShrink: 0 }} />
+    return <span style={{ width: size, height: size * 0.667, borderRadius: 4, display: 'inline-block', background: 'var(--cp-bg3)', flexShrink: 0 }} />
   }
   return (
     <Flag
       title={meta.name}
-      style={{ width: size, height: size * 0.667, borderRadius: 3, display: 'block', flexShrink: 0, boxShadow: '0 0 0 1px var(--cp-border2)' }}
+      style={{ width: size, height: size * 0.667, borderRadius: 4, display: 'block', flexShrink: 0, boxShadow: '0 0 0 1px var(--cp-border2)' }}
     />
   )
 }
@@ -417,7 +417,7 @@ export default function CurrencyCalculator() {
               onDragOver={e => e.preventDefault()}
               onDrop={() => { if (dragIndex.current !== null) { moveItem(dragIndex.current, i); dragIndex.current = null } }}
               style={{
-                background: 'var(--cp-bg3)', border: '1px solid var(--cp-border2)', borderRadius: 6,
+                background: 'var(--cp-bg3)', border: '1px solid var(--cp-border2)', borderRadius: 4,
                 padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10,
               }}
             >
@@ -451,7 +451,7 @@ export default function CurrencyCalculator() {
 
       {rateSource && !loading && (
         <div className="cp-card-bg3 currency-source" style={{
-          border: `1px solid ${rateSource === 'cached' ? 'rgba(63,224,197,0.2)' : rateSource === 'live' ? 'var(--cp-border2)' : 'rgba(245,197,66,0.3)'}`,
+          border: `1px solid ${rateSource === 'cached' ? 'rgba(var(--cp-acc-rgb),0.2)' : rateSource === 'live' ? 'var(--cp-border2)' : 'rgba(245,197,66,0.3)'}`,
           borderRadius: 4, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 4,
         }}>
           <div style={{ fontSize: 10, color: rateSource === 'cached' ? 'var(--cp-acc)' : rateSource === 'live' ? 'var(--cp-green)' : 'var(--cp-yellow)', letterSpacing: '0.15em', fontWeight: 700 }}>
@@ -551,7 +551,7 @@ export default function CurrencyCalculator() {
                   onMouseEnter={e => e.currentTarget.style.background = 'var(--cp-bg3)'}
                   onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                 >
-                  <input type="checkbox" checked={checked} onChange={() => toggleInList(c.code)} style={{ accentColor: 'var(--cp-acc)' }} />
+                  <input type="checkbox" className="cbchk" checked={checked} onChange={() => toggleInList(c.code)} />
                   <FlagIcon code={c.code} />
                   <span style={{ fontSize: 13, fontWeight: 700, width: 44, fontFamily: 'var(--cb-font-mono)' }}>{c.code}</span>
                   <span style={{ fontSize: 12, color: 'var(--cp-dim)', width: 20 }}>{currencySymbol(c.code)}</span>

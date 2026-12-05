@@ -103,7 +103,7 @@ function LocationSection({ target, all, shown, source, failed, collapsed, onTogg
       <button onClick={onToggle} style={{
         width: '100%', display: 'flex', alignItems: 'center', gap: 10,
         background: r.soft, border: `1px solid ${r.border}`, borderLeft: `3px solid ${r.color}`,
-        borderRadius: 6, padding: '9px 12px', cursor: 'pointer', textAlign: 'left',
+        borderRadius: 4, padding: '9px 12px', cursor: 'pointer', textAlign: 'left',
       }}>
         <span style={{ fontFamily: T.mono, fontSize: 13, fontWeight: 700, color: r.color,
           letterSpacing: '0.08em' }}>{target.icao}</span>
@@ -111,7 +111,7 @@ function LocationSection({ target, all, shown, source, failed, collapsed, onTogg
           letterSpacing: '0.1em' }}>{target.label}</span>
         {source && <span style={{ marginLeft: 'auto' }}><SourceChip source={source} /></span>}
         <span style={{ marginLeft: source ? 0 : 'auto', fontFamily: T.mono, fontSize: 8, fontWeight: 700,
-          letterSpacing: '0.1em', padding: '2px 8px', borderRadius: 3,
+          letterSpacing: '0.1em', padding: '2px 8px', borderRadius: 4,
           background: failed ? 'rgba(251,146,60,0.12)' : 'rgba(34,197,94,0.12)', color: failed ? T.orange : T.green,
           border: `1px solid ${failed ? 'rgba(251,146,60,0.3)' : 'rgba(34,197,94,0.3)'}` }}>
           {failed ? 'NOT LOADED' : `${activeCount} ACTIVE`}
@@ -130,7 +130,7 @@ function LocationSection({ target, all, shown, source, failed, collapsed, onTogg
               ? <div style={{ fontFamily: T.sans, fontSize: 12, color: T.dim, padding: '4px 2px' }}>
                   No NOTAMs match the current filters.</div>
               : (
-                <div className="cp-card-bg3 notam-list" style={{ border: '1px solid var(--cp-border)', borderRadius: 6, padding: '0 14px' }}>
+                <div className="cp-card-bg3 notam-list" style={{ border: '1px solid var(--cp-border)', borderRadius: 4, padding: '0 14px' }}>
                   {shown.map((n, i) => <RawNotamEntry key={n.id} notam={n} isLast={i === shown.length - 1} />)}
                 </div>
               )}
@@ -422,11 +422,11 @@ export default function NotamViewer() {
 
       {/* ── FIRs & MANUAL ── */}
       <SectionHeader title="FIRs & Manual Entries" />
-      <button onClick={handleDetect} style={{
+      <button onClick={handleDetect} style={{ boxShadow: 'var(--cp-key)',
         width: '100%', marginBottom: 10,
         background: 'rgba(var(--cp-acc-rgb,63,224,197),0.06)',
         border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.25)',
-        borderRadius: 6, padding: '9px', cursor: 'pointer',
+        borderRadius: 4, padding: '9px', cursor: 'pointer',
         fontFamily: T.mono, fontSize: 9, letterSpacing: '0.14em', color: T.acc,
       }}>
         {detecting ? '⊙ DETECTING…' : '⊕ AUTO-DETECT FIRs (ROUTE + HOME FIRs)'}
@@ -438,7 +438,7 @@ export default function NotamViewer() {
             const r = c.type === 'airport' ? ROLE_STYLE.other : ROLE_STYLE.fir
             return (
               <div key={c.icao} style={{ display: 'inline-flex', alignItems: 'center', gap: 6,
-                background: r.soft, border: `1px solid ${r.border}`, borderRadius: 20, padding: '4px 8px 4px 12px' }}>
+                background: r.soft, border: `1px solid ${r.border}`, borderRadius: 4, padding: '4px 8px 4px 12px' }}>
                 <span style={{ fontFamily: T.mono, fontSize: 11, fontWeight: 700, color: r.color, letterSpacing: '0.08em' }}>{c.icao}</span>
                 <span style={{ fontFamily: T.mono, fontSize: 8, color: r.color, opacity: 0.8 }}>{c.type === 'airport' ? 'ARPT' : 'FIR'}</span>
                 <button onClick={() => removeChip(c.icao)} style={{ background: 'none', border: 'none',
@@ -454,23 +454,23 @@ export default function NotamViewer() {
           onKeyDown={e => e.key === 'Enter' && addCustom()} placeholder="Add ICAO airport or FIR code…"
           autoComplete="off" autoCapitalize="characters" spellCheck="false"
           style={{ flex: 1, ...monoInput }} />
-        <button onClick={addCustom} disabled={!customInput} style={{
+        <button onClick={addCustom} disabled={!customInput} style={{ boxShadow: 'var(--cp-key)',
           background: 'rgba(var(--cp-acc-rgb,63,224,197),0.1)', border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.3)',
-          borderRadius: 6, padding: '7px 14px', cursor: 'pointer', fontFamily: T.mono, fontSize: 9,
+          borderRadius: 4, padding: '7px 14px', cursor: 'pointer', fontFamily: T.mono, fontSize: 9,
           letterSpacing: '0.12em', color: T.acc, opacity: customInput ? 1 : 0.4 }}>+ ADD</button>
       </div>
 
       {/* ── Error ── */}
       <Collapse open={!!error}>
         <div style={{ fontFamily: T.sans, fontSize: 12, color: T.orange, background: 'rgba(251,146,60,0.08)',
-          border: '1px solid rgba(251,146,60,0.25)', borderRadius: 6, padding: '8px 12px', marginBottom: 12 }}>⚠ {error}</div>
+          border: '1px solid rgba(251,146,60,0.25)', borderRadius: 4, padding: '8px 12px', marginBottom: 12 }}>⚠ {error}</div>
       </Collapse>
 
       {/* ── Fetch ── */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
         <button className={`cp-fetch-btn${loading ? ' busy' : ''}`} onClick={() => handleFetch()} disabled={loading || !targets.length} style={{
           flex: 1, padding: '12px', background: 'rgba(var(--cp-acc-rgb,63,224,197),0.12)',
-          border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.35)', borderRadius: 6,
+          border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.35)', borderRadius: 4,
           cursor: targets.length ? 'pointer' : 'default', fontFamily: T.mono, fontSize: 10,
           letterSpacing: '0.16em', color: T.acc, opacity: targets.length ? 1 : 0.5 }}>
           {loading ? '⊙ FETCHING NOTAMs…' : '⊕ FETCH NOTAMs'}
@@ -487,7 +487,7 @@ export default function NotamViewer() {
         <div className="cp-reveal-in">
           {failedIcaos.length > 0 && (
             <div style={{ fontFamily: T.sans, fontSize: 12, color: T.orange, background: 'rgba(251,146,60,0.08)',
-              border: '1px solid rgba(251,146,60,0.25)', borderRadius: 6, padding: '8px 12px', marginBottom: 12 }}>
+              border: '1px solid rgba(251,146,60,0.25)', borderRadius: 4, padding: '8px 12px', marginBottom: 12 }}>
               ⚠ Could not load NOTAMs for {failedIcaos.join(', ')}. This is NOT the same as none: press FETCH NOTAMs to try again.
             </div>
           )}
@@ -502,7 +502,7 @@ export default function NotamViewer() {
               {/* Status + search */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 14 }}>
                 <div style={{ display: 'inline-flex', background: 'var(--cp-bg3)', border: '1px solid var(--cp-border)',
-                  borderRadius: 6, padding: 3, gap: 3 }}>
+                  borderRadius: 4, padding: 3, gap: 3 }}>
                   {[['active', 'ACTIVE'], ['future', '+FUTURE'], ['expired', '+EXPIRED']].map(([id, label]) => (
                     <button key={id} onClick={() => setStatusLevel(id)} style={{
                       fontFamily: T.mono, fontSize: 8, fontWeight: 700, letterSpacing: '0.12em',
@@ -513,7 +513,7 @@ export default function NotamViewer() {
                   ))}
                 </div>
                 <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search…"
-                  style={{ flex: 1, minWidth: 120, background: T.bg1, border: `1px solid ${T.bord2}`, borderRadius: 6,
+                  style={{ flex: 1, minWidth: 120, background: T.bg1, border: `1px solid ${T.bord2}`, borderRadius: 4,
                     color: T.ink, fontFamily: T.mono, fontSize: 11, padding: '6px 10px', outline: 'none', letterSpacing: '0.06em' }} />
               </div>
 

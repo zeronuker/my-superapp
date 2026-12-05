@@ -151,7 +151,7 @@ export default function Header({ location, onGpsLocate, onManualSelect, gpsStatu
           display: 'flex', alignItems: 'flex-start', gap: 8,
           background: 'rgba(251,146,60,0.08)',
           border: '1px solid rgba(251,146,60,0.3)',
-          borderRadius: 6, padding: '8px 12px', marginBottom: 8,
+          borderRadius: 4, padding: '8px 12px', marginBottom: 8,
         }}>
           <span style={{ fontSize: 14, flexShrink: 0 }}>⚠</span>
           <div style={{ flex: 1 }}>
@@ -178,7 +178,7 @@ export default function Header({ location, onGpsLocate, onManualSelect, gpsStatu
             cursor: locating ? 'default' : 'pointer',
             background: 'rgba(255,255,255,0.04)',
             border: `1px solid ${locating ? 'var(--cp-acc)' : gpsError_ ? 'rgba(251,146,60,0.4)' : T.bord2}`,
-            borderRadius: 6, padding: '7px 12px',
+            borderRadius: 4, padding: '7px 12px',
           }}
         >
           <span style={{ fontSize: 13 }}>{locating ? '⊕' : gpsError_ ? '⚠' : '📍'}</span>
@@ -193,7 +193,7 @@ export default function Header({ location, onGpsLocate, onManualSelect, gpsStatu
               ? <span style={{ fontFamily: T.mono, fontSize: 8, color: 'var(--cp-acc)',
                   background: 'rgba(var(--cp-acc-rgb,63,224,197),0.12)',
                   border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.3)',
-                  borderRadius: 3, padding: '2px 5px', letterSpacing: '0.1em' }}>GPS</span>
+                  borderRadius: 4, padding: '2px 5px', letterSpacing: '0.1em' }}>GPS</span>
               : <span style={{ fontFamily: T.mono, fontSize: 9, color: T.dim, letterSpacing: '0.1em' }}>
                   TAP TO CHANGE
                 </span>
@@ -215,26 +215,26 @@ export default function Header({ location, onGpsLocate, onManualSelect, gpsStatu
               style={{
                 flex: 1, background: T.bg1,
                 border: '1px solid var(--cp-acc)',
-                borderRadius: 6, color: T.ink,
+                borderRadius: 4, color: T.ink,
                 fontFamily: T.sans, fontSize: 13,
                 padding: '8px 12px', outline: 'none',
               }}
             />
-            <button onClick={closeEdit} style={{
-              background: 'transparent', border: `1px solid ${T.bord2}`,
-              borderRadius: 6, color: T.dim,
+            <button onClick={closeEdit} style={{ boxShadow: 'var(--cp-key)',
+              background: 'var(--cb-surface-2)', border: `1px solid ${T.bord2}`,
+              borderRadius: 4, color: T.dim,
               fontFamily: T.mono, fontSize: 9, letterSpacing: '0.1em',
               padding: '6px 10px', cursor: 'pointer',
             }}>✕</button>
           </div>
 
           {/* GPS option */}
-          <button onClick={handleGps} style={{
+          <button onClick={handleGps} style={{ boxShadow: 'var(--cp-key)',
             display: 'flex', alignItems: 'center', gap: 8,
             width: '100%',
             background: 'rgba(var(--cp-acc-rgb,63,224,197),0.06)',
             border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.25)',
-            borderRadius: 6, padding: '8px 12px', cursor: 'pointer', marginBottom: 6,
+            borderRadius: 4, padding: '8px 12px', cursor: 'pointer', marginBottom: 6,
           }}>
             <span style={{ fontSize: 14 }}>⊕</span>
             <span style={{ fontFamily: T.sans, fontSize: 12, color: 'var(--cp-acc)' }}>
@@ -262,7 +262,7 @@ export default function Header({ location, onGpsLocate, onManualSelect, gpsStatu
           {!searching && displayList.length > 0 && (
             <div style={{
               background: T.bg1, border: `1px solid ${T.bord2}`,
-              borderRadius: 6, overflow: 'hidden',
+              borderRadius: 4, overflow: 'hidden',
             }}>
               {showQuickPicks && (
                 <div style={{ fontFamily: T.mono, fontSize: 8, color: T.dim,

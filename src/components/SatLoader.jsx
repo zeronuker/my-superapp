@@ -22,7 +22,7 @@ export default function SatLoader({ steps, art, cover, style }) {
   return (
     <div role="status" aria-live="polite" className={cover ? 'cp-loader-cover' : undefined} style={{
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16,
-      padding: '32px 10px 28px', border: '1px solid var(--cp-border)', borderRadius: 6, background: 'var(--cp-bg2)',
+      padding: '32px 10px 28px', border: '1px solid var(--cp-border)', borderRadius: 4, background: 'var(--cp-bg2)',
       ...style,
     }}>
       {cover && ['tl', 'tr', 'bl', 'br'].map(c => <span key={c} className={`cp-loader-corner ${c}`} aria-hidden="true" />)}

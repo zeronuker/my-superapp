@@ -3,9 +3,13 @@ import { TabIcon, ICON_SETS } from '../TabIcon'
 import TabLoading from '../TabLoading'
 import { CHANGELOG } from '../../changelog'
 import Changelog from '@brand/Changelog'
-import { APP_VERSION, ACCENT_SWATCHES, resolveAccentId } from '../../appConstants'
+import { APP_VERSION, resolveAccentId } from '../../appConstants'
 import { ANIM_SPEED_MS } from '../../useTransitionAnim'
 import SettingsWindow, { SettingsSection, SettingsRow, Seg, Switch, Reveal } from '@brand/SettingsWindow'
+import Select from '@brand/Select'
+import AccentSwatches from '@brand/AccentSwatches'
+import FontPicker from '@brand/FontPicker'
+import SizeSlider from '@brand/SizeSlider'
 
 // Named export → adapt to the default shape React.lazy expects (same chunk as PrayerModule)
 const PrayerSettings = lazy(() =>
@@ -67,17 +71,11 @@ export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClo
           </SettingsSection>
 
           <SettingsSection title="Readability">
-            <SettingsRow label="Font size" wide>
-              <Seg label="Font size"
-                options={[
-                  { value: 'compact', label: 'SM' },
-                  { value: 'normal',  label: 'MD' },
-                  { value: 'large',   label: 'LG' },
-                  { value: 'cockpit', label: 'XL' },
-                ]}
-                value={settings.fontScale}
-                onChange={v => onUpdate({ fontScale: v })}
-              />
+            <SettingsRow label="Font" wide>
+              <FontPicker value={settings.fontType || 'jetbrains'} onChange={v => onUpdate({ fontType: v })} />
+            </SettingsRow>
+            <SettingsRow label="Text size" wide>
+              <SizeSlider value={Number(settings.fontScale) || 1} onChange={v => onUpdate({ fontScale: v })} />
             </SettingsRow>
             <SettingsRow label="High contrast">
               <Switch label="High contrast" on={settings.highContrast || false} onChange={v => onUpdate({ highContrast: v })} />
@@ -96,10 +94,10 @@ export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClo
               <Switch label="Animations" on={animOn} onChange={v => onUpdate({ animEnabled: v })} />
             </SettingsRow>
             <Reveal open={animOn}>
-              <SettingsRow label="Style">
+              <SettingsRow label="Style" wide>
                 <Seg label="Animation style"
-                  options={[{ value: 'slide', label: 'Slide' }, { value: 'rise', label: 'Fade rise' }]}
-                  value={settings.animStyle === 'rise' ? 'rise' : 'slide'}
+                  options={[{ value: 'slide', label: 'Slide' }, { value: 'rise', label: 'Fade rise' }, { value: 'cascade', label: 'Cascade' }]}
+                  value={['rise', 'cascade'].includes(settings.animStyle) ? settings.animStyle : 'slide'}
                   onChange={v => onUpdate({ animStyle: v })}
                 />
               </SettingsRow>
@@ -134,11 +132,8 @@ export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClo
         <>
           <SettingsSection title="Layout">
             <SettingsRow label="Style" hint="How you move between tools" wide>
-              <select className="cbs-select" value={settings.navStyle} onChange={e => onUpdate({ navStyle: e.target.value })}>
-                <option value="launcher">LAUNCHER</option>
-                <option value="tabs">TABS</option>
-                <option value="grouped">GROUPED</option>
-              </select>
+              <Select className="cbs-select" value={settings.navStyle} onChange={v => onUpdate({ navStyle: v })}
+                options={[{ value: 'launcher', label: 'LAUNCHER' }, { value: 'tabs', label: 'TABS' }, { value: 'grouped', label: 'GROUPED' }]} />
             </SettingsRow>
             <Reveal open={settings.navStyle === 'tabs'}>
               <SettingsRow label="Tab position">
@@ -176,11 +171,8 @@ export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClo
               </Reveal>
             </Reveal>
             <SettingsRow label="Default tab" hint="Opens when the app starts" wide>
-              <select className="cbs-select" value={settings.defaultTab} onChange={e => onUpdate({ defaultTab: e.target.value })}>
-                {orderedCalcs.map(c => (
-                  <option key={c.id} value={c.id}>{c.name.toUpperCase()}</option>
-                ))}
-              </select>
+              <Select className="cbs-select" value={settings.defaultTab} onChange={v => onUpdate({ defaultTab: v })}
+                options={orderedCalcs.map(c => ({ value: c.id, label: c.name.toUpperCase() }))} />
             </SettingsRow>
           </SettingsSection>
 
@@ -203,12 +195,9 @@ export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClo
         <>
           <SettingsSection title="METAR / TAF">
             <SettingsRow label="Default history" wide>
-              <select className="cbs-select" value={settings.defaultHistory}
-                onChange={e => onUpdate({ defaultHistory: Number(e.target.value) })}>
-                {[1, 2, 3, 6, 12, 24].map(h => (
-                  <option key={h} value={h}>{h}H</option>
-                ))}
-              </select>
+              <Select className="cbs-select" value={Number(settings.defaultHistory)}
+                onChange={v => onUpdate({ defaultHistory: v })}
+                options={[1, 2, 3, 6, 12, 24].map(h => ({ value: h, label: `${h}H` }))} />
             </SettingsRow>
           </SettingsSection>
 
@@ -288,38 +277,5 @@ function UpdateChecker({ update }) {
         <Switch label="Disable auto-update" on={autoUpdateDisabled} onChange={setAutoUpdateDisabled} />
       </SettingsRow>
     </>
-  )
-}
-
-function AccentSwatches({ value, onChange }) {
-  return (
-    // Scrolls internally instead of forcing the settings row (and at large
-    // font-scale, the whole sheet) wider than the viewport — 10 swatches
-    // don't reliably fit one row on a phone, especially at 'cockpit' scale.
-    <div className="cp-accent-scroll" style={{ display: 'flex', overflowX: 'auto', minWidth: 0, maxWidth: '100%' }}>
-      {ACCENT_SWATCHES.map(s => {
-        const active = value === s.value
-        return (
-          // 44px tappable button (WCAG-comfortable touch target) around a
-          // visually unchanged 24px dot, so the hit area is bigger without
-          // making the swatch row look different.
-          <button key={s.value} type="button" onClick={() => onChange(s.value)}
-            aria-label={s.value} aria-pressed={active} title={s.value.toUpperCase()}
-            style={{
-              width: 44, height: 44, flexShrink: 0, padding: 0, border: 'none',
-              background: 'transparent', cursor: 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-            <span style={{
-              width: 24, height: 24, borderRadius: '50%', display: 'block',
-              background: s.colors ? `linear-gradient(135deg, ${s.colors.join(', ')})` : s.color,
-              border: active ? '2px solid var(--cp-txt)' : '2px solid transparent',
-              boxShadow: active ? `0 0 0 2px ${s.color}` : 'none',
-              transition: 'box-shadow 0.12s',
-            }} />
-          </button>
-        )
-      })}
-    </div>
   )
 }

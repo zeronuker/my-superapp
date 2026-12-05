@@ -10,17 +10,16 @@
    ================================================================= */
 
 :root {
-  --oxy-ease:   cubic-bezier(.22, 1, .36, 1);     /* smooth deceleration */
-  --oxy-spring: cubic-bezier(.34, 1.56, .64, 1);  /* slight overshoot */
+  /* The brand kit's eases, speed and 3-step shadows (brand.css / motion.css), under the old names */
+  --oxy-ease:   var(--cb-ease);
+  --oxy-spring: var(--cb-spring);
   --oxy-d: var(--cp-dur, 260ms);
   --oxy-hi:  inset 0 1px 0 rgba(255, 255, 255, .08);
-  --oxy-sh1: 0 1px 2px rgba(0, 0, 0, .25), 0 6px 18px rgba(0, 0, 0, .22);
-  --oxy-sh2: 0 2px 4px rgba(0, 0, 0, .25), 0 16px 40px rgba(0, 0, 0, .38);
+  --oxy-sh1: var(--cb-sh1);
+  --oxy-sh2: var(--cb-sh2);
 }
 :root[data-theme="light"] {
   --oxy-hi:  inset 0 1px 0 rgba(255, 255, 255, .7);
-  --oxy-sh1: 0 1px 2px rgba(20, 30, 60, .08), 0 6px 18px rgba(20, 30, 60, .10);
-  --oxy-sh2: 0 2px 4px rgba(20, 30, 60, .10), 0 16px 40px rgba(20, 30, 60, .18);
 }
 
 /* ── 1. Launcher tiles: spring in, lift with a glow, squish and ripple on tap ── */
@@ -53,18 +52,23 @@
   animation: oxy-ripple calc(var(--oxy-d) * 3.5) var(--oxy-ease) forwards;
 }
 
-/* ── Buttons: spring press everywhere, lift only where there is hover (tabs never move) ── */
+/* ── Buttons are keycaps (brand kit): a solid face on a 2px edge; pressed, the key sinks onto its edge.
+   Inline-styled buttons join in with boxShadow: 'var(--cp-key)'. Tabs and segmented toggles are not keys. ── */
+:root { --cp-key: 0 2px 0 var(--cb-edge), var(--cb-sh1); }
+.cp-btn { background: var(--cb-surface-2); border-color: var(--cb-line-2); color: var(--cp-muted); }
+.cp-btn.active { background: color-mix(in srgb, var(--cp-acc) 14%, var(--cb-surface-2)); }
+.cp-btn, .cp-fetch-btn { box-shadow: var(--cp-key); }
 .cp-btn {
-  transition: border-color .15s, color .15s, background .15s,
-              transform calc(var(--oxy-d) * 1.6) var(--oxy-spring), box-shadow calc(var(--oxy-d) * 1.2) var(--oxy-ease);
+  transition: border-color .15s, color .15s, background-color .15s,
+              translate calc(var(--oxy-d) * .6) var(--oxy-ease), box-shadow calc(var(--oxy-d) * .6) var(--oxy-ease);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .cp-btn:active:not(:disabled) { transform: scale(.96); }
+@media (hover: hover) {
+  .cp-btn:hover:not(:disabled):not(.active) { background-color: var(--cb-surface-3); }
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .cp-btn:hover:not(:disabled):not(.active) { transform: translateY(-1px); box-shadow: var(--oxy-hi), var(--oxy-sh1); }
-  .cp-btn:active:not(:disabled) { transform: scale(.96); }
-}
+:is(.cp-btn, .cp-fetch-btn):active:not(:disabled),
+button[style*="var(--cp-key)"]:active:not(:disabled) { translate: 0 2px; --cp-key: 0 0 0 var(--cb-edge); }
+:is(.cp-btn, .cp-fetch-btn):disabled,
+button[style*="var(--cp-key)"]:disabled { --cp-key: 0 0 0 transparent; }
 
 /* ── 2. Opening a tool: the page rises in with a spring; the back bar drops in ── */
 @keyframes oxy-tool-in { from { opacity: 0; transform: translateY(26px) scale(.96); } }
@@ -87,8 +91,7 @@
 @keyframes oxy-sweep     { to { transform: translateX(100%); } }
 @keyframes oxy-result-in { from { opacity: 0; transform: translateY(16px) scale(.97); } }
 @keyframes oxy-chip-in   { from { opacity: 0; transform: scale(.5); } }
-.cp-fetch-btn { position: relative; overflow: hidden; transition: transform calc(var(--oxy-d) * 1.6) var(--oxy-spring), opacity .2s; }
-.cp-fetch-btn:active:not(:disabled) { transform: scale(.98); }
+.cp-fetch-btn { position: relative; overflow: hidden; transition: translate calc(var(--oxy-d) * .6) var(--oxy-ease), box-shadow calc(var(--oxy-d) * .6) var(--oxy-ease), opacity .2s; }
 .cp-fetch-btn.busy::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--cp-acc) 35%, transparent), transparent);
@@ -106,24 +109,11 @@
 .cp-value-box:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cp-acc) 22%, transparent); }
 
 /* ── 6. Collapsible sections: smoother, slightly springy open ── */
-.cp-collapse { transition: grid-template-rows calc(var(--oxy-d) * 1.8) var(--oxy-ease), opacity calc(var(--oxy-d) * 1.2) ease; }
-.cp-collapse.cp-collapse-x { transition: grid-template-columns calc(var(--oxy-d) * 1.8) var(--oxy-ease), opacity calc(var(--oxy-d) * 1.2) ease; }
+.cp-collapse { transition: grid-template-rows var(--oxy-d) var(--oxy-ease), opacity var(--oxy-d) ease; }
+.cp-collapse.cp-collapse-x { transition: grid-template-columns var(--oxy-d) var(--oxy-ease), opacity var(--oxy-d) ease; }
 
-/* ── 7. Dialogs spring in over a blurred backdrop (close stays 1x so the unmount timers match) ── */
-@keyframes cpModalIn { from { opacity: 0; transform: translate(-50%, -44%) scale(.9); } to { opacity: 1; transform: translate(-50%, -50%); } }
-@keyframes cpPopIn   { from { opacity: 0; transform: scale(.9) translateY(12px); } to { opacity: 1; transform: none; } }
+/* ── 7. Dialogs pop in over a blurred backdrop (the pop itself: index.css; the Settings window: brand.css) ── */
 .cp-backdrop-in { backdrop-filter: blur(6px) saturate(140%); -webkit-backdrop-filter: blur(6px) saturate(140%); }
-@media (prefers-reduced-motion: no-preference) {
-  .cp-modal-anim:not(.is-closing),
-  .cp-pop-in:not(.is-closing) { animation-duration: calc(var(--oxy-d) * 2); animation-timing-function: var(--oxy-spring); }
-}
-/* Settings window (shared brand kit .cbs): same spring open and blur; the phone full-screen sheet keeps its slide */
-@keyframes cbs-pop { from { opacity: 0; transform: translate(-50%, -44%) scale(.9); } }
-.cbs-scrim { backdrop-filter: blur(6px) saturate(140%); -webkit-backdrop-filter: blur(6px) saturate(140%); }
-@media (min-width: 641px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
-  .cbs { animation-duration: calc(var(--cbs-dur, 260ms) * 2); animation-timing-function: var(--oxy-spring); }
-  .cbs.is-closing { animation-duration: calc(var(--cbs-dur, 260ms) * .75); animation-timing-function: ease-in; }
-}
 /* ── 12. Settings controls: the switch knob springs, segmented buttons squish on press ── */
 .cbs-sw span { transition: transform calc(var(--cbs-dur, 260ms) * 1.6) var(--oxy-spring), background-color var(--cbs-dur, 260ms); }
 .cbs-seg button { transition: background-color var(--cbs-dur, 260ms), color var(--cbs-dur, 260ms), box-shadow var(--cbs-dur, 260ms), transform calc(var(--cbs-dur, 260ms) * 1.4) var(--oxy-spring); }
@@ -150,7 +140,7 @@
 .cp-bf-ind {
   position: absolute; left: 0; top: 0; bottom: -1px; z-index: 0; pointer-events: none; box-sizing: border-box;
   background: var(--cp-bg); border: 1px solid var(--cp-border2); border-top: 2px solid var(--cp-acc); border-bottom: 0;
-  border-radius: 5px 5px 0 0;
+  border-radius: 4px 4px 0 0;
   box-shadow: var(--oxy-hi), 0 8px 22px color-mix(in srgb, var(--cp-acc) 20%, transparent);
 }
 .cp-bf-ind-go { transition: transform calc(var(--oxy-d) * 2.2) var(--oxy-spring), width calc(var(--oxy-d) * 1.8) var(--oxy-ease); }
@@ -162,7 +152,7 @@
   position: absolute; left: 0; top: 0; height: 2px; z-index: 0; pointer-events: none; background: var(--cp-acc);
 }
 .cp-sub-ind-go { transition: transform calc(var(--oxy-d) * 2.2) var(--oxy-spring), width calc(var(--oxy-d) * 1.8) var(--oxy-ease); }
-.cp-sub { overflow: hidden; border-radius: 3px; }
+.cp-sub { overflow: hidden; border-radius: var(--cb-radius-sm); }
 .cp-sub:hover { color: var(--cp-muted) !important; }
 .cp-sub[aria-selected="true"]:hover { color: var(--cp-acc) !important; }
 @media (prefers-reduced-motion: no-preference) {

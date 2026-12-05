@@ -210,7 +210,7 @@ export function DutyLogBackupSync() {
         position: 'relative', overflow: 'hidden',
         display: 'flex', alignItems: 'center', gap: 10,
         border: `1px solid ${busy ? 'var(--cp-acc)' : 'var(--cp-border)'}`,
-        borderRadius: 6, padding: '10px 12px', marginBottom: 14,
+        borderRadius: 4, padding: '10px 12px', marginBottom: 14,
       }}>
         <div className={busy ? 'cp-pulse' : undefined} style={{
           width: 8, height: 8, borderRadius: '50%', flexShrink: 0,
@@ -254,7 +254,7 @@ export function DutyLogBackupSync() {
         <div style={{ marginBottom: 18 }}>
           {qrDataUrl && (
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-              <img src={qrDataUrl} alt="Sync code QR" style={{ width: 160, height: 160, borderRadius: 6 }} />
+              <img src={qrDataUrl} alt="Sync code QR" style={{ width: 160, height: 160, borderRadius: 4 }} />
             </div>
           )}
           <button

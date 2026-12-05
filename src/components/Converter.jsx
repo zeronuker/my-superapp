@@ -31,7 +31,7 @@ function UnitPicker({ value, options, open, onToggle, onPick }) {
       <button type="button" onClick={onToggle} style={{
         width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         background: 'var(--cp-bginput)', border: `1px solid ${open ? 'var(--cp-acc)' : 'var(--cp-border)'}`,
-        borderRadius: 6, color: open ? 'var(--cp-acc)' : 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)',
+        borderRadius: 4, color: open ? 'var(--cp-acc)' : 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)',
         fontSize: 14, fontWeight: 700, padding: '9px 12px', cursor: 'pointer',
       }}>
         {UNIT_NAMES[value] ? `${UNIT_NAMES[value]} (${value})` : value}
@@ -40,7 +40,7 @@ function UnitPicker({ value, options, open, onToggle, onPick }) {
       <Collapse open={open}>
         <div ref={dropdownRef} style={{
           display: 'flex', flexDirection: 'column', marginTop: 8,
-          background: 'var(--cp-bg3)', border: '1px solid var(--cp-border)', borderRadius: 6,
+          background: 'var(--cp-bg3)', border: '1px solid var(--cp-border)', borderRadius: 4,
           overflowX: 'hidden', overflowY: 'auto', maxHeight: 216,
         }}>
           {options.map((u, i) => (
@@ -106,14 +106,14 @@ export default function Converter() {
     return (
       <div className="cp-card-bg3" style={{
         border: `1px solid ${isDriver ? 'var(--cp-border2)' : 'rgba(var(--cp-acc-rgb,63,224,197),0.35)'}`,
-        borderRadius: 8, padding: '14px 16px',
+        borderRadius: 4, padding: '14px 16px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
           <span className="cp-label">{side === 'from' ? 'FROM' : 'TO'}</span>
           {!isDriver && (
             <span style={{
               fontFamily: 'var(--cb-font-mono)', fontSize: 9, letterSpacing: '0.12em',
-              padding: '2px 7px', borderRadius: 10, background: 'var(--cp-accdim)', color: 'var(--cp-acc)',
+              padding: '2px 7px', borderRadius: 4, background: 'var(--cp-accdim)', color: 'var(--cp-acc)',
             }}>LIVE</span>
           )}
         </div>
@@ -157,7 +157,7 @@ export default function Converter() {
             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
             flex: `0 0 calc((100% - ${(catCols - 1) * 6}px) / ${catCols})`,
             fontFamily: 'var(--cb-font-mono)', fontSize: 'clamp(8px, 2.4vw, 9px)', letterSpacing: '0.02em', padding: '8px 0', minWidth: 0,
-            borderRadius: 6, cursor: 'pointer',
+            borderRadius: 4, cursor: 'pointer',
             border: `1px solid ${cat === c ? 'var(--cp-acc)' : 'var(--cp-border2)'}`,
             background: cat === c ? 'var(--cp-accdim)' : 'transparent',
             color: cat === c ? 'var(--cp-acc)' : 'var(--cp-dim)' }}>
@@ -180,8 +180,8 @@ export default function Converter() {
       {/* bidirectional from/to */}
       <div className="cp-conv-pair" style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
         <div style={{ flex: 1, minWidth: 0 }}>{twinCard('from')}</div>
-        <button onClick={swap} style={{ flexShrink: 0, background: 'var(--cp-bg2)', border: '1px solid var(--cp-border)',
-          borderRadius: 6, color: 'var(--cp-acc)', fontSize: 16, cursor: 'pointer', padding: '10px 12px' }}>⇄</button>
+        <button onClick={swap} style={{ boxShadow: 'var(--cp-key)', flexShrink: 0, background: 'var(--cp-bg2)', border: '1px solid var(--cp-border)',
+          borderRadius: 4, color: 'var(--cp-acc)', fontSize: 16, cursor: 'pointer', padding: '10px 12px' }}>⇄</button>
         <div style={{ flex: 1, minWidth: 0 }}>{twinCard('to')}</div>
       </div>
     </div>

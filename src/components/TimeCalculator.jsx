@@ -134,7 +134,7 @@ export default function TimeCalculator() {
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
       {/* Display */}
-      <div style={{ flexShrink: 0, background: 'var(--cp-bg3)', border: '1px solid var(--cp-border)', borderRadius: 6, padding: '18px 22px', textAlign: 'right' }}>
+      <div style={{ flexShrink: 0, background: 'var(--cp-bg3)', border: '1px solid var(--cp-border)', borderRadius: 4, padding: '18px 22px', textAlign: 'right' }}>
         <div style={{ fontSize: 13, color: 'var(--cp-dim)', fontFamily: "var(--cb-font-mono)", height: 20, marginBottom: 6 }}>{expression}</div>
         <div style={{
           color: 'var(--cp-acc)', fontWeight: 700, fontFamily: "var(--cb-font-mono)",

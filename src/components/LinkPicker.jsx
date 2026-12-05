@@ -86,7 +86,7 @@ export default function LinkPicker({ open, title, subtitle, searchHint, allLabel
                 <button key={item.key} onClick={() => pick(item)} style={{
                   width: '100%', textAlign: 'left', cursor: 'pointer', color: 'inherit', marginTop: 6,
                   display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8,
-                  padding: '8px 10px', borderRadius: 6, background: 'var(--cp-bg2)',
+                  padding: '8px 10px', borderRadius: 4, background: 'var(--cp-bg2)',
                   border: `1px solid ${item.best ? 'var(--cp-acc)' : 'var(--cp-border)'}`,
                 }}>
                   <span style={{ minWidth: 0 }}>

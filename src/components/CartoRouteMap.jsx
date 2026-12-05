@@ -550,7 +550,7 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
   const buttonStyle = {
     fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.05em', textTransform: 'uppercase',
     color: 'var(--cp-txt)', background: 'var(--cp-bg3)', border: '1px solid var(--cp-border3)',
-    borderRadius: 5, padding: '5px 10px', cursor: 'pointer',
+    borderRadius: 4, padding: '5px 10px', cursor: 'pointer', boxShadow: 'var(--cp-key)',
   }
 
   return (
@@ -561,7 +561,7 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
         <div style={{
           position: 'absolute', top: 10, right: 10, pointerEvents: 'none',
           background: 'color-mix(in srgb, var(--cp-bg3) 80%, transparent)', backdropFilter: 'blur(6px)',
-          border: '1px solid var(--cp-border3)', borderRadius: 7, padding: '5px 9px',
+          border: '1px solid var(--cp-border3)', borderRadius: 4, padding: '5px 9px',
           fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.03em', textTransform: 'uppercase',
           color: 'var(--cp-yellow)',
         }}>
@@ -573,7 +573,7 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
         <div style={{
           position: 'absolute', bottom: 10, left: 10, pointerEvents: 'none',
           background: 'color-mix(in srgb, var(--cp-bg3) 80%, transparent)', backdropFilter: 'blur(6px)',
-          border: '1px solid var(--cp-border3)', borderRadius: 7, padding: '5px 9px',
+          border: '1px solid var(--cp-border3)', borderRadius: 4, padding: '5px 9px',
           fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.03em', textTransform: 'uppercase',
           color: 'var(--cp-txt)', display: 'flex', flexDirection: 'column', gap: 3,
         }}>
@@ -603,7 +603,7 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
           <div style={{
             position: 'absolute', top: 10, right: 10, pointerEvents: 'none',
             background: 'color-mix(in srgb, var(--cp-bg3) 80%, transparent)', backdropFilter: 'blur(6px)',
-            border: '1px solid var(--cp-border3)', borderRadius: 7, padding: '5px 9px',
+            border: '1px solid var(--cp-border3)', borderRadius: 4, padding: '5px 9px',
             fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.03em', textTransform: 'uppercase',
             color: 'var(--cp-yellow)',
           }}>

@@ -9,7 +9,7 @@ const base = {
   fontFamily: 'var(--cb-font-mono)',
   fontWeight: 700,
   border: '1px solid var(--cp-border)',
-  borderRadius: 8,
+  borderRadius: 4,
   cursor: 'pointer',
   transition: 'all 0.1s',
   userSelect: 'none',

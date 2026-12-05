@@ -94,12 +94,12 @@ export default function QrScanner({ onResult, onClose, closing = false }) {
       padding: 20,
     }}>
       {error ? (
-        <div style={{ fontFamily: mono, fontSize: 12, color: '#fff', textAlign: 'center', maxWidth: 280 }}>
+        <div className={`cp-pop-in${closing ? ' is-closing' : ''}`} style={{ fontFamily: mono, fontSize: 12, color: '#fff', textAlign: 'center', maxWidth: 280 }}>
           {error}
         </div>
       ) : (
-        <video ref={videoRef} muted playsInline style={{
-          width: '100%', maxWidth: 360, borderRadius: 8, background: '#000',
+        <video ref={videoRef} muted playsInline className={`cp-pop-in${closing ? ' is-closing' : ''}`} style={{
+          width: '100%', maxWidth: 360, borderRadius: 4, background: '#000',
         }} />
       )}
       <div style={{ fontFamily: mono, fontSize: 10, color: '#aaa', letterSpacing: '0.08em', marginTop: 16 }}>

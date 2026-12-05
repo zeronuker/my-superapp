@@ -15,6 +15,7 @@ import FlightPage              from './pages/Flight'
 import ModeStrip               from '../../components/ModeStrip'
 import { useTransitionAnim }   from '../../useTransitionAnim'
 import { SettingsRow, SettingsNote, Seg } from '@brand/SettingsWindow'
+import Select from '@brand/Select'
 
 // ── Sub-nav ──────────────────────────────────────────────────────────────────
 const TABS = [
@@ -104,13 +105,12 @@ export function PrayerSettings() {
   return (
     <>
       <SettingsRow label="Method" hint="How prayer times are calculated" wide>
-        <select
+        <Select
           className="cbs-select"
           value={settings.calculationMethod}
-          onChange={e => updatePrayerSettings({ calculationMethod: e.target.value })}
-        >
-          {METHODS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-        </select>
+          onChange={v => updatePrayerSettings({ calculationMethod: v })}
+          options={METHODS}
+        />
       </SettingsRow>
       <SettingsRow label="Madhab (Asr)">
         <Seg

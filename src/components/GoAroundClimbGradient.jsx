@@ -4,6 +4,7 @@ import { useCalculatorStore } from '../store/calculatorStore'
 import { calcGoAroundClimbGradient } from '../utils/goAroundClimbGradient'
 import lookupTables from '../data/lookupTables.json'
 import { SectionHeader, ChoiceBtn } from './B737Parts'
+import Select from '@brand/Select'
 
 const StageRow = ({ label, value, unit = '%' }) => (
   <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--cp-dim)', marginBottom: 3 }}>
@@ -203,16 +204,16 @@ const GoAroundClimbGradient = forwardRef(function GoAroundClimbGradient(props, r
               </div>
               <div>
                 <div className="cp-label" style={{ marginBottom: 6 }}>Speed above VREF40</div>
-                <select
-                  value={goAround.speedOffset}
-                  onChange={e => setGoAroundField({ speedOffset: e.target.value })}
+                {/* The value is kept as text, as the browser list gave it; "Select…" shows only until one is picked */}
+                <Select
+                  value={goAround.speedOffset === '' ? '' : String(goAround.speedOffset)}
+                  onChange={v => v !== '' && setGoAroundField({ speedOffset: v })}
                   style={sel}
-                >
-                  <option value="" disabled>Select…</option>
-                  {table.speedAdjustment.speedOffset.map(offset => (
-                    <option key={offset} value={offset}>{offset === 0 ? 'VREF40' : `VREF40+${offset}`}</option>
-                  ))}
-                </select>
+                  options={[
+                    ...(goAround.speedOffset === '' ? [{ value: '', label: 'Select…' }] : []),
+                    ...table.speedAdjustment.speedOffset.map(offset => ({ value: String(offset), label: offset === 0 ? 'VREF40' : `VREF40+${offset}` })),
+                  ]}
+                />
               </div>
             </div>
           </div>

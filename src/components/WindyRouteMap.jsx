@@ -306,7 +306,7 @@ export default function WindyRouteMap({ markers, isOffline }) {
           <div style={{
             position: 'absolute', top: 10, left: 10,
             display: 'flex', gap: 4, background: 'rgba(10,16,32,0.72)', backdropFilter: 'blur(6px)',
-            border: '1px solid var(--cp-border3)', borderRadius: 7, padding: 3,
+            border: '1px solid var(--cp-border3)', borderRadius: 4, padding: 3,
           }}>
             {LAYERS.map(l => (
               <button
@@ -317,7 +317,7 @@ export default function WindyRouteMap({ markers, isOffline }) {
                 style={{
                   fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.03em', textTransform: 'uppercase',
                   color: layer === l.id ? '#e8ecf5' : '#7c87a3', background: layer === l.id ? 'var(--cp-bg3)' : 'transparent',
-                  border: 'none', borderRadius: 5, padding: '5px 9px',
+                  border: 'none', borderRadius: 4, padding: '5px 9px',
                   cursor: isOffline ? 'not-allowed' : 'pointer', opacity: isOffline ? 0.5 : 1,
                 }}
               >{l.label}</button>
@@ -328,7 +328,7 @@ export default function WindyRouteMap({ markers, isOffline }) {
             <div style={{
               position: 'absolute', top: 10, right: 10,
               background: 'rgba(10,16,32,0.72)', backdropFilter: 'blur(6px)',
-              border: '1px solid var(--cp-border3)', borderRadius: 7, padding: '5px 9px',
+              border: '1px solid var(--cp-border3)', borderRadius: 4, padding: '5px 9px',
               fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.03em', textTransform: 'uppercase',
               color: 'var(--cp-yellow)',
             }}>
@@ -341,7 +341,7 @@ export default function WindyRouteMap({ markers, isOffline }) {
               position: 'absolute', top: 10, right: 10,
               display: 'flex', alignItems: 'center', gap: 8,
               background: 'rgba(10,16,32,0.72)', backdropFilter: 'blur(6px)',
-              border: '1px solid var(--cp-border3)', borderRadius: 7, padding: '5px 9px',
+              border: '1px solid var(--cp-border3)', borderRadius: 4, padding: '5px 9px',
             }}>
               {rainbowAsOf && (
                 <span style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10, color: 'var(--cp-dim)' }}>
@@ -369,7 +369,7 @@ export default function WindyRouteMap({ markers, isOffline }) {
             <div style={{
               position: 'absolute', top: 52, left: 10,
               display: 'flex', gap: 4, background: 'rgba(10,16,32,0.72)', backdropFilter: 'blur(6px)',
-              border: '1px solid var(--cp-border3)', borderRadius: 7, padding: 3,
+              border: '1px solid var(--cp-border3)', borderRadius: 4, padding: 3,
             }}>
               {FORECAST_STEPS.map(f => (
                 <button
@@ -379,7 +379,7 @@ export default function WindyRouteMap({ markers, isOffline }) {
                   style={{
                     fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.03em', textTransform: 'uppercase',
                     color: forecastTime === f.sec ? '#e8ecf5' : '#7c87a3', background: forecastTime === f.sec ? 'var(--cp-bg3)' : 'transparent',
-                    border: 'none', borderRadius: 5, padding: '5px 9px',
+                    border: 'none', borderRadius: 4, padding: '5px 9px',
                     cursor: isOffline ? 'not-allowed' : 'pointer', opacity: isOffline ? 0.5 : 1,
                   }}
                 >{f.label}</button>
@@ -395,7 +395,7 @@ export default function WindyRouteMap({ markers, isOffline }) {
               position: 'absolute', top: 52, left: 10,
               display: 'flex', flexDirection: 'column-reverse', gap: 2,
               background: 'rgba(10,16,32,0.72)', backdropFilter: 'blur(6px)',
-              border: '1px solid var(--cp-border3)', borderRadius: 7, padding: 3,
+              border: '1px solid var(--cp-border3)', borderRadius: 4, padding: 3,
             }}>
               {LEVELS.map(lv => (
                 <button
@@ -405,7 +405,7 @@ export default function WindyRouteMap({ markers, isOffline }) {
                   style={{
                     height: 22, fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.03em', textTransform: 'uppercase',
                     color: level === lv.id ? '#e8ecf5' : '#7c87a3', background: level === lv.id ? 'var(--cp-bg3)' : 'transparent',
-                    border: 'none', borderRadius: 5,
+                    border: 'none', borderRadius: 4,
                     cursor: isOffline ? 'not-allowed' : 'pointer', opacity: isOffline ? 0.5 : 1,
                   }}
                 >{lv.label}</button>

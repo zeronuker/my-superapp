@@ -38,7 +38,12 @@
      it at our own runtime-customizable accent instead of the static brand
      mint, so it matches whatever theme the user picked. */
   --cb-update-accent: var(--cp-acc);
+
+  /* The accent as r, g, b for the rgba() glows (brand.css sets it per accent and theme) */
+  --cp-acc-rgb: var(--cb-accent-rgb);
 }
+/* Light + ClaudeBorne accent: --cp-acc is the deeper #0c7f6c here (text contrast), so its glows match */
+:root[data-theme="light"][data-accent="gradient"] { --cp-acc-rgb: 12, 127, 108; }
 
 /* Light-mode overrides for values that don't auto-shift through the bridge.
    --cp-acc/--cp-acc2/--cp-dim are darkened enough to clear 4.5:1 contrast
@@ -92,6 +97,11 @@ body {
 ::-webkit-scrollbar-thumb { background: var(--cp-border); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--cp-accdim); }
 
+/* ── Tick boxes (brand.css .cbchk): in this app's accent, and a dash when part-ticked ── */
+.cbchk { --cbchk: var(--cp-acc); }
+.cbchk:indeterminate { background: var(--cbchk); border-color: var(--cbchk); }
+.cbchk:indeterminate::after { width: 8px; height: 0; border-width: 0 0 2px; transform: none; }
+
 /* ── Spinner numbers ── */
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
@@ -134,7 +144,7 @@ input[type="number"] { -moz-appearance: textfield; }
   border: 1px solid var(--cp-border2);
   border-radius: 4px;
   padding: 16px;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.32);
+  box-shadow: var(--cb-sh1);
 }
 
 .cp-card-accent {
@@ -143,13 +153,13 @@ input[type="number"] { -moz-appearance: textfield; }
   border-left: 3px solid var(--cp-acc);
   border-radius: 4px;
   padding: 16px;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.32);
+  box-shadow: var(--cb-sh1);
 }
 
 /* Card-style-aware panel backgrounds for boxed sections that keep their own
    border/radius/padding (legend banners, result panels, etc.) — only the
    background + shadow respond to data-card, same as .cp-card/.cp-launch-card. */
-.cp-card-bg2, .cp-card-bg3 { box-shadow: 0 2px 12px rgba(0,0,0,0.32); }
+.cp-card-bg2, .cp-card-bg3 { box-shadow: var(--cb-sh1); }
 .cp-card-bg2 { background: var(--cp-bg2); }
 .cp-card-bg3 { background: var(--cp-bg3); }
 
@@ -265,7 +275,7 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
 }
 /* Top tab bar: eLogbook's boxed tabs. The active tab is drawn by the gliding highlight (.cp-bf-ind in
    oxygen.css), so its own fill and border go transparent. */
-.cp-tab.cp-tab-glide { position: relative; z-index: 1; border-bottom: 1px solid var(--cp-border2); border-radius: 5px 5px 0 0; }
+.cp-tab.cp-tab-glide { position: relative; z-index: 1; border-bottom: 1px solid var(--cp-border2); border-radius: 4px 4px 0 0; }
 .cp-tab.cp-tab-glide.active, .cp-tab.cp-tab-glide.active:hover { background: transparent; border-color: transparent; }
 
 /* ── Table ── */
@@ -379,8 +389,6 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
 .cp-tab { white-space: nowrap; flex-shrink: 0; }
 
 /* ── Accent swatch row scrollable (Settings → Appearance) ── */
-.cp-accent-scroll { scrollbar-width: none; -ms-overflow-style: none; }
-.cp-accent-scroll::-webkit-scrollbar { display: none; }
 
 /* ── Tab content fade transition ── */
 @keyframes cpFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
@@ -404,7 +412,7 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
 }
 
 /* ── Launcher tool cards ── */
-.cp-launch-card { background: var(--cp-bg3); box-shadow: 0 2px 12px rgba(0,0,0,0.32); }
+.cp-launch-card { background: var(--cp-bg3); box-shadow: var(--cb-sh1); }
 @media (hover: hover) {
   .cp-launch-card:hover {
     border-color: var(--cp-acc) !important;
@@ -432,44 +440,45 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
    when animations are off). Everything is movement/opacity only. Entrances
    use "backwards" fill so no transform lingers once they finish. */
 :root { --cp-dur: 260ms; }
-@keyframes cpSheetUp   { from { transform: translateY(100%); } to { transform: translateY(0); } }
-@keyframes cpSheetDown { from { transform: translateY(0); } to { transform: translateY(100%); } }
-@keyframes cpModalIn   { from { opacity: 0; transform: translate(-50%, -47%) scale(0.97); } to { opacity: 1; transform: translate(-50%, -50%); } }
-@keyframes cpModalOut  { from { opacity: 1; transform: translate(-50%, -50%); } to { opacity: 0; transform: translate(-50%, -47%) scale(0.97); } }
-@keyframes cpPopIn     { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
-@keyframes cpPopOut    { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.96); } }
-@keyframes cpBackdropIn  { from { opacity: 0; } to { opacity: 1; } }
-@keyframes cpBackdropOut { from { opacity: 1; } to { opacity: 0; } }
 @keyframes cpAnimSlide { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 36px)); } to { opacity: 1; transform: none; } }
 @keyframes cpAnimRise  { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: no-preference) {
-  .cp-sheet-anim { animation: cpSheetUp var(--cp-dur) cubic-bezier(.4,0,.6,1) backwards; }
-  .cp-sheet-anim.is-closing { animation: cpSheetDown var(--cp-dur) cubic-bezier(.4,0,.2,1) forwards; }
-  .cp-modal-anim { animation: cpModalIn var(--cp-dur) cubic-bezier(.4,0,.6,1) backwards; }
-  .cp-modal-anim.is-closing { animation: cpModalOut var(--cp-dur) cubic-bezier(.4,0,.2,1) forwards; }
-  .cp-pop-in { animation: cpPopIn var(--cp-dur) cubic-bezier(.4,0,.6,1) backwards; }
-  .cp-pop-in.is-closing { animation: cpPopOut var(--cp-dur) cubic-bezier(.4,0,.2,1) forwards; }
-  .cp-backdrop-in { animation: cpBackdropIn var(--cp-dur) ease backwards; }
-  .cp-backdrop-in.is-closing { animation: cpBackdropOut var(--cp-dur) ease forwards; }
-  .cp-anim-slide { animation: cpAnimSlide var(--cp-dur) cubic-bezier(.4,0,.6,1) both; }
-  .cp-anim-rise  { animation: cpAnimRise var(--cp-dur) cubic-bezier(.4,0,.6,1) both; }
-  .cp-launch-in  { animation: cpFadeIn var(--cp-dur) ease both; }
-  .cp-drop-in { animation: cpDropIn var(--cp-dur) cubic-bezier(.4,0,.2,1) backwards; }
-  .cp-drop-in.is-closing { animation: cpDropOut var(--cp-dur) cubic-bezier(.4,0,.2,1) forwards; }
-  .cp-reveal-in { animation: cpAnimRise var(--cp-dur) cubic-bezier(.4,0,.2,1) backwards; }
-  .cp-reveal-in.is-closing { animation: cpRiseOut var(--cp-dur) cubic-bezier(.4,0,.2,1) forwards; }
-  .cp-pill-in { animation: cpPillIn var(--cp-dur) cubic-bezier(.4,0,.6,1) backwards; }
-  .cp-pill-in.is-closing { animation: cpPillOut var(--cp-dur) cubic-bezier(.4,0,.2,1) forwards; }
+  /* The brand kit's movements (motion.css): dialogs pop in at 2x with a spring, every close is 1x */
+  .cp-pop-in { animation: cb-pop-in calc(var(--cp-dur) * 2) var(--cb-spring) backwards; }
+  .cp-pop-in.is-closing { animation: cb-pop-out var(--cp-dur) var(--cb-ease-in) forwards; }
+  .cp-backdrop-in { animation: cb-fade-in var(--cp-dur) var(--cb-ease) backwards; }
+  .cp-backdrop-in.is-closing { animation: cb-fade-out var(--cp-dur) var(--cb-ease-in) forwards; }
+  .cp-anim-slide { animation: cpAnimSlide var(--cp-dur) var(--cb-ease) both; }
+  .cp-anim-rise  { animation: cpAnimRise var(--cp-dur) var(--cb-ease) both; }
+  /* cascade: the first row of side-by-side blocks under the page (past any single wrappers, 6 deep)
+     rises one after another, 45ms apart, capped at the 7th */
+  .cp-anim-cascade > :not(:only-child),
+  .cp-anim-cascade > :only-child > :not(:only-child),
+  .cp-anim-cascade > :only-child > :only-child > :not(:only-child),
+  .cp-anim-cascade > :only-child > :only-child > :only-child > :not(:only-child),
+  .cp-anim-cascade > :only-child > :only-child > :only-child > :only-child > :not(:only-child),
+  .cp-anim-cascade > :only-child > :only-child > :only-child > :only-child > :only-child > :not(:only-child) { animation: cb-rise var(--cp-dur) var(--cb-ease) both; animation-delay: calc(var(--ci, 0) * 45ms); }
+  .cp-anim-cascade :nth-child(2) { --ci: 1; }
+  .cp-anim-cascade :nth-child(3) { --ci: 2; }
+  .cp-anim-cascade :nth-child(4) { --ci: 3; }
+  .cp-anim-cascade :nth-child(5) { --ci: 4; }
+  .cp-anim-cascade :nth-child(6) { --ci: 5; }
+  .cp-anim-cascade :nth-child(n+7) { --ci: 6; }
+  .cp-launch-in  { animation: cpFadeIn var(--cp-dur) var(--cb-ease) both; }
+  .cp-drop-in { animation: cb-drop-in var(--cp-dur) var(--cb-ease) backwards; }
+  .cp-drop-in.is-closing { animation: cb-drop-out var(--cp-dur) var(--cb-ease-in) forwards; }
+  .cp-reveal-in { animation: cpAnimRise var(--cp-dur) var(--cb-ease) backwards; }
+  .cp-reveal-in.is-closing { animation: cpRiseOut var(--cp-dur) var(--cb-ease-in) forwards; }
+  .cp-pill-in { animation: cpPillIn var(--cp-dur) var(--cb-ease) backwards; }
+  .cp-pill-in.is-closing { animation: cpPillOut var(--cp-dur) var(--cb-ease-in) forwards; }
   /* SIGMET popup on the map (CartoRouteMap.jsx). MapLibre positions .maplibregl-popup with a
      transform, so the box and its pointer are animated, not the popup itself. */
-  .sigmet-popup .maplibregl-popup-content { animation: cpPopIn var(--cp-dur) cubic-bezier(.4,0,.6,1) backwards; transform-origin: bottom center; }
-  .sigmet-popup .maplibregl-popup-tip { animation: cpBackdropIn var(--cp-dur) ease backwards; }
-  .sigmet-popup.is-closing .maplibregl-popup-content { animation: cpPopOut var(--cp-dur) cubic-bezier(.4,0,.2,1) forwards; }
-  .sigmet-popup.is-closing .maplibregl-popup-tip { animation: cpBackdropOut var(--cp-dur) ease forwards; }
+  .sigmet-popup .maplibregl-popup-content { animation: cb-pop-in calc(var(--cp-dur) * 2) var(--cb-spring) backwards; transform-origin: bottom center; }
+  .sigmet-popup .maplibregl-popup-tip { animation: cb-fade-in var(--cp-dur) var(--cb-ease) backwards; }
+  .sigmet-popup.is-closing .maplibregl-popup-content { animation: cb-pop-out var(--cp-dur) var(--cb-ease-in) forwards; }
+  .sigmet-popup.is-closing .maplibregl-popup-tip { animation: cb-fade-out var(--cp-dur) var(--cb-ease-in) forwards; }
 }
-@keyframes cpDropIn  { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
-@keyframes cpDropOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-8px); } }
 @keyframes cpPillIn  { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes cpPillOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(14px); } }
 @keyframes cpRiseOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(14px); } }
@@ -478,7 +487,7 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
    slides between 0 and its natural size using a grid row (0fr ↔ 1fr). */
 .cp-collapse {
   display: grid; grid-template-rows: 0fr; opacity: 0;
-  transition: grid-template-rows var(--cp-dur) cubic-bezier(.4,0,.2,1), opacity var(--cp-dur) ease;
+  transition: grid-template-rows var(--cp-dur) var(--cb-ease), opacity var(--cp-dur) ease;
 }
 .cp-collapse[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
 .cp-collapse[data-open="false"] { pointer-events: none; }
@@ -486,7 +495,7 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
 /* Horizontal variant: a field beside a switch grows from 0 to its width. */
 .cp-collapse.cp-collapse-x {
   grid-template-rows: auto; grid-template-columns: 0fr;
-  transition: grid-template-columns var(--cp-dur) cubic-bezier(.4,0,.2,1), opacity var(--cp-dur) ease;
+  transition: grid-template-columns var(--cp-dur) var(--cb-ease), opacity var(--cp-dur) ease;
 }
 .cp-collapse.cp-collapse-x[data-open="true"] { grid-template-rows: auto; grid-template-columns: 1fr; }
 @media (prefers-reduced-motion: reduce) { .cp-collapse, .cp-collapse.cp-collapse-x { transition: none; } }
@@ -537,14 +546,14 @@ html[data-card="elevated"] .cp-card-accent,
 html[data-card="elevated"] .cp-launch-card,
 html[data-card="elevated"] .cp-card-bg2,
 html[data-card="elevated"] .cp-card-bg3 {
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 1px 3px rgba(0,0,0,0.4), 0 6px 18px rgba(0,0,0,0.42);
+  box-shadow: var(--oxy-hi), var(--cb-sh1);
 }
 :root[data-theme="light"][data-card="elevated"] .cp-card,
 :root[data-theme="light"][data-card="elevated"] .cp-card-accent,
 :root[data-theme="light"][data-card="elevated"] .cp-launch-card,
 :root[data-theme="light"][data-card="elevated"] .cp-card-bg2,
 :root[data-theme="light"][data-card="elevated"] .cp-card-bg3 {
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 1px 3px rgba(10,16,32,0.16), 0 6px 18px rgba(10,16,32,0.16);
+  box-shadow: var(--oxy-hi), var(--cb-sh1);
 }
 
 /* Glass: see-through tint over an accent glow that lives inside the card (so it
@@ -574,7 +583,7 @@ html[data-card="glass"] .cp-pane {
   background-image: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.32);
+  box-shadow: var(--cb-sh1);
 }
 :root[data-theme="light"][data-card="glass"] .cp-card,
 :root[data-theme="light"][data-card="glass"] .cp-card-accent,
@@ -614,7 +623,7 @@ html[data-hico="true"] .cp-input:focus {
   background: var(--cp-bg3);
   border: 1px solid var(--cp-border2);
   border-top: 2px solid var(--cp-acc);
-  border-radius: 6px;
+  border-radius: var(--cb-radius-sm);
   padding: 14px 16px;
   flex: 1;
   min-width: 0;
@@ -639,7 +648,7 @@ html[data-hico="true"] .cp-input:focus {
     display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 1fr); column-gap: 14px; align-items: start;
   }
   .dutylog-sector-panel {
-    display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 8px;
+    display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: var(--cb-radius-sm);
     border: 1px solid var(--cp-border2); background: color-mix(in srgb, var(--cp-bg3) 55%, var(--cp-bg));
   }
   .dutylog-sector-list > .dutylog-editor-col { position: sticky; top: calc(var(--cb-top-chrome, 0px) + 8px); }

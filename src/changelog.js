@@ -375,7 +375,7 @@ export const CHANGELOG = [
     ],
   },
   {
-    v: "v3.11", date: "Nov 2026", current: true,
+    v: "v3.11", date: "Nov 2026",
     title: "Actual flight data from CVR",
     notes: [
       "NEW: Flight Details has a PLANNED | ACTUAL strip. ACTUAL keeps the plan and folds CVR's recorded figures in beside it in green: actual off block, take off, landing and on block on a flight profile drawn to scale (taxi and flight times, early / on time / delay against the OFP's STA), block and flight time, fuel and burn with the extra fuel and why, PAX, ZFW, TOW and regulated TOW, and the crew with who flew.",
@@ -388,6 +388,19 @@ export const CHANGELOG = [
       "IMP: Prayer, Satellite and Aerodromes sub tabs use the Calculator's left-aligned mode strip.",
       "IMP: Duty Log editor shows the whole duty's total block time with each sector's block time, flight time and burn.",
       "FIX: Aerodromes: the Search button no longer clips its label on a phone. Duty Log: the sync code is no longer pre-filled.",
+    ],
+  },
+  {
+    v: "v4.0", date: "Dec 2026", current: true,
+    title: "ClaudeBorne look, shared with eDoc and eLogbook",
+    notes: [
+      "IMP: One ClaudeBorne look in SuperApp, eDoc and eLogbook: square corners, one set of shadows, and the same pop, fade and slide animations everywhere.",
+      "IMP: Buttons look like keys: a raised edge that presses down when you tap. The calculator keys too.",
+      "IMP: Every dropdown, date box and tick box uses the ClaudeBorne style instead of the browser one.",
+      "NEW: Settings: pick the font (JetBrains Mono, IBM Plex Mono, Roboto Mono, Space Mono or Courier), set the text size on a fine slider (your old size is kept), and a new Cascade animation style.",
+      "IMP: Glows and highlights follow your accent colour (some stayed mint before).",
+      "IMP: Aerodromes Departure / Arrival, the QR scanner, the bottom tab bar and the error screen now animate like the rest of the app.",
+      "IMP: The CVR bookmark panel uses the new key-style buttons.",
     ],
   },
 ]

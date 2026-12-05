@@ -68,7 +68,7 @@ const SECTION_COLORS = {
 function Section({ title, color, children }) {
   return (
     <div style={{
-      marginBottom: 20, padding: '14px 16px 16px', borderRadius: 10,
+      marginBottom: 20, padding: '14px 16px 16px', borderRadius: 4,
       background: `color-mix(in srgb, ${color} 6%, transparent)`,
       border: `1px solid color-mix(in srgb, ${color} 20%, transparent)`,
     }}>
@@ -260,7 +260,7 @@ function FirSigmetCard({ fir, sigmets, now, firstNum, failed }) {
   const active = sigmets.length - expired
   const badge = (color) => ({
     fontFamily: 'var(--cb-font-mono)', fontSize: 9, fontWeight: 700, letterSpacing: '0.1em',
-    padding: '2px 8px', borderRadius: 3, color, border: `1px solid ${color}`, whiteSpace: 'nowrap',
+    padding: '2px 8px', borderRadius: 4, color, border: `1px solid ${color}`, whiteSpace: 'nowrap',
   })
   return (
     <div className="cp-card" style={{ padding: 0, overflow: 'hidden' }}>
@@ -426,7 +426,7 @@ function SavedSigmetPopup({ tap, boxW, onClose }) {
       transform: above ? 'translate(-50%, -100%)' : 'translateX(-50%)', width: 260, zIndex: 3,
     }}>
       <div ref={bodyRef} className={`cp-pop-in${presence.closing ? ' is-closing' : ''}`} style={{
-        boxSizing: 'border-box', padding: '10px 12px', background: '#fff', borderRadius: 8,
+        boxSizing: 'border-box', padding: '10px 12px', background: '#fff', borderRadius: 4,
         boxShadow: '0 2px 12px rgba(0,0,0,0.35)', transformOrigin: above ? 'bottom center' : 'top center',
       }} />
     </div>
@@ -510,7 +510,7 @@ const RouteMap = forwardRef(function RouteMap({ dep, arr, destAltList, eraList, 
 
   return (
     <div style={{
-      position: 'relative', border: '1px solid var(--cp-border3)', borderRadius: 10,
+      position: 'relative', border: '1px solid var(--cp-border3)', borderRadius: 4,
       overflow: 'hidden', marginBottom: 20, background: 'var(--cp-bg3)', boxShadow: '0 2px 12px rgba(0,0,0,0.2)',
     }}>
       <div style={{
@@ -533,7 +533,7 @@ const RouteMap = forwardRef(function RouteMap({ dep, arr, destAltList, eraList, 
         )}
         <div style={{
           display: 'flex', gap: 2, background: 'var(--cp-bg)', border: '1px solid var(--cp-border3)',
-          borderRadius: 7, padding: 2,
+          borderRadius: 4, padding: 2,
         }}>
           {BASEMAP_TABS.map(opt => {
             // Blocked only for a genuinely first-time load while offline —
@@ -555,7 +555,7 @@ const RouteMap = forwardRef(function RouteMap({ dep, arr, destAltList, eraList, 
                   fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.05em', textTransform: 'uppercase',
                   color: tab === opt.id ? 'var(--cp-txt)' : 'var(--cp-dim)',
                   background: tab === opt.id ? 'var(--cp-bg3)' : 'transparent',
-                  border: 'none', borderRadius: 5, padding: '6px 10px',
+                  border: 'none', borderRadius: 4, padding: '6px 10px',
                   cursor: blocked ? 'not-allowed' : 'pointer',
                   opacity: blocked ? 0.4 : 1,
                 }}
@@ -582,7 +582,7 @@ const RouteMap = forwardRef(function RouteMap({ dep, arr, destAltList, eraList, 
               <div style={{
                 position: 'absolute', top: 10, right: 10, pointerEvents: 'none',
                 background: 'rgba(10,16,32,0.72)', backdropFilter: 'blur(6px)',
-                border: '1px solid var(--cp-border3)', borderRadius: 7, padding: '5px 9px',
+                border: '1px solid var(--cp-border3)', borderRadius: 4, padding: '5px 9px',
                 fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.03em', textTransform: 'uppercase',
                 color: 'var(--cp-yellow)',
               }}>
@@ -641,7 +641,7 @@ function CapReachedPrompt({ oldest, cap, storageFull, onConfirm, onCancel, closi
       </div>
       {oldest && (
         <div style={{
-          fontSize: 11, color: 'var(--cp-dim)', background: 'var(--cp-bg3)', borderRadius: 6,
+          fontSize: 11, color: 'var(--cp-dim)', background: 'var(--cp-bg3)', borderRadius: 4,
           padding: '8px 10px', marginBottom: 18,
         }}>
           {oldest.name} — oldest save
@@ -649,9 +649,9 @@ function CapReachedPrompt({ oldest, cap, storageFull, onConfirm, onCancel, closi
       )}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
         <button onClick={onCancel} className="cp-btn" style={{ fontSize: 11 }}>Cancel</button>
-        <button onClick={onConfirm} style={{
+        <button onClick={onConfirm} style={{ boxShadow: 'var(--cp-key)',
           fontFamily: 'var(--cb-font-mono)', fontSize: 11, fontWeight: 700, letterSpacing: '0.06em',
-          padding: '8px 14px', borderRadius: 6, cursor: 'pointer', whiteSpace: 'nowrap',
+          padding: '8px 14px', borderRadius: 4, cursor: 'pointer', whiteSpace: 'nowrap',
           border: '1px solid var(--cp-red)', background: 'rgba(239,68,68,0.12)', color: 'var(--cp-red)',
         }}>Delete Oldest &amp; Save</button>
       </div>
@@ -693,16 +693,16 @@ function SaveBeforeClosePrompt({ onSave, onDiscard, onCancel, closing }) {
         This briefing hasn't been saved. Save it now, or discard it?
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <button onClick={onDiscard} style={{
+        <button onClick={onDiscard} style={{ boxShadow: 'var(--cp-key)',
           fontFamily: 'var(--cb-font-mono)', fontSize: 11, letterSpacing: '0.06em',
-          padding: '8px 14px', borderRadius: 6, cursor: 'pointer',
-          border: '1px solid rgba(239,68,68,0.4)', background: 'transparent', color: 'var(--cp-red)',
+          padding: '8px 14px', borderRadius: 4, cursor: 'pointer',
+          border: '1px solid rgba(239,68,68,0.4)', background: 'var(--cb-surface-2)', color: 'var(--cp-red)',
         }}>Discard</button>
         <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={onCancel} className="cp-btn" style={{ fontSize: 11 }}>Cancel</button>
-          <button onClick={onSave} style={{
+          <button onClick={onSave} style={{ boxShadow: 'var(--cp-key)',
             fontFamily: 'var(--cb-font-mono)', fontSize: 11, fontWeight: 700, letterSpacing: '0.06em',
-            padding: '8px 14px', borderRadius: 6, cursor: 'pointer',
+            padding: '8px 14px', borderRadius: 4, cursor: 'pointer',
             border: '1px solid var(--cp-acc)', background: 'var(--cp-accdim)', color: 'var(--cp-acc)',
           }}>Save</button>
         </div>
@@ -1237,7 +1237,7 @@ export default function BriefingView() {
               {/* While an OFP is added the map card is covered: the old picture, the live map being photographed under it and the
                   swap to the new picture are never seen. It lives outside RouteMap, which is rebuilt for the redraw. */}
               {ofpBusy && <SatLoader cover steps={ofpJob?.withActual ? OFP_CVR_STEPS : OFP_STEPS} art={<OfpRouteArt dep={route.dep} arr={route.arr} />}
-                style={{ position: 'absolute', inset: '0 0 20px 0', zIndex: 5, borderRadius: 10, padding: '14px 12px' }} />}
+                style={{ position: 'absolute', inset: '0 0 20px 0', zIndex: 5, borderRadius: 4, padding: '14px 12px' }} />}
               </div>
 
               <BriefingTabBar
@@ -1349,7 +1349,7 @@ export default function BriefingView() {
         <FromCvr syncCode={syncCode} isOnline={!isOffline} disabled={!!ofpBusy}
           readText={text => readOfpFile(new Blob([text]))} onLoaded={onCvrLoaded}
           prefer={localEntry && { dep: localEntry.route.dep, arr: localEntry.route.arr, dates: briefingDates(localEntry, lookupAirport(localEntry.route.dep)?.tz) }}
-          panelStyle={{}} buttonStyle={{ padding: '8px 12px', fontSize: 10, borderRadius: 6, letterSpacing: '0.16em' }} />
+          panelStyle={{}} buttonStyle={{ padding: '8px 12px', fontSize: 10, borderRadius: 4, letterSpacing: '0.16em' }} />
       </BriefingPromptModal>
     )}
 

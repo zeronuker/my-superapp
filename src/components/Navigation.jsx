@@ -23,10 +23,10 @@ export const NAV_GROUPS = [
 
 // ── Tabs (top or bottom) ──────────────────────────────────────────────────────
 // Top: eLogbook's boxed tabs with a highlight that glides to the active one (useGlide.jsx), no baseline under
-// them. Bottom keeps the plain active-tab style.
+// them. Bottom keeps the plain active-tab style plus a line that glides under the active tab.
 export function TabBar({ calcs, activeId, onSelect, position = 'top' }) {
-  const { rowRef, indicator } = useGlide(activeId)
   const glide = position === 'top'
+  const { rowRef, indicator } = useGlide(activeId, { underline: !glide })
   const bar = (
     <div className="cp-tab-bar" style={{
       maxWidth: 960, margin: '0 auto', display: 'flex',
@@ -34,11 +34,11 @@ export function TabBar({ calcs, activeId, onSelect, position = 'top' }) {
       paddingTop: glide ? 12 : 6,
       paddingBottom: glide ? 0 : 6,
     }}>
-      <div ref={rowRef} role={glide ? 'tablist' : undefined} style={{ position: 'relative', display: 'flex', gap: 4, flex: '0 0 auto', alignItems: 'flex-end' }}>
-        {glide && indicator}
+      <div ref={rowRef} role="tablist" style={{ position: 'relative', display: 'flex', gap: 4, flex: '0 0 auto', alignItems: 'flex-end' }}>
+        {indicator}
         {calcs.map(calc => (
           <button key={calc.id} onClick={() => onSelect(calc.id)}
-            role={glide ? 'tab' : undefined} aria-selected={glide ? activeId === calc.id : undefined}
+            role="tab" aria-selected={activeId === calc.id}
             className={`cp-tab${glide ? ' cp-tab-glide' : ''}${activeId === calc.id ? ' active' : ''}`}>
             <TabIcon id={calc.id} emoji={calc.icon} size={26} style={{ marginRight: 6 }} />
             {calc.name}
@@ -95,7 +95,7 @@ export function GroupedNav({ calcs, activeId, onSelect }) {
                   flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
                   background: 'transparent',
                   border: `1px solid ${on ? 'transparent' : 'var(--cp-border2)'}`,
-                  borderRadius: '5px 5px 0 0',
+                  borderRadius: '4px 4px 0 0',
                   padding: '8px 4px', minHeight: 48, cursor: 'pointer',
                   fontFamily: 'var(--cb-font-mono)', fontSize: 9, letterSpacing: '0.1em',
                   color: on ? 'var(--cp-acc)' : 'var(--cp-dim)', transition: 'color 0.15s',
@@ -177,7 +177,7 @@ export function LauncherGrid({ calcs, onSelect }) {
                     animationDelay: `${delay}ms`, animationFillMode: 'both',
                     display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
                     gap: 10, padding: '22px 12px', cursor: 'pointer',
-                    border: '1px solid var(--cp-border2)', borderRadius: 8,
+                    border: '1px solid var(--cp-border2)', borderRadius: 4,
                     color: 'var(--cp-txt)', transition: 'border-color 0.12s, background 0.12s',
                   }}>
                   <TabIcon id={calc.id} emoji={calc.icon} size={52} />

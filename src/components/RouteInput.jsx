@@ -76,7 +76,7 @@ export default function RouteInput({ value, onChange, dep, arr, known = [], labe
             {!label && <div style={{ color: 'var(--cp-dim)', fontSize: 11, marginTop: 3 }}>OFP route</div>}
           </div>
           <button className="cp-btn" onClick={() => onChange('')}
-            style={{ padding: '6px 10px', fontSize: 10, borderRadius: 6, letterSpacing: '0.16em', flexShrink: 0 }}>CLEAR</button>
+            style={{ padding: '6px 10px', fontSize: 10, borderRadius: 4, letterSpacing: '0.16em', flexShrink: 0 }}>CLEAR</button>
         </div>
       ) : (
         <textarea

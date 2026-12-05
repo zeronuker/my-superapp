@@ -12,7 +12,7 @@ export default function ModeStrip({ options, value, onChange, marginBottom = 20 
         display: 'inline-flex',
         background: 'var(--cp-bg3)',
         border: '1px solid var(--cp-border)',
-        borderRadius: 6,
+        borderRadius: 4,
         padding: 3,
         gap: 3,
         maxWidth: '100%',

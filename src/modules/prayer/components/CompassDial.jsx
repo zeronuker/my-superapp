@@ -138,7 +138,7 @@ export default function CompassDial({
         <div style={{ textAlign: 'center', cursor: 'pointer' }} onClick={onRequestPermission}>
           <div style={{ fontFamily: T.mono, fontSize: 9, color: 'var(--cp-acc)',
             letterSpacing: '0.12em', border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.35)',
-            borderRadius: 6, padding: '6px 14px' }}>
+            borderRadius: 4, padding: '6px 14px' }}>
             TAP COMPASS TO ENABLE (iOS)
           </div>
         </div>
@@ -151,7 +151,7 @@ export default function CompassDial({
         </div>
       ) : (
         <div style={{ background: 'rgba(251,146,60,0.1)', border: '1px solid rgba(251,146,60,0.25)',
-          borderRadius: 6, padding: '8px 16px', textAlign: 'center' }}>
+          borderRadius: 4, padding: '8px 16px', textAlign: 'center' }}>
           <div style={{ fontFamily: T.mono, fontSize: 9, color: T.orange,
             letterSpacing: '0.12em', marginBottom: 4 }}>
             COMPASS SENSOR UNAVAILABLE
@@ -166,10 +166,10 @@ export default function CompassDial({
       {!permissionNeeded && live && (
         <button
           onClick={() => setShowCalibration(v => !v)}
-          style={{
-            background: 'transparent',
+          style={{ boxShadow: 'var(--cp-key)',
+            background: 'var(--cb-surface-2)',
             border: `1px solid ${T.bord2}`,
-            borderRadius: 6, padding: '6px 16px', cursor: 'pointer',
+            borderRadius: 4, padding: '6px 16px', cursor: 'pointer',
             fontFamily: T.mono, fontSize: 9, letterSpacing: '0.12em',
             color: T.dim,
           }}
@@ -183,7 +183,7 @@ export default function CompassDial({
         <div style={{
           background: 'rgba(var(--cp-acc-rgb,63,224,197),0.05)',
           border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.2)',
-          borderRadius: 8, padding: '16px 18px',
+          borderRadius: 4, padding: '16px 18px',
           textAlign: 'center', width: '100%',
         }}>
           <div style={{ fontSize: 36, marginBottom: 10 }}>∞</div>
@@ -201,10 +201,10 @@ export default function CompassDial({
           </div>
           <button
             onClick={() => setShowCalibration(false)}
-            style={{
+            style={{ boxShadow: 'var(--cp-key)',
               background: 'rgba(var(--cp-acc-rgb,63,224,197),0.1)',
               border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.3)',
-              borderRadius: 6, padding: '6px 20px', cursor: 'pointer',
+              borderRadius: 4, padding: '6px 20px', cursor: 'pointer',
               fontFamily: T.mono, fontSize: 9, letterSpacing: '0.12em',
               color: 'var(--cp-acc)',
             }}

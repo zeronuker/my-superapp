@@ -77,7 +77,7 @@ function LogCard({ log, onOpen, onDelete, syncCode, lastSyncedAt, logSyncedAt, o
   const syncing = !!syncCode && rowSyncing(busy, synced)
   return (
     <div onClick={() => onOpen(log.id)} className="cp-card-bg2" style={{
-      display: 'flex', border: `1px solid ${syncing ? 'var(--cp-acc)' : 'var(--cp-border2)'}`, borderRadius: 6,
+      display: 'flex', border: `1px solid ${syncing ? 'var(--cp-acc)' : 'var(--cp-border2)'}`, borderRadius: 4,
       marginBottom: 9, cursor: 'pointer', position: 'relative', overflow: 'hidden',
     }}>
       <div style={{ width: 3, flexShrink: 0, display: 'flex', flexDirection: 'column' }}>
@@ -186,7 +186,7 @@ function ReadOnlyField({ label, value, labelStyle, unit, unitPosition = 'suffix'
 function ViewedAircraft({ aircraft, index }) {
   const stripeColor = aircraftStripeColors[index % aircraftStripeColors.length]
   return (
-    <div className="cp-card-bg2" style={{ border: '1px solid var(--cp-border2)', borderLeft: `3px solid ${stripeColor}`, borderRadius: 6, padding: 10, marginBottom: 9 }}>
+    <div className="cp-card-bg2" style={{ border: '1px solid var(--cp-border2)', borderLeft: `3px solid ${stripeColor}`, borderRadius: 4, padding: 10, marginBottom: 9 }}>
       <div style={{ marginBottom: 8 }}>
         <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.1em', color: 'var(--cp-acc)',
           background: 'var(--cp-accdim)', borderRadius: 4, padding: '2px 7px' }}>
@@ -202,7 +202,7 @@ function ViewedAircraft({ aircraft, index }) {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 9, alignItems: 'start' }}>
         <ReadOnlyField label="Configuration" value={aircraft.config} />
         <div style={{ gridColumn: '2 / span 2', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9,
-          background: 'var(--cp-accdim)', border: '1px solid var(--cp-acc)', borderRadius: 6, padding: '9px 10px' }}>
+          background: 'var(--cp-accdim)', border: '1px solid var(--cp-acc)', borderRadius: 4, padding: '9px 10px' }}>
           <ReadOnlyField label="DOW" value={aircraft.dow} unit="KG" labelStyle={{ ...roLblStyle, color: 'var(--cp-acc)' }} />
           <ReadOnlyField label="DOI" value={aircraft.doi} unit="I.U." labelStyle={{ ...roLblStyle, color: 'var(--cp-acc)' }} />
         </div>
@@ -222,7 +222,7 @@ function ViewedSector({ sector, index, aircraftList }) {
   const acftColor = aircraftStripeColors[selIndex % aircraftStripeColors.length]
 
   return (
-    <div className="cp-card-bg2" style={{ border: '1px solid var(--cp-border2)', borderLeft: `3px solid ${stripeColor}`, borderRadius: 6, padding: 10, marginBottom: 9 }}>
+    <div className="cp-card-bg2" style={{ border: '1px solid var(--cp-border2)', borderLeft: `3px solid ${stripeColor}`, borderRadius: 4, padding: 10, marginBottom: 9 }}>
       <div style={{ marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
         <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.1em', color: 'var(--cp-acc)',
           background: 'var(--cp-accdim)', borderRadius: 4, padding: '2px 7px' }}>
@@ -328,7 +328,7 @@ function ViewedLogDetail({ log, onBack }) {
 function SyncToast({ children, actions }) {
   return (
     <div style={{
-      background: 'var(--cp-accdim)', border: '1px solid var(--cp-acc)', borderRadius: 6,
+      background: 'var(--cp-accdim)', border: '1px solid var(--cp-acc)', borderRadius: 4,
       padding: '10px 12px', marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 8,
     }}>
       <div style={{ fontFamily: mono, fontSize: 10, color: 'var(--cp-txt)', letterSpacing: '0.04em', lineHeight: 1.5 }}>
@@ -596,14 +596,14 @@ export default function LogList({
       )}
 
       <Collapse open={viewBusy}>
-        <div style={{ marginTop: 14, border: '1px solid var(--cp-border)', borderRadius: 6, padding: 12 }}>
+        <div style={{ marginTop: 14, border: '1px solid var(--cp-border)', borderRadius: 4, padding: 12 }}>
           <ScanViewfinderLoader code={pendingCode} />
         </div>
       </Collapse>
 
       <Collapse open={!viewBusy && !!viewedCode}>
       {!viewBusy && viewedCode && (
-        <div style={{ marginTop: 14, border: '1px solid var(--cp-border)', borderRadius: 6, padding: 12 }}>
+        <div style={{ marginTop: 14, border: '1px solid var(--cp-border)', borderRadius: 4, padding: 12 }}>
           <div key={openViewedLog ? 'detail' : 'list'} className={viewedAnim.className} style={viewedAnim.style}>
           {openViewedLog ? (
             <ViewedLogDetail log={openViewedLog} onBack={() => setOpenViewedLog(null)} />

@@ -50,14 +50,14 @@ function FirSection({ chip, sigmets, now, collapsed, onToggle }) {
   const active = sigmets.length - expired
   const badge = (color, bg, border) => ({
     fontFamily: 'var(--cb-font-mono)', fontSize: 8, fontWeight: 700, letterSpacing: '0.1em',
-    padding: '2px 8px', borderRadius: 3, background: bg, color, border: `1px solid ${border}`,
+    padding: '2px 8px', borderRadius: 4, background: bg, color, border: `1px solid ${border}`,
   })
   return (
     <div id={`sigmet-sec-${chip.icao}`} style={{ marginBottom: 8, scrollMarginTop: 12 }}>
       <button onClick={onToggle} style={{
         width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-        background: 'rgba(63,224,197,0.10)', border: '1px solid rgba(63,224,197,0.40)',
-        borderLeft: '3px solid var(--cp-acc)', borderRadius: 6, padding: '9px 12px',
+        background: 'rgba(var(--cp-acc-rgb),0.10)', border: '1px solid rgba(var(--cp-acc-rgb),0.40)',
+        borderLeft: '3px solid var(--cp-acc)', borderRadius: 4, padding: '9px 12px',
         cursor: 'pointer', textAlign: 'left',
       }}>
         <span style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--cp-acc)', letterSpacing: '0.08em' }}>
@@ -298,11 +298,11 @@ export default function SigmetViewer() {
 
       {/* ── FIRs ── */}
       <SectionHeader title="FIRs & Manual Entries" />
-      <button onClick={handleDetect} style={{
+      <button onClick={handleDetect} style={{ boxShadow: 'var(--cp-key)',
         width: '100%', marginBottom: 10,
         background: 'rgba(var(--cp-acc-rgb,63,224,197),0.06)',
         border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.25)',
-        borderRadius: 6, padding: '9px', cursor: 'pointer',
+        borderRadius: 4, padding: '9px', cursor: 'pointer',
         fontFamily: 'var(--cb-font-mono)', fontSize: 9, letterSpacing: '0.14em', color: 'var(--cp-acc)',
       }}>
         {detecting ? '⊙ DETECTING…' : '⊕ AUTO-DETECT FIRs (ROUTE + HOME FIRs)'}
@@ -312,7 +312,7 @@ export default function SigmetViewer() {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
           {chips.map(c => (
             <div key={c.icao} style={{ display: 'inline-flex', alignItems: 'center', gap: 6,
-              background: 'rgba(63,224,197,0.10)', border: '1px solid rgba(63,224,197,0.40)', borderRadius: 20, padding: '4px 8px 4px 12px' }}>
+              background: 'rgba(var(--cp-acc-rgb),0.10)', border: '1px solid rgba(var(--cp-acc-rgb),0.40)', borderRadius: 4, padding: '4px 8px 4px 12px' }}>
               <span style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 11, fontWeight: 700, color: 'var(--cp-acc)', letterSpacing: '0.08em' }}>{c.icao}</span>
               <span style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 8, color: 'var(--cp-acc)', opacity: 0.8 }}>FIR</span>
               <button onClick={() => removeChip(c.icao)} style={{ background: 'none', border: 'none',
@@ -327,21 +327,21 @@ export default function SigmetViewer() {
           maxLength={4} onChange={e => setCustomInput(upper(e.target.value))}
           onKeyDown={e => e.key === 'Enter' && addCustom()}
           style={{ flex: 1, ...monoInput }} />
-        <button onClick={addCustom} disabled={!customInput} style={{
+        <button onClick={addCustom} disabled={!customInput} style={{ boxShadow: 'var(--cp-key)',
           background: 'rgba(var(--cp-acc-rgb,63,224,197),0.1)', border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.3)',
-          borderRadius: 6, padding: '7px 14px', cursor: 'pointer', fontFamily: 'var(--cb-font-mono)', fontSize: 9,
+          borderRadius: 4, padding: '7px 14px', cursor: 'pointer', fontFamily: 'var(--cb-font-mono)', fontSize: 9,
           letterSpacing: '0.12em', color: 'var(--cp-acc)', opacity: customInput ? 1 : 0.4 }}>+ ADD</button>
       </div>
 
       <Collapse open={!!error}>
         <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-orange)', background: 'rgba(251,146,60,0.08)',
-          border: '1px solid rgba(251,146,60,0.25)', borderRadius: 6, padding: '8px 12px', marginBottom: 12 }}>⚠ {error}</div>
+          border: '1px solid rgba(251,146,60,0.25)', borderRadius: 4, padding: '8px 12px', marginBottom: 12 }}>⚠ {error}</div>
       </Collapse>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
         <button className={`cp-fetch-btn${loading ? ' busy' : ''}`} onClick={handleFetch} disabled={loading || !chips.length} style={{
           flex: 1, padding: '12px', background: 'rgba(var(--cp-acc-rgb,63,224,197),0.12)',
-          border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.35)', borderRadius: 6,
+          border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.35)', borderRadius: 4,
           cursor: chips.length ? 'pointer' : 'default', fontFamily: 'var(--cb-font-mono)', fontSize: 10,
           letterSpacing: '0.16em', color: 'var(--cp-acc)', opacity: chips.length ? 1 : 0.5 }}>
           {loading ? '⊙ FETCHING SIGMETs…' : '⊕ FETCH SIGMETs'}

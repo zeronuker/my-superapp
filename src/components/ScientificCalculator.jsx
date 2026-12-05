@@ -62,7 +62,7 @@ export default function ScientificCalculator() {
 
       {/* display */}
       <div style={{ flexShrink: 0, background: 'var(--cp-bg3)', border: '1px solid var(--cp-border)',
-        borderRadius: 6, padding: '10px 18px', textAlign: 'right' }}>
+        borderRadius: 4, padding: '10px 18px', textAlign: 'right' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10,
           color: 'var(--cp-dim)', fontFamily: 'var(--cb-font-mono)', letterSpacing: '0.1em', marginBottom: 6 }}>
           <span style={{ display: 'flex', gap: 8 }}>

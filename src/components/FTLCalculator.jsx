@@ -86,7 +86,7 @@ function PicDiscretionTable({ picRef, picEmployerNote, caamNotes, tz }) {
                   <td style={{ color: 'var(--cp-muted)', padding: '4px 0' }}>{h1.label}</td>
                   <td style={{ textAlign: 'right', color: 'var(--cp-red)', fontWeight: 600, whiteSpace: 'nowrap' }}>{h1.end}<DayMark days={h1.days} /> LOCAL<ConvertedLine end={h1.end} /></td>
                   <td colSpan={2} rowSpan={3} style={{ verticalAlign: 'middle', padding: '4px 0 4px 10px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(248,113,113,0.12)', border: '1px solid var(--cp-red)', borderRadius: 14, padding: '6px 10px', fontSize: 9.5, color: 'var(--cp-red)', lineHeight: 1.35 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(248,113,113,0.12)', border: '1px solid var(--cp-red)', borderRadius: 4, padding: '6px 10px', fontSize: 9.5, color: 'var(--cp-red)', lineHeight: 1.35 }}>
                       <span>⚠</span>
                       <span>Preceding rest was reduced — any extension above must be reported to both the employer (Discretion Report Form) and CAAM, regardless of duration (Ch. 2.15.3 / 2.15.4)</span>
                     </div>
@@ -205,7 +205,7 @@ function extensionTier(mins) {
 // how large the extension is.
 function CompareTiles({ leftLabel, leftValue, rightLabel, rightValue, tone }) {
   const tileStyle = (t) => ({
-    flex: 1, borderRadius: 6, padding: '10px 12px',
+    flex: 1, borderRadius: 4, padding: '10px 12px',
     background: `color-mix(in srgb, ${EXTENSION_TONE[t]} 12%, transparent)`,
     border: `1px solid ${EXTENSION_TONE[t]}`,
   })
@@ -761,7 +761,7 @@ export default function FTLCalculator() {
                   <div style={{
                     display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0,
                     background: 'color-mix(in srgb, var(--cp-acc2) 10%, transparent)',
-                    border: '1px solid var(--cp-acc2)', borderRadius: 20, padding: '4px 11px',
+                    border: '1px solid var(--cp-acc2)', borderRadius: 4, padding: '4px 11px',
                     fontFamily: 'var(--cb-font-mono)', fontSize: 10.5, fontWeight: 700, color: 'var(--cp-acc2)', letterSpacing: '0.03em',
                   }}>
                     🌐 UTC{fmtOffset(tzOffsets.stOff)} → UTC{fmtOffset(tzOffsets.hereOff)}

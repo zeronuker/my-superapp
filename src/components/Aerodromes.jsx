@@ -5,6 +5,8 @@ import { getRoleStyle } from '../utils/metarSeverity'
 import { useCalculatorStore } from '../store/calculatorStore'
 import ResetButton from './ResetButton'
 import ModeStrip from './ModeStrip'
+import Select from '@brand/Select'
+import { useTransitionAnim } from '../useTransitionAnim'
 
 // Airline logos and names — same public, CORS-open, key-less endpoint Malaysia
 // Airports' own site calls client-side. Cached at module scope so the list
@@ -124,7 +126,7 @@ function FlightCard({ f, airlines }) {
   return (
     <div style={{
       background: 'var(--cp-bg3)', border: '1px solid var(--cp-border)',
-      borderLeft: `3px solid ${color}`, borderRadius: 6, padding: '12px 14px',
+      borderLeft: `3px solid ${color}`, borderRadius: 4, padding: '12px 14px',
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4 }}>
         <span style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 16, fontWeight: 700, color: 'var(--cp-txt)', letterSpacing: '0.03em' }}>
@@ -150,7 +152,7 @@ function FlightCard({ f, airlines }) {
           <span style={{
             fontFamily: 'var(--cb-font-mono)', fontSize: 9, fontWeight: 700, letterSpacing: '0.04em',
             color: category.color, background: `color-mix(in srgb, ${category.color} 16%, transparent)`,
-            border: `1px solid ${category.color}`, borderRadius: 3, padding: '2px 6px',
+            border: `1px solid ${category.color}`, borderRadius: 4, padding: '2px 6px',
           }}>
             {category.label}
           </span>
@@ -159,10 +161,10 @@ function FlightCard({ f, airlines }) {
 
       {codeshares.length > 0 && (
         <>
-          <button onClick={() => setShowCodeshares(s => !s)} style={{
+          <button onClick={() => setShowCodeshares(s => !s)} style={{ boxShadow: 'var(--cp-key)',
             fontFamily: 'var(--cb-font-mono)', fontSize: 10, fontWeight: 700, letterSpacing: '0.06em',
             color: showCodeshares ? 'var(--cp-acc)' : 'var(--cp-dim)',
-            background: showCodeshares ? 'var(--cp-accdim)' : 'transparent',
+            background: showCodeshares ? 'var(--cp-accdim)' : 'var(--cb-surface-2)',
             border: `1px solid ${showCodeshares ? 'var(--cp-acc)' : 'var(--cp-border)'}`,
             borderRadius: 4, padding: '4px 8px', marginBottom: 8, cursor: 'pointer',
           }}>
@@ -186,7 +188,7 @@ function FlightCard({ f, airlines }) {
 
       <div style={{ display: 'flex', alignItems: 'stretch', gap: 10 }}>
         <div style={{
-          background: `color-mix(in srgb, ${gateColor} 12%, transparent)`, border: `1px solid ${gateColor}`, borderRadius: 6,
+          background: `color-mix(in srgb, ${gateColor} 12%, transparent)`, border: `1px solid ${gateColor}`, borderRadius: 4,
           padding: '6px 16px', display: 'flex', flexDirection: 'column',
           alignItems: 'center', justifyContent: 'center', minWidth: 84,
         }}>
@@ -210,6 +212,8 @@ function FlightCard({ f, airlines }) {
 
 export default function Aerodromes() {
   const { direction, terminal, dayKey, criteria, query, results } = useCalculatorStore(s => s.gatefinder)
+  const animStyle = useCalculatorStore(s => s.settings.animStyle)
+  const dirAnim = useTransitionAnim(direction, ['D', 'A'], animStyle)
   const setField = useCalculatorStore(s => s.setGatefinderField)
   const resetGatefinder = useCalculatorStore(s => s.resetGatefinder)
 
@@ -289,28 +293,25 @@ export default function Aerodromes() {
 
       <ModeStrip options={DIRECTIONS} value={direction} onChange={d => setField({ direction: d })} marginBottom={10} />
 
+      {/* the search form slides over when Departure / Arrival changes, like the other mode switches */}
+      <div key={direction} className={dirAnim.className} style={dirAnim.style}>
+
       <div style={{ marginBottom: 10 }}>
         <div style={label}>Airport</div>
-        <select style={sel} value={terminal} onChange={e => {
-          const t = e.target.value
+        <Select style={sel} value={terminal} options={AIRPORTS} onChange={t => {
           setField({ terminal: t, ...(FLIGHT_ONLY.has(t) && { criteria: 'flight', dayKey: 0 }) })
-        }}>
-          {AIRPORTS.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
-        </select>
+        }} />
       </div>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
         <div style={{ flex: 1 }}>
           <div style={label}>Date</div>
-          <select style={sel} value={dayKey} onChange={e => setField({ dayKey: Number(e.target.value) })}>
-            {DAYS.map(d => <option key={d.value} value={d.value} disabled={flightOnly && d.value !== 0}>{d.label}</option>)}
-          </select>
+          {/* Perth and Brisbane: today only, so the other days are left out (the browser list greyed them) */}
+          <Select style={sel} value={dayKey} options={flightOnly ? DAYS.filter(d => d.value === 0) : DAYS} onChange={v => setField({ dayKey: Number(v) })} />
         </div>
         <div style={{ flex: 1 }}>
           <div style={label}>Search by</div>
-          <select style={sel} value={criteria} onChange={e => setField({ criteria: e.target.value })}>
-            {CRITERIA.map(c => <option key={c.value} value={c.value} disabled={flightOnly && c.value !== 'flight'}>{c.label}</option>)}
-          </select>
+          <Select style={sel} value={criteria} options={flightOnly ? CRITERIA.filter(c => c.value === 'flight') : CRITERIA} onChange={v => setField({ criteria: v })} />
         </div>
       </div>
 
@@ -336,6 +337,7 @@ export default function Aerodromes() {
           style={{ whiteSpace: 'nowrap', flexShrink: 0, minWidth: 124 }}>
           {loading ? 'Searching…' : 'Search'}
         </button>
+      </div>
       </div>
 
       {error && (

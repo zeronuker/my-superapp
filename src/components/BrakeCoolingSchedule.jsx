@@ -4,6 +4,7 @@ import { useCalculatorStore } from '../store/calculatorStore'
 import { calcBrakeCoolingSchedule } from '../utils/brakeCoolingSchedule'
 import lookupTables from '../data/lookupTables.json'
 import { SectionHeader, ChoiceBtn } from './B737Parts'
+import Select from '@brand/Select'
 
 // Accepts: 72500 · 72,500 · 72.500 · 72.5 · 72,5  (with or without "kg")
 function parseWeightInput(input) {
@@ -250,15 +251,12 @@ const BrakeCoolingSchedule = forwardRef(function BrakeCoolingSchedule(props, ref
               </div>
               <div>
                 <div className="cp-label" style={{ marginBottom: 6 }}>Event</div>
-                <select
+                <Select
                   value={bc.event}
-                  onChange={e => setBrakeCoolingField({ event: e.target.value })}
+                  onChange={v => setBrakeCoolingField({ event: v })}
                   style={sel}
-                >
-                  {EVENTS.map(({ id, label }) => (
-                    <option key={id} value={id}>{label}</option>
-                  ))}
-                </select>
+                  options={EVENTS.map(({ id, label }) => ({ value: id, label }))}
+                />
               </div>
             </div>
 
@@ -415,9 +413,9 @@ const BrakeCoolingSchedule = forwardRef(function BrakeCoolingSchedule(props, ref
                 {bc.mode === 'chain' && (
                   <button
                     onClick={carryForward}
-                    style={{
+                    style={{ boxShadow: 'var(--cp-key)',
                       marginTop: 12, width: '100%',
-                      background: 'transparent', border: '1px solid var(--cp-border2)', borderRadius: 4,
+                      background: 'var(--cb-surface-2)', border: '1px solid var(--cp-border2)', borderRadius: 4,
                       color: 'var(--cp-dim)', fontFamily: 'var(--cb-font-mono)', fontSize: 11,
                       letterSpacing: '0.08em', textTransform: 'uppercase', padding: '8px 12px', cursor: 'pointer',
                     }}

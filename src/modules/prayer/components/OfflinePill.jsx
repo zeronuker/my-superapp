@@ -7,7 +7,7 @@ export default function OfflinePill({ source }) {
       display: 'inline-flex', alignItems: 'center', gap: 6,
       background: 'rgba(251,146,60,0.1)',
       border: '1px solid rgba(251,146,60,0.3)',
-      borderRadius: 20, padding: '3px 10px',
+      borderRadius: 999, padding: '3px 10px',
       margin: '8px 0',
     }}>
       <span style={{ width: 6, height: 6, borderRadius: '50%',

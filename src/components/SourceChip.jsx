@@ -13,7 +13,7 @@ export default function SourceChip({ source }) {
   return (
     <span style={{
       fontFamily: 'var(--cb-font-mono)', fontSize: 8, letterSpacing: '0.1em',
-      padding: '3px 7px', borderRadius: 3, flexShrink: 0, whiteSpace: 'nowrap',
+      padding: '3px 7px', borderRadius: 4, flexShrink: 0, whiteSpace: 'nowrap',
       color: isSkylink ? 'var(--cp-acc)' : 'var(--cp-dim)',
       background: isSkylink ? 'var(--cp-accdim)' : 'var(--cp-bg3)',
       border: `1px solid ${isSkylink ? 'var(--cp-acc)' : 'var(--cp-border)'}`,

@@ -34,7 +34,7 @@ export default function B737Performance({ animStyle }) {
           display: 'inline-flex',
           background: 'var(--cp-bg3)',
           border: '1px solid var(--cp-border)',
-          borderRadius: 6,
+          borderRadius: 4,
           padding: 3,
           gap: 3,
           maxWidth: '100%',

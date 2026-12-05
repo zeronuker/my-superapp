@@ -49,8 +49,8 @@ function SectionHeader({ title }) {
 }
 
 const monoInput = { fontFamily: 'var(--cb-font-mono)', letterSpacing: '0.12em' }
-const panel = { border: '1px solid var(--cp-border)', borderRadius: 10, background: 'var(--cp-bg2)', padding: 14, marginBottom: 20 }
-const smallBtn = { padding: '8px 12px', fontSize: 10, borderRadius: 6, letterSpacing: '0.16em' }
+const panel = { border: '1px solid var(--cp-border)', borderRadius: 4, background: 'var(--cp-bg2)', padding: 14, marginBottom: 20 }
+const smallBtn = { padding: '8px 12px', fontSize: 10, borderRadius: 4, letterSpacing: '0.16em' }
 const accentBtn = { ...smallBtn, borderColor: 'var(--cp-acc)', color: 'var(--cp-acc)', background: 'var(--cp-accdim)' }
 
 const none = <span style={{ color: 'var(--cp-dim)', fontSize: 12 }}>none</span>
@@ -257,7 +257,7 @@ export default function BriefingModule() {
           </div>
           {warning && (
             <div style={{
-              border: `1px solid ${warnColor}`, color: warnColor, borderRadius: 6, padding: '8px 10px', marginBottom: 10,
+              border: `1px solid ${warnColor}`, color: warnColor, borderRadius: 4, padding: '8px 10px', marginBottom: 10,
               background: `color-mix(in srgb, ${warnColor} 10%, transparent)`, fontSize: 12, lineHeight: 1.5,
             }}>{warning.text}</div>
           )}
@@ -363,11 +363,11 @@ export default function BriefingModule() {
 
           {/* Laid out like the FIR block on the NOTAM and SIGMET tabs: auto-detect, the chips, then the add box. */}
           <SectionHeader title="FIRs (optional)" />
-          <button onClick={detectFirs} disabled={detecting || !dep || !arr} style={{
+          <button onClick={detectFirs} disabled={detecting || !dep || !arr} style={{ boxShadow: 'var(--cp-key)',
             width: '100%', marginBottom: 10,
             background: 'rgba(var(--cp-acc-rgb,63,224,197),0.06)',
             border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.25)',
-            borderRadius: 6, padding: '9px', cursor: 'pointer', opacity: !dep || !arr ? 0.4 : 1,
+            borderRadius: 4, padding: '9px', cursor: 'pointer', opacity: !dep || !arr ? 0.4 : 1,
             fontFamily: 'var(--cb-font-mono)', fontSize: 9, letterSpacing: '0.14em', color: 'var(--cp-acc)',
           }}>
             {detecting ? '⊙ DETECTING…' : '⊕ AUTO-DETECT FIRs (ROUTE + HOME FIRs)'}
@@ -376,7 +376,7 @@ export default function BriefingModule() {
           {firs.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
               {firs.map(f => (
-                <div key={f.icao} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 20, padding: '4px 8px 4px 12px',
+                <div key={f.icao} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 4, padding: '4px 8px 4px 12px',
                   background: 'rgba(251,191,36,0.10)', border: '1px solid rgba(251,191,36,0.40)' }}>
                   <span style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 11, fontWeight: 700, color: 'var(--cp-fir)', letterSpacing: '0.08em' }}>{f.icao}</span>
                   <span style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 8, color: 'var(--cp-fir)', opacity: 0.8 }}>FIR</span>
@@ -392,9 +392,9 @@ export default function BriefingModule() {
               maxLength={4} onChange={e => setFirInput(e.target.value.toUpperCase())}
               onKeyDown={e => e.key === 'Enter' && addFir()}
               style={{ flex: 1, fontFamily: 'var(--cb-font-mono)', letterSpacing: '0.08em' }} />
-            <button onClick={addFir} disabled={!firInput} style={{
+            <button onClick={addFir} disabled={!firInput} style={{ boxShadow: 'var(--cp-key)',
               background: 'rgba(var(--cp-acc-rgb,63,224,197),0.1)', border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.3)',
-              borderRadius: 6, padding: '7px 14px', cursor: 'pointer', fontFamily: 'var(--cb-font-mono)', fontSize: 9,
+              borderRadius: 4, padding: '7px 14px', cursor: 'pointer', fontFamily: 'var(--cb-font-mono)', fontSize: 9,
               letterSpacing: '0.12em', color: 'var(--cp-acc)', opacity: firInput ? 1 : 0.4 }}>+ ADD</button>
           </div>
         </>
@@ -403,7 +403,7 @@ export default function BriefingModule() {
       <div style={{ position: 'sticky', bottom: 0, background: 'var(--cp-bg)', borderTop: '1px solid var(--cp-border3)', padding: '10px 0', marginTop: 8 }}>
         <button className="cp-btn" onClick={openIt} disabled={!ready}
           style={{
-            width: '100%', opacity: ready ? 1 : 0.4, padding: '14px 10px', fontSize: 11, borderRadius: 6, letterSpacing: '0.16em',
+            width: '100%', opacity: ready ? 1 : 0.4, padding: '14px 10px', fontSize: 11, borderRadius: 4, letterSpacing: '0.16em',
             border: '2px solid var(--cp-green)', color: 'var(--cp-green)',
             background: 'color-mix(in srgb, var(--cp-green) 18%, transparent)',
           }}>{isOnline ? 'GENERATE BRIEFING' : 'OFFLINE — CONNECT TO GENERATE'}</button>
@@ -442,7 +442,7 @@ export default function BriefingModule() {
             const synced = cloud.synced[b.id] === b.name
             const syncing = rowSyncing(syncingId === b.id, synced)
             return (
-              <div key={b.id} className="cp-card-bg2" style={{ position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'flex-start', gap: 10, padding: 11, marginBottom: 9, border: `1px solid ${syncing ? 'var(--cp-acc)' : 'var(--cp-border2)'}`, borderRadius: 6 }}>
+              <div key={b.id} className="cp-card-bg2" style={{ position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'flex-start', gap: 10, padding: 11, marginBottom: 9, border: `1px solid ${syncing ? 'var(--cp-acc)' : 'var(--cp-border2)'}`, borderRadius: 4 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                 {/* A div, not a button: the sync status inside it can be a button. */}
                 <div role="button" tabIndex={0} onClick={() => openSavedBriefing(b.id)}

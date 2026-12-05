@@ -144,13 +144,13 @@ export function CloudView() {
 
       {/* Same loader as the Duty Log's code lookup. */}
       <Collapse open={!!viewing}>
-        <div style={{ marginTop: 14, border: '1px solid var(--cp-border)', borderRadius: 6, padding: 12 }}>
+        <div style={{ marginTop: 14, border: '1px solid var(--cp-border)', borderRadius: 4, padding: 12 }}>
           <ScanViewfinderLoader code={viewing} />
         </div>
       </Collapse>
 
       {!viewing && viewed && (
-        <div style={{ marginTop: 14, border: '1px solid var(--cp-border)', borderRadius: 6, padding: 12 }}>
+        <div style={{ marginTop: 14, border: '1px solid var(--cp-border)', borderRadius: 4, padding: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
             <span style={{ fontFamily: mono, fontSize: 9, color: 'var(--cp-acc)', letterSpacing: '0.08em' }}>VIEWING · {viewed.code} · READ-ONLY</span>
             <button onClick={() => { setViewed(null); setConfirm(false) }} className="cp-btn" style={{ fontSize: 8, padding: '3px 7px' }}>CLOSE</button>
@@ -162,12 +162,12 @@ export function CloudView() {
               <div style={{ ...hint, marginBottom: 6 }}>
                 Tap one to open it read-only. {viewed.items.length} briefing{viewed.items.length === 1 ? '' : 's'}
               </div>
-              <div style={{ maxHeight: 300, overflowY: 'auto', border: '1px solid var(--cp-border)', borderRadius: 8, padding: 8, marginBottom: 10 }}>
+              <div style={{ maxHeight: 300, overflowY: 'auto', border: '1px solid var(--cp-border)', borderRadius: 4, padding: 8, marginBottom: 10 }}>
                 {[...viewed.items].sort((a, b) => b.savedAt - a.savedAt).map(i => (
                   <button key={i.id} onClick={() => openOne(i.id)} disabled={!!opening} aria-busy={opening === i.id}
                     style={{
                       position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left',
-                      padding: '10px 12px', marginBottom: 8, borderRadius: 10, cursor: 'pointer', color: 'inherit', background: 'var(--cp-bg2)',
+                      padding: '10px 12px', marginBottom: 8, borderRadius: 4, cursor: 'pointer', color: 'inherit', background: 'var(--cp-bg2)',
                       border: `1px solid ${opening === i.id ? 'var(--cp-acc)' : 'var(--cp-border)'}`,
                     }}>
                     <div style={{ flex: 1, minWidth: 0 }}>

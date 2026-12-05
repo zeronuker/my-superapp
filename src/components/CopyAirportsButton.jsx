@@ -54,7 +54,7 @@ export default function CopyAirportsButton({ sourceModule, sourceLabel, onApply 
     <button
       onClick={handleClick}
       disabled={!available}
-      style={{
+      style={{ boxShadow: 'var(--cp-key)',
         fontFamily: 'var(--cb-font-mono)', fontSize: 12, letterSpacing: '0.15em',
         textTransform: 'uppercase', padding: '7px 16px', borderRadius: 4,
         border: '1px solid', cursor: available ? 'pointer' : 'not-allowed',

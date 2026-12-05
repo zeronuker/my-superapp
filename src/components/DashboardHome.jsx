@@ -75,7 +75,7 @@ export default function DashboardHome({ onSelect, widgets = { utc: true, prayer:
   const W = {
     border: '1px solid var(--cp-border2)',
     borderTop: '2px solid var(--cp-acc)',
-    borderRadius: 6, padding: '14px clamp(10px, 3vw, 16px)', flex: 1, minWidth: 0,
+    borderRadius: 4, padding: '14px clamp(10px, 3vw, 16px)', flex: 1, minWidth: 0,
     cursor: 'pointer', transition: 'border-color 0.12s, background 0.12s',
   }
 

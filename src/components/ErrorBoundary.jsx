@@ -76,6 +76,7 @@ export default class ErrorBoundary extends React.Component {
         padding: '32px 20px',
         textAlign: 'center',
         fontFamily: 'var(--cb-font-mono)',
+        animation: 'cb-fade-in var(--cp-dur, 260ms) var(--cb-ease) both',
       }}>
         <div style={{ fontSize: 32, marginBottom: 14 }}>⚠️</div>
 

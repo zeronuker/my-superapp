@@ -7,7 +7,7 @@ export function PictureNote({ children }) {
   return (
     <div style={{
       fontFamily: mono, fontSize: 11, letterSpacing: '0.1em', color: 'var(--cp-dim)', textAlign: 'center',
-      padding: '48px 16px', border: '1px solid var(--cp-border)', borderRadius: 6,
+      padding: '48px 16px', border: '1px solid var(--cp-border)', borderRadius: 4,
     }}>{children}</div>
   )
 }
@@ -19,7 +19,7 @@ export default function SatPicture({ snap }) {
   return (
     <div>
       <img src={snap.image} alt="Satellite cloud picture of the route" style={{
-        display: 'block', width: '100%', height: 'auto', borderRadius: 6, border: '1px solid var(--cp-border)',
+        display: 'block', width: '100%', height: 'auto', borderRadius: 4, border: '1px solid var(--cp-border)',
       }} />
       <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.1em', color: 'var(--cp-dim)', marginTop: 8, lineHeight: 1.6 }}>
         INFRARED CLOUD PICTURE · IMAGE TIMES {times || '—'} · TAKEN {formatSnapshotStamp(snap.takenAt)} · {snap.credits.join(' · ').toUpperCase()}.

@@ -10,6 +10,7 @@ import SettingsIcon from '@brand/SettingsIcon'
 import SplashScreen from '@brand/SplashScreen'
 import UpdatePrompt from '@brand/UpdatePrompt'
 import { useUpdate } from '@brand/useUpdate'
+import { fontCss } from '@brand/FontPicker'
 import { METAR_CACHE_KEY } from './utils/moduleCacheKeys'
 import { useOnlineStatus } from './utils/useOnlineStatus'
 import TabLoading from './components/TabLoading'
@@ -70,8 +71,6 @@ const LEGACY_ID_MAP = {
   densityalt: 'calculator', tas: 'calculator', traffic: 'calculator',
   edto: 'b737perf',
 }
-
-const FONT_SCALES = { compact: 0.88, normal: 1, large: 1.13, cockpit: 1.26 }
 
 // Sets the PWA home-screen badge when METAR data is stale (>30 min).
 // Clears it when fresh. No-ops silently on browsers without the Badge API.
@@ -206,6 +205,11 @@ export default function App() {
     document.documentElement.setAttribute('data-accent', resolveAccentId(settings.accentColor))
   }, [settings.accentColor])
 
+  // ── UI font ────────────────────────────────────────────────────────────
+  React.useEffect(() => {
+    document.documentElement.style.setProperty('--cb-font-mono', fontCss(settings.fontType))
+  }, [settings.fontType])
+
   // ── Card style ─────────────────────────────────────────────────────────
   React.useEffect(() => {
     document.documentElement.setAttribute('data-card', settings.cardStyle || 'elevated')
@@ -240,6 +244,7 @@ export default function App() {
     const off = settings.animEnabled === false
     const ms = off ? 0 : ANIM_SPEED_MS[settings.animSpeed] || ANIM_SPEED_MS.normal
     document.documentElement.style.setProperty('--cp-dur', `${ms}ms`)
+    document.documentElement.style.setProperty('--cb-dur', `${ms}ms`) // the brand kit's speed (motion.css)
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
     const apply = () => document.documentElement.setAttribute('data-reduce-motion', off || reduce.matches ? 'true' : 'false')
     apply()
@@ -274,7 +279,7 @@ export default function App() {
     }, 140)
   }
 
-  const zoom = FONT_SCALES[settings.fontScale] || 1
+  const zoom = Number(settings.fontScale) || 1
 
   // ── Escape key closes settings ─────────────────────────────────────────
   React.useEffect(() => {

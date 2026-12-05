@@ -17,7 +17,7 @@ import { Ae, Ie, Delta, ActLine, Pairs, Pair, Verdict, ActualProfile, ActualCrew
 // strip of figures that have no plan twin in the card they belong to, and a crew card. `actual` is the save's attached
 // CVR data (utils/cvrActual.js) or null; `onAttachActual()` looks it up and attaches it ({ ok, message }).
 
-const panel = { border: '1px solid var(--cp-border)', borderRadius: 10, background: 'var(--cp-bg2)', padding: 14, marginBottom: 12 }
+const panel = { border: '1px solid var(--cp-border)', borderRadius: 4, background: 'var(--cp-bg2)', padding: 14, marginBottom: 12 }
 const grid2 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(290px, 100%), 1fr))', gap: 12 }
 const mono = { fontFamily: 'var(--cb-font-mono)' }
 const dim = { color: 'var(--cp-dim)' }
@@ -166,8 +166,8 @@ function WeightBar({ label, w, actual, open }) {
         <span style={mono}>{kg(w.kg)}{w.max != null && ` / ${kg(w.max)}`}{pct != null && ` · ${pct.toFixed(1)}%`}</span>
       </div>
       {level && (
-        <div style={{ position: 'relative', height: 6, background: 'var(--cp-bg3)', borderRadius: 3, marginTop: 3 }}>
-          <i style={{ display: 'block', height: '100%', borderRadius: 3, width: `${Math.min(100, pct)}%`, background: LEVEL_COLORS[level] }} />
+        <div style={{ position: 'relative', height: 6, background: 'var(--cp-bg3)', borderRadius: 4, marginTop: 3 }}>
+          <i style={{ display: 'block', height: '100%', borderRadius: 4, width: `${Math.min(100, pct)}%`, background: LEVEL_COLORS[level] }} />
           {apct != null && <u className="fd-mk" data-open={!!open} style={{ position: 'absolute', top: -4, left: `${Math.min(100, apct)}%`, width: 3, height: 14, marginLeft: -1, borderRadius: 2, background: 'var(--cp-actual)', boxShadow: '0 0 0 2px var(--cp-bg2)' }} />}
         </div>
       )}
