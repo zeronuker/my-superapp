@@ -78,6 +78,22 @@ api/
   notam.js                    # Vercel serverless proxy → autorouter.aero (OAuth)
 ```
 
+## Design language (mandatory)
+
+Every UI change (new screen, feature, fix, dialog, toast, animation) follows `brand-kit/DESIGN.md`:
+
+- Use brand tokens (`--cb-*`, or this app's `--cp-*` aliases) and the kit components (`@brand/Select`,
+  `@brand/DatePicker`, `AccentSwatches`, `FontPicker`, `SizeSlider`, `DrawnLoader`, `SettingsWindow`,
+  `ChamferFrame`, `motion.js`). No hard-coded colours or font names, 4px corners, no browser-native controls.
+- Buttons are keycaps: `.cp-btn` / `.cp-fetch-btn` get it from `src/oxygen.css`; an inline-styled button adds `boxShadow: 'var(--cp-key)'`.
+- Anything that appears gets a matching enter and exit animation (`motion.css`); every close runs at exactly 1x;
+  it still works with animations off.
+- Check phone, iPad and desktop, portrait and landscape, dark and light (DESIGN.md section 9) before calling it
+  done.
+- Never rename or remove a class, id, `data-*` or `aria-*` attribute. Exports (`briefingPdfRender.js`, `mapPicture.js`, wind / satellite / storm snapshots) never follow the theme.
+- Something the kit lacks goes into the kit (`C:\Users\Amir Rashid\my-brandkit`), not only here (DESIGN.md
+  section 11). Never run `npm run brand:sync` while the kit has unpushed commits.
+
 ## Conventions & gotchas
 
 - **Pure logic lives in `utils/` and `services/`** and is unit-tested. When
@@ -114,7 +130,7 @@ api/
   input `minWidth: 0`.
 - **Tab highlight (`components/useGlide.jsx`)** — the gliding highlight under the active tab (top tab bar, grouped nav,
   saved-briefing / Satellite folder tabs) is placed from `getBoundingClientRect` converted back with the tab's
-  rendered/layout width ratio, NOT from `offsetLeft`: under the app's CSS `zoom` (Settings → Font size) iPad Safari
+  rendered/layout width ratio, NOT from `offsetLeft`: under the app's CSS `zoom` (Settings → Text size) iPad Safari
   returns `offsetLeft` already scaled, which pushed the highlight off its tab.
 - **Offline**: this is a PWA. Anything that fetches must degrade gracefully when
   offline and avoid triggering network calls that prompt the user. The service
@@ -374,7 +390,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   is more than off). With one sector the block time is only the big number. The box folds open under the picked row and the one
   that was open folds shut (`Collapse`, per row); on a phone the editor does the same (`data-slot-open` marks the open one, and the
   page scrolls to it once the fold is done). `FOLD` sets Collapse's duration to match the moment it drops the content (the
-  app-wide `.cp-collapse` rule in oxygen.css runs 1.8x longer than that timer and cut the tall editor off). Figures roll via `RollDigits`. The editor ends with ‹ SECTOR x of y › (buttons only, no keyboard arrows); ENG OUT is
+  app-wide `.cp-collapse` rule in oxygen.css used to run 1.8x longer than that timer and cut the tall editor off; it is 1x now). Figures roll via `RollDigits`. The editor ends with ‹ SECTOR x of y › (buttons only, no keyboard arrows); ENG OUT is
   always shown and + ADD REMARKS is a button. Each sector has its own colour (`sectorRowColors`, 8, ordered so look-alike
   colours are never neighbours) on its row's left bar; the open sector's frame uses that colour all round, 5px on the
   left; the aircraft shows as a solid chip with white text and frames its card (`aircraftStripeColors`: dark ochre-brown and deep ultramarine, chosen to look nothing like the 8 bright sector colours — measured with CIEDE2000, keep it that way if you change either list). The same colours colour each duty's strip in the Duty Log
