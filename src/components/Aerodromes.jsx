@@ -307,11 +307,11 @@ export default function Aerodromes() {
         <div style={{ flex: 1 }}>
           <div style={label}>Date</div>
           {/* Perth and Brisbane: today only, so the other days are left out (the browser list greyed them) */}
-          <Select style={sel} value={dayKey} options={flightOnly ? DAYS.filter(d => d.value === 0) : DAYS} onChange={v => setField({ dayKey: Number(v) })} />
+          <Select style={sel} value={flightOnly ? 0 : dayKey} options={flightOnly ? DAYS.filter(d => d.value === 0) : DAYS} onChange={v => setField({ dayKey: Number(v) })} />
         </div>
         <div style={{ flex: 1 }}>
           <div style={label}>Search by</div>
-          <Select style={sel} value={criteria} options={flightOnly ? CRITERIA.filter(c => c.value === 'flight') : CRITERIA} onChange={v => setField({ criteria: v })} />
+          <Select style={sel} value={flightOnly ? 'flight' : criteria} options={flightOnly ? CRITERIA.filter(c => c.value === 'flight') : CRITERIA} onChange={v => setField({ criteria: v })} />
         </div>
       </div>
 

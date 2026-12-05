@@ -129,7 +129,8 @@ function PinnedCard({ label, sublabel, timeStr, dateStr, offset, dst }) {
         )}
       </div>
       <div style={{
-        fontFamily: T.mono, fontSize: 26, fontWeight: 700,
+        // 26px, a little smaller on the narrowest phones so HH:MM:SS fits its half-width card
+        fontFamily: T.mono, fontSize: 'clamp(18px, 6vw, 26px)', fontWeight: 700,
         color: T.acc, letterSpacing: '0.04em', lineHeight: 1, marginBottom: 5,
       }}>{timeStr}</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

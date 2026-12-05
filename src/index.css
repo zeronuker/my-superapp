@@ -919,3 +919,12 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
   .fd-t1 { font-size: 15px !important; } .fd-tt { gap: 10px !important; }
   .fd-av2 { font-size: 12px !important; } .fd-al2 { font-size: 7px !important; letter-spacing: 0.04em !important; } .fd-av3 { font-size: 10px !important; }
 }
+
+/* Grouped nav on the narrowest phones (320px): the 4 category tabs size to their words and the labels
+   get a touch smaller, so MISCELLANEOUS fits instead of running past the screen edge. */
+@media (max-width: 359px) {
+  nav[aria-label="Calculators"] [role="tablist"] > button:not(.cp-sub):not(.cp-tab) {
+    flex: 1 1 auto !important; min-width: 0; padding-left: 2px !important; padding-right: 2px !important;
+    font-size: 8px !important; letter-spacing: 0.04em !important;
+  }
+}
