@@ -9,8 +9,11 @@ import { useCalculatorStore } from '../../store/calculatorStore'
 import { syncBriefingsNow, syncOneLog } from '../../services/briefingCloud'
 import { Dots, SyncBar } from '../../components/SyncStatus'
 import { useTransitionAnim } from '../../useTransitionAnim'
+import { syncQueue } from '../../services/syncQueue'
+import { useSyncQueue } from '../../services/useSyncQueue'
 
 const mono = 'var(--cb-font-mono)'
+const NOT_OWNER = 'This device no longer owns this code — ownership was transferred to another device.'
 
 export default function DutyLogModule({ onOpenSettings, animStyle }) {
   const {
@@ -32,8 +35,10 @@ export default function DutyLogModule({ onOpenSettings, animStyle }) {
   // unlike the mockup's flat list, "+ NEW" here jumps straight into the editor.
   const [justCreatedId, setJustCreatedId] = useState(null)
   const [syncPromptId, setSyncPromptId] = useState(null)
-  const [syncingId, setSyncingId] = useState(null)   // the log whose card SYNC is running
-  const [syncError, setSyncError] = useState('')
+  const queue = useSyncQueue()
+  const syncingId = queue.running?.startsWith('l:') ? queue.running.slice(2) : null   // the log whose card SYNC is running
+  const queuedIds = queue.waiting.filter(k => k.startsWith('l:')).map(k => k.slice(2))
+  const syncError = queue.error.log
 
   // If the log being edited disappears (e.g. deleted), fall back to the list.
   useEffect(() => {
@@ -59,20 +64,17 @@ export default function DutyLogModule({ onOpenSettings, animStyle }) {
     if (id === syncPromptId) setSyncPromptId(null)
   }
 
-  // A log card's SYNC: only that log goes up. One at a time.
-  const handleSyncNow = async (logId) => {
-    if (!syncCode || syncingId) return
-    setSyncError('')
-    setSyncingId(logId)
-    try {
-      await syncOneLog(logId)
-    } catch (e) {
-      setSyncError(e.status === 403
-        ? 'This device no longer owns this code — ownership was transferred to another device.'
-        : e.message)
-    } finally {
-      setSyncingId(null)
-    }
+  // A log card's SYNC: only that log goes up. Taps join the app's sync line and go one at a time.
+  const handleSyncNow = (logId) => {
+    if (!syncCode) return
+    syncQueue.enqueue({ key: `l:${logId}`, kind: 'log', run: async () => {
+      try {
+        await syncOneLog(logId)
+      } catch (e) {
+        if (e.status !== 403) throw e
+        throw Object.assign(new Error(NOT_OWNER), { status: 403 })
+      }
+    } })
   }
 
   const handleImport = async (code) => {
@@ -106,6 +108,8 @@ export default function DutyLogModule({ onOpenSettings, animStyle }) {
           logSyncedAt={logSyncedAt}
           onSyncNow={handleSyncNow}
           syncingId={syncingId}
+          queuedIds={queuedIds}
+          onCancelSync={(logId) => syncQueue.cancel(`l:${logId}`)}
           syncError={syncError}
           syncPromptId={syncPromptId}
           onDismissSyncPrompt={() => setSyncPromptId(null)}
@@ -137,7 +141,10 @@ export function DutyLogBackupSync() {
 
   const [copied, setCopied] = useState(false)
   const [copiedBookmark, setCopiedBookmark] = useState(false)
-  const [busy, setBusy] = useState(false)
+  // SYNC is a job in the app's sync line too, so it never runs beside a row SYNC (and row taps wait behind it).
+  const queue = useSyncQueue()
+  const busy = queue.running === 'all'
+  const queued = queue.waiting.includes('all')
   const [phase, setPhase] = useState('')           // while syncing: 'logs' | 'briefings'
   const [progress, setProgress] = useState(null)   // { done, total } of the briefings being sent
   const [justDone, setJustDone] = useState(false)  // the button says DONE for a moment after a sync
@@ -159,11 +166,13 @@ export function DutyLogBackupSync() {
       .catch(() => setQrDataUrl(''))
   }, [syncCode])
 
-  const runBackup = async () => {
+  const runBackup = () => syncQueue.enqueue({ key: 'all', kind: 'all', run: doBackup })
+  const doBackup = async () => {
     setError('')
-    setBusy(true)
     setPhase('logs')
     try {
+      // Read when it starts, not when tapped: it may have waited behind row syncs.
+      const { syncCode, logs } = useDutyLogStore.getState()
       const code = syncCode || generateSyncCode()
       const deviceId = ensureDeviceId()
       await pushLogs(code, logs, deviceId)
@@ -179,7 +188,6 @@ export function DutyLogBackupSync() {
         ? 'This device no longer owns this code — ownership was transferred to another device.'
         : e.message)
     } finally {
-      setBusy(false)
       setPhase('')
     }
   }
@@ -241,10 +249,11 @@ export function DutyLogBackupSync() {
         {syncCode && (
           <button
             onClick={runBackup}
-            disabled={busy}
+            disabled={busy || queued}
             className="cp-btn"
             style={{ padding: '6px 10px', fontSize: 9, flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}
           >{busy ? <><span className="cp-spinner" aria-hidden="true" /><Dots>SYNCING</Dots></>
+            : queued ? <span className="cp-pop" style={{ display: 'inline-block' }}>◷ QUEUED</span>
             : justDone ? <span className="cp-pop" style={{ color: 'var(--cp-green)' }}>✓ DONE</span> : 'SYNC'}</button>
         )}
         <SyncBar active={busy} />
@@ -288,10 +297,10 @@ export function DutyLogBackupSync() {
           </div>
           <button
             onClick={runBackup}
-            disabled={busy}
+            disabled={busy || queued}
             className="cp-btn"
             style={{ width: '100%', padding: '8px 10px' }}
-          >{busy ? <Dots>CREATING</Dots> : 'CREATE CLOUD SYNC CODE'}</button>
+          >{busy || queued ? <Dots>CREATING</Dots> : 'CREATE CLOUD SYNC CODE'}</button>
         </div>
       )}
 

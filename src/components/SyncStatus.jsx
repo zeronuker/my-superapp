@@ -13,9 +13,9 @@ export const rowSyncing = (busy, synced) => !!busy && !synced
 export const SyncBar = ({ active }) => (active ? <span className="cp-row-bar" /> : null)
 
 // Per-row backup status for the Saved Briefings and Duty Log lists: NOT BACKED UP with no code,
-// a SYNC button, a spinner with SYNCING while the sync runs, then SYNCED (popping in when the row
-// has just finished syncing).
-export function SyncStatus({ syncCode, synced, busy, onSync }) {
+// a SYNC button, QUEUED while it waits its turn in the sync line (tap = take it out of the line),
+// a spinner with SYNCING while the sync runs, then SYNCED (popping in when the row has just finished syncing).
+export function SyncStatus({ syncCode, synced, busy, queued, onSync, onCancel }) {
   const wasBusy = useRef(false)
   const timer = useRef(null)
   const [pop, setPop] = useState(false)
@@ -45,6 +45,12 @@ export function SyncStatus({ syncCode, synced, busy, onSync }) {
       <span role="status" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0, ...text, color: 'var(--cp-acc)', letterSpacing: '0.1em' }}>
         <span className="cp-spinner" aria-hidden="true" /><Dots>SYNCING</Dots>
       </span>
+    )
+  }
+  if (queued) {
+    return (
+      <button onClick={(e) => { e.stopPropagation(); onCancel?.() }} aria-label="Queued, tap to cancel" className="cp-btn"
+        style={{ fontSize: 8, padding: '4px 8px', flexShrink: 0, color: 'var(--cp-dim)' }}><span className="cp-pop" style={{ display: 'inline-block' }}>◷ QUEUED</span></button>
     )
   }
   return (

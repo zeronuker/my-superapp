@@ -466,6 +466,8 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
   .cp-anim-cascade :nth-child(6) { --ci: 5; }
   .cp-anim-cascade :nth-child(n+7) { --ci: 6; }
   .cp-launch-in  { animation: cpFadeIn var(--cp-dur) var(--cb-ease) both; }
+  /* Briefing → Go to duty log: the linked sector row blinks twice as the page glides to it (kit cb-blink) */
+  .cp-link-flash { animation: cb-blink calc(var(--cp-dur) * 2) var(--cb-ease) 2; }
   .cp-drop-in { animation: cb-drop-in var(--cp-dur) var(--cb-ease) backwards; }
   .cp-drop-in.is-closing { animation: cb-drop-out var(--cp-dur) var(--cb-ease-in) forwards; }
   .cp-reveal-in { animation: cpAnimRise var(--cp-dur) var(--cb-ease) backwards; }

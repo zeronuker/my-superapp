@@ -70,7 +70,7 @@ export const isLogSynced = (log, lastSyncedAt, logSyncedAt) => {
   return !!at && log.updatedAt <= at
 }
 
-function LogCard({ log, onOpen, onDelete, syncCode, lastSyncedAt, logSyncedAt, onSyncNow, busy, query, matchField, briefings }) {
+function LogCard({ log, onOpen, onDelete, syncCode, lastSyncedAt, logSyncedAt, onSyncNow, busy, queued, onCancelSync, query, matchField, briefings }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const n = log.sectors.length
   const synced = isLogSynced(log, lastSyncedAt, logSyncedAt)
@@ -120,7 +120,8 @@ function LogCard({ log, onOpen, onDelete, syncCode, lastSyncedAt, logSyncedAt, o
               ...(briefings ? { color: 'var(--cp-yellow)', border: '1px solid var(--cp-yellow)' } : { color: 'var(--cp-dim)', border: '1px solid var(--cp-border2)' }),
             }}>{briefings ? `${briefings} BRIEFING${briefings === 1 ? '' : 'S'}` : 'NO BRIEFING'}</span>
             <MatchChip field={matchField} />
-            <SyncStatus syncCode={syncCode} synced={synced} busy={busy} onSync={() => onSyncNow(log.id)} />
+            <SyncStatus syncCode={syncCode} synced={synced} busy={busy} queued={queued}
+              onSync={() => onSyncNow(log.id)} onCancel={() => onCancelSync?.(log.id)} />
           </span>
         </div>
       </div>
@@ -341,7 +342,7 @@ function SyncToast({ children, actions }) {
 
 export default function LogList({
   logs, onNew, onOpen, onDelete,
-  syncCode, lastSyncedAt, logSyncedAt, onSyncNow, syncingId, syncError,
+  syncCode, lastSyncedAt, logSyncedAt, onSyncNow, syncingId, queuedIds = [], onCancelSync, syncError,
   syncPromptId, onDismissSyncPrompt, onOpenSettings,
   onView, onImport,
   viewCodeHistory, onAddViewCode, onRemoveViewCode,
@@ -446,6 +447,7 @@ export default function LogList({
   const renderLog = (log) => (
     <LogCard key={log.id} log={log} onOpen={onOpen} onDelete={onDelete}
       syncCode={syncCode} lastSyncedAt={lastSyncedAt} logSyncedAt={logSyncedAt} onSyncNow={onSyncNow} busy={syncingId === log.id}
+      queued={queuedIds.includes(log.id)} onCancelSync={onCancelSync}
       query={q} matchField={mineMatches?.get(log.id)} briefings={briefingCount(log, links)} />
   )
   const renderViewedLog = (log) => (

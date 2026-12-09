@@ -199,10 +199,10 @@ function Aircraft({ logId, aircraft, index, total, actions, onClose, closing = f
   )
 }
 
-function SectorRow({ sector, index, selected, color, chip, chipColor, onSelect }) {
+function SectorRow({ sector, index, selected, color, chip, chipColor, onSelect, flash }) {
   const t = rowText(sector)
   return (
-    <button type="button" className="dutylog-srow cp-card-bg2" data-sector-id={sector.id} onClick={onSelect}
+    <button type="button" className={`dutylog-srow cp-card-bg2${flash ? ' cp-link-flash' : ''}`} data-sector-id={sector.id} onClick={onSelect}
       aria-label={`open sector ${index + 1}`} aria-current={selected ? 'true' : undefined}
       style={selected ? { ...rowStyle(color, true), borderBottomLeftRadius: 0, borderBottomRightRadius: 0 } : rowStyle(color, false)}>
       <span style={selected ? { ...badgeStyle, background: 'var(--cp-bg)' } : badgeStyle}>#{index + 1}</span>
@@ -585,11 +585,26 @@ export default function LogEditor({ log, actions, onBack }) {
     if (to) { setSelSid(to.id); showEditor() }
   }
 
-  // Arriving from a briefing: open the sector it belongs to and scroll to it, once.
+  // Arriving from a briefing: open the sector it belongs to and scroll to it, once. With animations on, it waits for the
+  // briefing window's close (1x) and the sector fold, then glides to the row and the row blinks (.cp-link-flash) so the eye
+  // lands on it. The timers are only cleared on unmount: this effect re-runs at once when focusSectorId is cleared.
+  const [flashSid, setFlashSid] = useState(null)
+  const focusTimers = useRef([])
+  useEffect(() => () => focusTimers.current.forEach(clearTimeout), [])
   useEffect(() => {
     if (!focusSectorId) return
-    if (log.sectors.some(s => s.id === focusSectorId)) setSelSid(focusSectorId)
-    requestAnimationFrame(() => document.querySelector(`[data-sector-id="${focusSectorId}"]`)?.scrollIntoView({ block: 'center' }))
+    const id = focusSectorId
+    if (log.sectors.some(s => s.id === id)) setSelSid(id)
+    const ms = animDurationMs()
+    const toRow = () => document.querySelector(`[data-sector-id="${id}"]`)?.scrollIntoView({ block: 'center', behavior: ms ? 'smooth' : 'auto' })
+    if (!ms) requestAnimationFrame(toRow)
+    else {
+      focusTimers.current.push(setTimeout(() => {
+        toRow()
+        setFlashSid(id)
+        focusTimers.current.push(setTimeout(() => setFlashSid(null), ms * 4 + 100))
+      }, ms + 60))
+    }
     setFocusSectorId(null)
   }, [focusSectorId, setFocusSectorId]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -626,7 +641,7 @@ export default function LogEditor({ log, actions, onBack }) {
       <Fragment key={sec.id}>
         <SectorRow sector={sec} index={i} selected={open} color={colorOf(i)}
           chip={air.length > 0 ? (air[ai]?.reg || `ACFT ${ai + 1}`).toUpperCase() : null} chipColor={aircraftStripeColors[ai % aircraftStripeColors.length]}
-          onSelect={() => { setSelSid(sec.id); showEditor() }} />
+          onSelect={() => { setSelSid(sec.id); showEditor() }} flash={flashSid === sec.id} />
         <Collapse open={open} style={{ ...FOLD, marginTop: -6 }}>
           <TotalsBox sectors={log.sectors} sector={sec} index={i} color={colorOf(i)} />
         </Collapse>

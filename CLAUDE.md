@@ -362,6 +362,11 @@ when asked. The service worker caches aggressively; users get an update prompt
   Weight bars: share of the OPERATIONAL limit, green up to 70%, amber to 80%,
   red above. Only one format prints some items: MORA, pax/cargo, take-off
   alternate and EDTO status (PDF); commercial flight number (XmlOFP).
+- **Briefing → "Go to duty log" (`BriefingView.jsx` `openLog`, `LogEditor.jsx` focus effect)** — the duty log tab is
+  switched in FIRST and then the window closes (1x pop-out), so the tab's slide-in plays under the closing window
+  (the overlay is mounted whatever the tab). After the close (+ the sector fold) the page glides to the linked sector
+  and its row blinks twice (`.cp-link-flash` in index.css = kit `cb-blink`). With animations off: instant, no blink.
+  Duty log → Open briefing is unchanged (the window's own pop-in).
 - **Add OFP to a saved briefing (`BriefingView.jsx` OFP ▾ chip, `utils/ofpAttach.js`, store `attachOfp`)** — on the info
   row of the pilot's own saved briefings (not cloud copies), beside the DUTY LOG chip (a menu: Go to duty log / Change… /
   Unlink). The OFP chip follows the same rule as the DUTY LOG one (`LinkChips.jsx`): dashed "+ OFP ▾" while the save has no
@@ -398,8 +403,15 @@ when asked. The service worker caches aggressively; users get an update prompt
   a `border` shorthand next to `borderLeft` loses the left edge when React re-renders. A new sector/aircraft opens by itself; arriving from a
   briefing (`focusSectorId`) opens that sector. Limits stay 2 aircraft, 8 sectors (the add buttons read MAX…). The saved
   log data, the briefing links and the cloud sync are unchanged.
-- **Row SYNC buttons (Saved Briefings list, Duty Log list)** — each sends ONLY its own row, one at a time (other
-  rows' buttons are ignored while one runs, and only that row shows SYNCING): `syncOneBriefing(id)` (`pushSaves` with
+- **Row SYNC buttons (Saved Briefings list, Duty Log list)** — each sends ONLY its own row. Taps join ONE app-wide
+  line (`services/syncQueue.js`, read with `useSyncQueue()`; keys `b:<id>` / `l:<id>` / `all`), shared by both lists
+  and Settings' SYNC (a job `all`), and the uploads go one at a time in the order tapped: the running row shows
+  SYNCING, the others "◷ QUEUED" (tap = take it out of the line); Settings' button shows QUEUED and waits too. The line
+  lives outside React (keeps going across tab switches) and is not saved. A failure is shown per list
+  (`error.briefing` / `error.log`) and the next row still goes; a 403 drops everything waiting. NOT in parallel on
+  purpose: the per-log PUT reads the whole stored log array, changes one log and writes it all back (no transaction),
+  so two logs sent together can lose one while the app shows SYNCED. Duty-log `put()` waits and retries once on a 429
+  (20 requests a minute), like the briefing `call()`. `syncOneBriefing(id)` (`pushSaves` with
   one save, deletes nothing) and `syncOneLog(id)` (`pushLog` → `PUT /api/dutylog-sync?code=…&logId=…` body `{ log,
   deviceId }`: the server replaces or adds that one log in the stored array, same owner check and size limit).
   Linked items are NOT synced along (a briefing's cloud copy may lack its duty-log link until that log is synced).

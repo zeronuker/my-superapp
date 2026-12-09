@@ -21,12 +21,20 @@ export function generateSyncCode() {
   return groups.join('-')
 }
 
+const sleep = (ms) => new Promise(r => setTimeout(r, ms))
+
 async function put(url, body) {
-  const res = await fetchTimeout(url, {
+  const send = () => fetchTimeout(url, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+  let res = await send()
+  // The server allows 20 duty-log requests a minute and a line of row SYNCs can reach it: wait, once.
+  if (res.status === 429) {
+    await sleep(Math.min(60, Number(res.headers?.get?.('Retry-After')) || 5) * 1000)
+    res = await send()
+  }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}))
     const err = new Error(data.error || `sync failed (${res.status})`)

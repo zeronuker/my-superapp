@@ -886,10 +886,13 @@ export default function BriefingView() {
         return sectorItem(r, other ? briefingName(other) : null)
       })
     : []
-  const openLog = () => closeAnimated(() => {
-    closeBriefing()
+  // The duty log goes in first, so its slide-in plays UNDER this window while the window pops away (one move, not a
+  // close and then a cut). The overlay is mounted whatever the tab, so it stays on top until its close ends.
+  const openLog = () => {
+    if (closing) return
     setEditingId(link.logId); setFocusSectorId(link.sectorId); setActiveCalculator('dutylog')
-  })
+    closeAnimated()
+  }
   const pickSector = (sectorId) => {
     const chosen = rankSectors(dutyLogs, localEntry).find(r => r.sector.id === sectorId)
     if (!chosen) return
