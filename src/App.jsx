@@ -7,6 +7,8 @@ import { guardLeave } from './utils/leaveGuard'
 import { LauncherGrid, LauncherBackBar } from './components/Navigation'
 import BrandBanner from '@brand/BrandBanner'
 import SettingsIcon from '@brand/SettingsIcon'
+import TitleBarPill from '@brand/TitleBarPill'
+import { useTitleBarHidden } from '@brand/useTitleBarHidden'
 import SplashScreen from '@brand/SplashScreen'
 import UpdatePrompt from '@brand/UpdatePrompt'
 import { useUpdate } from '@brand/useUpdate'
@@ -117,6 +119,7 @@ export default function App() {
   const [showSplash, setShowSplash] = useState(true)
   const onSplashFinish = React.useCallback(() => setShowSplash(false), [])
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [barHidden, setBarHidden] = useTitleBarHidden('cp_titlebar_hidden')
   const [settingsInitialTab, setSettingsInitialTab] = useState('appearance')
   const openSettingsAbout = React.useCallback(() => {
     setSettingsInitialTab('about')
@@ -295,6 +298,7 @@ export default function App() {
   return (
     <>
       {showSplash && <SplashScreen onFinish={onSplashFinish} />}
+      {barHidden && isLauncherHome && <TitleBarPill onShow={() => setBarHidden(false)} />}
       {/* Keeps prayer times fresh app-wide so the dashboard widget works without
           opening the Qiblat & Solat tab. Gated on an already-known location so
           users who've never set one don't pay for the adhan.js chunk. */}
@@ -324,16 +328,16 @@ export default function App() {
           // Top 11px matches the status-bar band + top-edge strip (surface-0), then
           // fades into the gradient so no border shows where they meet.
           background: 'linear-gradient(180deg, var(--cb-surface-0) 0, var(--cb-surface-0) 11px, transparent 44px), linear-gradient(135deg, var(--cb-surface-0) 0%, var(--cb-surface-1) 60%, var(--cb-surface-0) 100%)',
-          borderBottom: '1px solid var(--cp-border)',
+          borderBottom: barHidden ? 'none' : '1px solid var(--cp-border)',
           paddingTop: 'calc(env(safe-area-inset-top) + var(--ios-edge, 0px))',
         }}>
-          <div className="cp-header-row" style={{ maxWidth: 960, margin: '0 auto', display: 'flex',
+          {!barHidden && <div className="cp-header-row" style={{ maxWidth: 960, margin: '0 auto', display: 'flex',
             alignItems: 'center', justifyContent: 'space-between', paddingRight: 24 }}>
 
             {/* minWidth:0 lets this shrink instead of pushing the settings
                 button off-screen at large font-scale on a narrow phone. */}
             <div style={{ minWidth: 0, overflow: 'hidden' }}>
-              <BrandBanner subtitle="PILOT UTILITY SUITE" />
+              <BrandBanner subtitle="PILOT UTILITY SUITE" onLogoTap={() => setBarHidden(true)} />
             </div>
 
             <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
@@ -355,12 +359,13 @@ export default function App() {
                 )}
               </button>
             </div>
-          </div>
+          </div>}
         </header>
 
         {/* ── Navigation chrome (top): inside a tool only; Home has the launcher itself ── */}
         {!isLauncherHome && (
           <LauncherBackBar calc={currentCalc} calcs={CALCULATORS}
+            pill={barHidden ? <TitleBarPill inline onShow={() => setBarHidden(false)} /> : null}
             onHome={() => guardLeave(() => setActiveCalculator(null))} onSelect={handleSelectCalculator} />
         )}
         </div>
@@ -374,6 +379,8 @@ export default function App() {
               ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '8px 12px 12px' }
               : {
                   padding: landscapeCompact ? '12px 24px 24px' : '24px 24px 48px',
+                  // Hidden title bar: the pill floats over the top centre; keep the first widget clear of it.
+                  ...(barHidden && isLauncherHome ? { paddingTop: 52 } : {}),
                   ...(showResumePill ? {
                     paddingBottom: `max(${landscapeCompact ? 24 : 48}px, calc(${resumePillBottomOffset + 56}px + env(safe-area-inset-bottom)))`,
                   } : {}),
