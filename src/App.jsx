@@ -298,7 +298,7 @@ export default function App() {
   return (
     <>
       {showSplash && <SplashScreen onFinish={onSplashFinish} />}
-      {barHidden && isLauncherHome && <TitleBarPill onShow={() => setBarHidden(false)} />}
+      {isLauncherHome && <TitleBarPill shown={barHidden} onShow={() => setBarHidden(false)} />}
       {/* Keeps prayer times fresh app-wide so the dashboard widget works without
           opening the Qiblat & Solat tab. Gated on an already-known location so
           users who've never set one don't pay for the adhan.js chunk. */}
@@ -331,7 +331,8 @@ export default function App() {
           borderBottom: barHidden ? 'none' : '1px solid var(--cp-border)',
           paddingTop: 'calc(env(safe-area-inset-top) + var(--ios-edge, 0px))',
         }}>
-          {!barHidden && <div className="cp-header-row" style={{ maxWidth: 960, margin: '0 auto', display: 'flex',
+          <div className="cb-bar-collapse" data-hidden={barHidden}><div className="cb-bar-collapse-inner">
+          <div className="cp-header-row" style={{ maxWidth: 960, margin: '0 auto', display: 'flex',
             alignItems: 'center', justifyContent: 'space-between', paddingRight: 24 }}>
 
             {/* minWidth:0 lets this shrink instead of pushing the settings
@@ -359,7 +360,8 @@ export default function App() {
                 )}
               </button>
             </div>
-          </div>}
+          </div>
+          </div></div>
         </header>
 
         {/* ── Navigation chrome (top): inside a tool only; Home has the launcher itself ── */}
@@ -381,6 +383,7 @@ export default function App() {
                   padding: landscapeCompact ? '12px 24px 24px' : '24px 24px 48px',
                   // Hidden title bar: the pill floats over the top centre; keep the first widget clear of it.
                   ...(barHidden && isLauncherHome ? { paddingTop: 52 } : {}),
+                  transition: 'padding-top var(--cb-dur) var(--cb-ease)',
                   ...(showResumePill ? {
                     paddingBottom: `max(${landscapeCompact ? 24 : 48}px, calc(${resumePillBottomOffset + 56}px + env(safe-area-inset-bottom)))`,
                   } : {}),
