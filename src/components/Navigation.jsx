@@ -122,8 +122,7 @@ export function LauncherGrid({ calcs, favourites, onFavourites, onSelect }) {
 }
 
 // Slim bar shown above a tool: ◄ HOME on the left, the tool's name on the right with a menu of every tool.
-// pill (optional): the "show title bar" pill, placed between HOME and the tool switcher while the title bar is hidden.
-export function LauncherBackBar({ calc, calcs, onHome, onSelect, pill }) {
+export function LauncherBackBar({ calc, calcs, onHome, onSelect }) {
   const [open, setOpen] = useState(false)
   const presence = usePresence(open)
   const btnRef = useRef(null)
@@ -155,7 +154,6 @@ export function LauncherBackBar({ calc, calcs, onHome, onSelect, pill }) {
           style={{ padding: '5px 12px', fontSize: 11, letterSpacing: '0.12em', flexShrink: 0 }}>
           ◄ HOME
         </button>
-        {pill}
         {calc && (
           <button type="button" ref={btnRef} className="cp-btn cp-switch-btn" aria-haspopup="menu" aria-expanded={open}
             onClick={() => setOpen(o => !o)}>

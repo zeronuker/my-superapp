@@ -19,8 +19,6 @@ export default defineConfig({
       '@brand/ChamferFrame': resolve(import.meta.dirname, 'brand-kit/component/ChamferFrame.jsx'),
       '@brand/UpdatePrompt': resolve(import.meta.dirname, 'brand-kit/component/UpdatePrompt.jsx'),
       '@brand/useUpdate': resolve(import.meta.dirname, 'brand-kit/component/useUpdate.js'),
-      '@brand/TitleBarPill': resolve(import.meta.dirname, 'brand-kit/component/TitleBarPill.jsx'),
-      '@brand/useTitleBarHidden': resolve(import.meta.dirname, 'brand-kit/component/useTitleBarHidden.js'),
       '@brand/Changelog': resolve(import.meta.dirname, 'brand-kit/component/Changelog.jsx'),
       '@brand/SettingsIcon': resolve(import.meta.dirname, 'brand-kit/component/SettingsIcon.jsx'),
       '@brand/SettingsWindow': resolve(import.meta.dirname, 'brand-kit/component/SettingsWindow.jsx'),
