@@ -113,17 +113,15 @@ Every UI change (new screen, feature, fix, dialog, toast, animation) follows `br
   React to global "Reset All" via a per-module `resetXxx()` store action wired
   to the shared `<ResetButton onReset={...}>` component (see
   `CurrencyCalculator.jsx` for the pattern). Also add the new id to a group in
-  `NAV_GROUPS` (Navigation.jsx): that is where Home, the tool switcher menu and the 6-column Home grid (a group spans
-  as many columns as it has tools, max 6) get it from; a tool in no group lands in an OTHER group.
+  `NAV_GROUPS` (Navigation.jsx): that is where Home and the tool switcher menu get it from; a tool in no group lands in an OTHER group.
 - **Navigation is the launcher only** (the Tabs and Grouped styles, Tab position, Tab order and Default tab are gone; the
   app always opens on Home, `activeCalculator === null`; `loadSettings` deletes those old saved keys). Home = widgets, then a
   FAVOURITES row, then the groups. Favourites: a star on EVERY tile pins / unpins (`settings.favourites`, tool ids in the order
   pinned, max 6 = `MAX_FAVOURITES`, `utils/favourites.js`); a 7th pin is refused with a toast; unpinning animates the
   favourites tile out first (`.cp-launch-in.is-closing`); a pinned tool also stays in its group; the empty row shows a hint
-  of the same height so Home never jumps. Home must fit one screen with NO scroll on iPad and desktop (portrait and
-  landscape, at the default text size): wide screens use one 6-column grid with `grid-auto-flow: row dense` (so Flight
-  Operations sits beside Calculators, above Flight Data) and `@media (max-height: 760px)` tightens it for Safari's short
-  landscape iPad; a phone (< 640px) uses 3 columns, favourites wrap to 2 rows of 3, and may scroll. Inside a tool the bar is
+  of the same height so Home never jumps.
+  Home layout: the FAVOURITES row is a single row of 6 small tiles (3 + 3 under 700px); the groups under it are the
+  old big cards in the auto-fill grid (max width 720, 2 columns on a phone), so Home scrolls like it always did. Inside a tool the bar is
   ◄ HOME + the tool's name with a ▾ menu (`LauncherBackBar`) listing every tool by group, so a tool-to-tool jump is 2 taps;
   it goes through `handleSelectCalculator`, so the Duty Log's leave guard still asks first. Tool slide direction follows
   the `CALCULATORS` order. `scripts/check-fit.mjs` counts tools with `.cp-launcher-grid .cp-launch-card` (favourites

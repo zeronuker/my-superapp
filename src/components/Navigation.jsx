@@ -1,10 +1,10 @@
 /**
  * Navigation chrome — the launcher only:
- *   Home        → FAVOURITES row (tools you pin with the star) + every tool in its group (LauncherGrid)
+ *   Home        → FAVOURITES row (small tiles you pin with the star) + every tool in its group as big cards (LauncherGrid)
  *   inside tool → slim bar: ◄ HOME, and the tool's name with a menu to jump to any other tool (LauncherBackBar)
  */
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { TabIcon } from './TabIcon'
 import { usePresence, animDurationMs } from '../useTransitionAnim'
 import { showAlert } from '../alertBus'
@@ -44,12 +44,13 @@ function StarIcon({ on }) {
 }
 
 // One tool tile. The star is a sibling of the open button (a button cannot sit inside a button).
-function Tile({ calc, pinned, closing, delay = 0, onOpen, onStar }) {
+// `iconSize`: 52 on the big group cards, 28 on the small favourites tiles.
+function Tile({ calc, pinned, closing, delay = 0, iconSize, onOpen, onStar }) {
   return (
     <div className={`cp-launch-tile cp-launch-in${closing ? ' is-closing' : ''}`}
       style={closing ? undefined : { animationDelay: `${delay}ms` }}>
       <button type="button" className="cp-launch-card" onClick={() => onOpen(calc.id)}>
-        <TabIcon id={calc.id} emoji={calc.icon} size={28} />
+        <TabIcon id={calc.id} emoji={calc.icon} size={iconSize} />
         <span className="cp-launch-name">{calc.name.toUpperCase()}</span>
       </button>
       <button type="button" className={`cp-star${pinned ? ' on' : ''}`} aria-pressed={pinned}
@@ -91,12 +92,12 @@ export function LauncherGrid({ calcs, favourites, onFavourites, onSelect }) {
   let idx = 0
   return (
     <div className="cp-launcher">
-      <section className="cp-launch-group" style={{ '--span': 6 }}>
+      <section className="cp-launch-group">
         <GroupHead icon={<span style={{ color: 'var(--cp-acc)', display: 'flex' }}><StarIcon on /></span>} label="FAVOURITES" />
         {pinned.length ? (
           <div className="cp-fav-grid">
             {pinned.map(id => (
-              <Tile key={id} calc={byId[id]} pinned={isPinned(id)} closing={closingId === id}
+              <Tile key={id} calc={byId[id]} pinned={isPinned(id)} closing={closingId === id} iconSize={28}
                 onOpen={onSelect} onStar={star} />
             ))}
           </div>
@@ -106,11 +107,11 @@ export function LauncherGrid({ calcs, favourites, onFavourites, onSelect }) {
       </section>
 
       {groups.map(group => (
-        <section key={group.id} className="cp-launch-group" style={{ '--span': Math.min(group.calcs.length, 6) }}>
-          <GroupHead icon={<TabIcon id={group.iconId} emoji={group.icon} size={18} />} label={group.label} />
+        <section key={group.id} className="cp-launch-group">
+          <GroupHead icon={<TabIcon id={group.iconId} emoji={group.icon} size={24} />} label={group.label} />
           <div className="cp-launcher-grid">
             {group.calcs.map(calc => (
-              <Tile key={calc.id} calc={calc} pinned={isPinned(calc.id)} delay={Math.min(idx++, 14) * 30}
+              <Tile key={calc.id} calc={calc} pinned={isPinned(calc.id)} delay={Math.min(idx++, 14) * 30} iconSize={52}
                 onOpen={onSelect} onStar={star} />
             ))}
           </div>
@@ -124,11 +125,23 @@ export function LauncherGrid({ calcs, favourites, onFavourites, onSelect }) {
 export function LauncherBackBar({ calc, calcs, onHome, onSelect }) {
   const [open, setOpen] = useState(false)
   const presence = usePresence(open)
+  const btnRef = useRef(null)
+  const menuRef = useRef(null)
+  // Esc, or a tap anywhere outside the menu and its button, closes it. A document listener (not a full-screen
+  // overlay) so it works wherever the tap lands, whatever the zoom or stacking; the tap still reaches what was tapped.
   useEffect(() => {
     if (!open) return undefined
     const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    const onDown = (e) => {
+      if (menuRef.current?.contains(e.target) || btnRef.current?.contains(e.target)) return
+      setOpen(false)
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onDown, true)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onDown, true)
+    }
   }, [open])
 
   return (
@@ -142,7 +155,7 @@ export function LauncherBackBar({ calc, calcs, onHome, onSelect }) {
           ◄ HOME
         </button>
         {calc && (
-          <button type="button" className="cp-btn cp-switch-btn" aria-haspopup="menu" aria-expanded={open}
+          <button type="button" ref={btnRef} className="cp-btn cp-switch-btn" aria-haspopup="menu" aria-expanded={open}
             onClick={() => setOpen(o => !o)}>
             <TabIcon id={calc.id} emoji={calc.icon} size={20} />
             <span className="cp-switch-name">{calc.name.toUpperCase()}</span>
@@ -151,8 +164,7 @@ export function LauncherBackBar({ calc, calcs, onHome, onSelect }) {
         )}
         {presence.mounted && (
           <>
-            {open && <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 9 }} />}
-            <div role="menu" className={`cp-switch-menu cp-drop-in${presence.closing ? ' is-closing' : ''}`}>
+            <div role="menu" ref={menuRef} className={`cp-switch-menu cp-drop-in${presence.closing ? ' is-closing' : ''}`}>
               {groupsOf(calcs).map(group => (
                 <div key={group.id}>
                   <div className="cp-switch-head">{group.label}</div>
