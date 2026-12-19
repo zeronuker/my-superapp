@@ -4,7 +4,8 @@
 // v3: entries now carry the location's time zone and method; v2 ones were built in the device's zone.
 import { dayInZone } from './zonedTime'
 
-const CACHE_KEY = 'prayer-module-cache-v3'
+// v4: v3 held Aladhan's old JAKIM times (Fajr 20°, ~9 min early); abandon them.
+const CACHE_KEY = 'prayer-module-cache-v4'
 
 function read() {
   try { return JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') } catch { return {} }

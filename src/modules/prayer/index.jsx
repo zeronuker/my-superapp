@@ -121,8 +121,8 @@ export function PrayerSettings() {
         />
       </SettingsRow>
       <SettingsNote>
-        Clock format is set in Appearance. Online times come from the Aladhan API, offline from adhan.js;
-        prayer data is kept for 7 days.
+        Clock format is set in Appearance. In Malaysia (Auto or JAKIM, Shafi'i) times are JAKIM's own e-Solat tables, saved for the year;
+        elsewhere online times come from the Aladhan API and offline from adhan.js. Other prayer data is kept for 7 days.
       </SettingsNote>
     </>
   )

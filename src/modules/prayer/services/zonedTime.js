@@ -35,6 +35,12 @@ export function dayInZone(date, tz) {
   return `${num(ps, 'year')}-${String(num(ps, 'month')).padStart(2, '0')}-${String(num(ps, 'day')).padStart(2, '0')}`
 }
 
+// True when this moment falls in Ramadan (Umm Al-Qura calendar, the one Makkah uses) in `tz`.
+export function isRamadan(date, tz) {
+  const ps = parts(date, tz, { calendar: 'islamic-umalqura', month: 'numeric' })
+  return num(ps, 'month') === 9
+}
+
 // "HH:MM" (24hr) or "h:MM AM/PM" (12hr).
 export function fmtClock(h, m, timeFormat) {
   const mm = String(m).padStart(2, '0')

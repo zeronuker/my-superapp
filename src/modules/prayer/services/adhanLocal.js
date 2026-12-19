@@ -1,6 +1,6 @@
 import { Coordinates, Madhab, PrayerTimes } from 'adhan'
 import { METHODS, resolveMethodId } from './methods'
-import { formatInZone } from './zonedTime'
+import { formatInZone, isRamadan } from './zonedTime'
 
 /**
  * Calculate prayer times locally using adhan.js.
@@ -14,6 +14,8 @@ export function calculateLocal(lat, lng, date, method = 17, madhab = 'shafi', ti
   const coords  = new Coordinates(lat, lng)
   const params  = METHODS[methodId].params()
   params.madhab = madhab === 'hanafi' ? Madhab.Hanafi : Madhab.Shafi
+  // Umm Al-Qura: Isha is 90 min after Maghrib, 120 in Ramadan (Aladhan does the same)
+  if (methodId === 4 && isRamadan(date, tz)) params.ishaInterval = 120
 
   const pt = new PrayerTimes(coords, date, params)
   const fmt = (d) => formatInZone(d, tz, timeFormat)

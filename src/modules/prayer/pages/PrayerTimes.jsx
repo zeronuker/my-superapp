@@ -1,6 +1,10 @@
 import { useState, useMemo } from 'react'
 import { calculateLocal } from '../services/adhanLocal'
 import { methodName }     from '../services/methods'
+import { jakimFromTable } from '../services/jakimAPI'
+
+// 'calc' = our calculation, online (Aladhan's own numbers for that method are known wrong)
+const SOURCE_LABEL = { jakim: 'JAKIM E-SOLAT', api: 'ALADHAN API', calc: 'CALCULATION', local: 'LOCAL CALCULATION' }
 import Header        from '../components/Header'
 import NextPrayerCard from '../components/NextPrayerCard'
 import PrayerRow     from '../components/PrayerRow'
@@ -84,7 +88,12 @@ export default function PrayerTimesPage({
     if (!location?.lat || !location?.lng) return times
     const d = new Date()
     d.setDate(d.getDate() + dayOffset)
-    // same rule and clock zone as today's times, whether they came from the API or not
+    // JAKIM's own table when today's times came from it, else the same rule and clock zone
+    // as today's times, whether they came from the API or not
+    if (times.source === 'jakim') {
+      const official = jakimFromTable(location.lat, location.lng, d, settings?.timeFormat ?? '24hr')
+      if (official) return official
+    }
     return calculateLocal(
       location.lat, location.lng, d,
       times.methodId,
@@ -203,7 +212,7 @@ export default function PrayerTimesPage({
               {' · '}
               {settings?.madhab === 'hanafi' ? 'HANAFI' : "SHAFI'I"}
               {' · '}
-              {source === 'api' ? 'ALADHAN API' : 'LOCAL CALCULATION'}
+              {SOURCE_LABEL[source] ?? 'LOCAL CALCULATION'}
             </span>
           </div>
         </div>

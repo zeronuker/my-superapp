@@ -2,6 +2,9 @@
 // Docs: https://aladhan.com/prayer-times-api
 import { METHOD_ID } from './methods'
 import { zonedDate, fmtClock } from './zonedTime'
+import { greatCircleNm } from './flightCalc'
+
+const refKm = (lat, lng, loc) => loc ? greatCircleNm(lat, lng, loc.latitude, loc.longitude) * 1.852 : null
 
 // "05:39" or "05:39 (+08)" → "05:39"
 const hhmm = (s) => /\d{1,2}:\d{2}/.exec(s)[0]
@@ -57,6 +60,8 @@ export async function fetchAladhan(lat, lng, date, method = 'auto', madhab = 'sh
     source: 'api',
     date:   date.toDateString(),
     methodId: meta.method.id,
+    // how far the place is from the method's reference city (see autoPickIsLocal)
+    methodDistanceKm: refKm(lat, lng, meta.method.location),
     timeZone: tz,
   }
 }
