@@ -1,19 +1,18 @@
 /**
- * Navigation chrome — three user-selectable styles (set in Settings → General):
- *   'tabs'     → horizontal tab bar (top or bottom)
- *   'grouped'  → category tabs + a sub-row of the active group's tools
- *   'launcher' → home grid of tool cards (default)
- *
- * All variants take the same inputs (the ordered calculator list + the active
- * id + an onSelect callback), so switching styles never loses your place.
+ * Navigation chrome — the launcher only:
+ *   Home        → FAVOURITES row (tools you pin with the star) + every tool in its group (LauncherGrid)
+ *   inside tool → slim bar: ◄ HOME, and the tool's name with a menu to jump to any other tool (LauncherBackBar)
  */
 
+import { useState, useEffect } from 'react'
 import { TabIcon } from './TabIcon'
-import { useGlide } from './useGlide'
+import { usePresence, animDurationMs } from '../useTransitionAnim'
+import { showAlert } from '../alertBus'
+import { toggleFavourite, MAX_FAVOURITES } from '../utils/favourites'
 
-// Category map for 'grouped' mode. New modules must be added to a group here
-// to appear in grouped navigation. `iconId` points at a representative member
-// so image icon sets reuse that tool's artwork for the group header.
+// Category map for the launcher and the tool switcher. New modules must be added to a group here
+// to appear. `iconId` points at a representative member so image icon sets reuse that tool's artwork
+// for the group header.
 export const NAV_GROUPS = [
   { id: 'calc', label: 'CALCULATOR(s)', icon: '🔢',  iconId: 'calculator', members: ['calculator', 'convert', 'interpolation'] },
   { id: 'avdata', label: 'FLIGHT DATA', icon: '🗃️', iconId: 'metartaf', members: ['metartaf', 'notam', 'sigmet', 'briefing', 'satellite', 'gatefinder'] },
@@ -21,131 +20,11 @@ export const NAV_GROUPS = [
   { id: 'misc', label: 'MISCELLANEOUS', icon: '🧰',  iconId: 'worldtime',  members: ['currency', 'worldtime', 'prayer'] },
 ]
 
-// ── Tabs (top or bottom) ──────────────────────────────────────────────────────
-// Top: eLogbook's boxed tabs with a highlight that glides to the active one (useGlide.jsx), no baseline under
-// them. Bottom keeps the plain active-tab style plus a line that glides under the active tab.
-export function TabBar({ calcs, activeId, onSelect, position = 'top' }) {
-  const glide = position === 'top'
-  const { rowRef, indicator } = useGlide(activeId, { underline: !glide })
-  const bar = (
-    <div className="cp-tab-bar" style={{
-      maxWidth: 960, margin: '0 auto', display: 'flex',
-      flexWrap: 'nowrap', overflowX: 'auto',
-      paddingTop: glide ? 12 : 6,
-      paddingBottom: glide ? 0 : 6,
-    }}>
-      <div ref={rowRef} role="tablist" style={{ position: 'relative', display: 'flex', gap: 4, flex: '0 0 auto', alignItems: 'flex-end' }}>
-        {indicator}
-        {calcs.map(calc => (
-          <button key={calc.id} onClick={() => onSelect(calc.id)}
-            role="tab" aria-selected={activeId === calc.id}
-            className={`cp-tab${glide ? ' cp-tab-glide' : ''}${activeId === calc.id ? ' active' : ''}`}>
-            <TabIcon id={calc.id} emoji={calc.icon} size={26} style={{ marginRight: 6 }} />
-            {calc.name}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-
-  if (position === 'bottom') {
-    return (
-      <nav aria-label="Calculators" style={{
-        position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 50,
-        background: 'var(--cp-bg3)', borderTop: '1px solid var(--cp-border)',
-        padding: '0 12px', paddingBottom: 'env(safe-area-inset-bottom)',
-      }}>
-        {bar}
-      </nav>
-    )
-  }
-  return (
-    <nav aria-label="Calculators" style={{ background: 'var(--cp-bg3)', padding: '0 24px' }}>
-      {bar}
-    </nav>
-  )
-}
-
-// ── Grouped (categories + sub-row) ────────────────────────────────────────────
-export function GroupedNav({ calcs, activeId, onSelect }) {
-  const byId = Object.fromEntries(calcs.map(c => [c.id, c]))
-
-  // Only groups that actually have available members (defensive against removals)
-  const groups = NAV_GROUPS
-    .map(g => ({ ...g, calcs: g.members.map(id => byId[id]).filter(Boolean) }))
-    .filter(g => g.calcs.length > 0)
-
-  const activeGroup = groups.find(g => g.calcs.some(c => c.id === activeId)) || groups[0]
-  const { rowRef, indicator } = useGlide(activeGroup?.id)
-  const sub = useGlide(activeId, { underline: true })
-
-  return (
-    <nav aria-label="Calculators" style={{ background: 'var(--cp-bg3)' }}>
-      <div style={{ maxWidth: 960, margin: '0 auto', padding: '0 16px' }}>
-        {/* Category row: boxed tabs, the highlight glides to the active group (useGlide.jsx). The clipping box
-            keeps its glow from reaching the sub-row. */}
-        <div style={{ paddingTop: 8, overflow: 'hidden' }}>
-          <div ref={rowRef} role="tablist" style={{ position: 'relative', display: 'flex', gap: 4, alignItems: 'stretch' }}>
-            {indicator}
-            {groups.map(g => {
-              const on = g.id === activeGroup?.id
-              return (
-                <button key={g.id} role="tab" aria-selected={on} onClick={() => onSelect(g.calcs[0].id)} style={{
-                  position: 'relative', zIndex: 1,
-                  flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
-                  background: 'transparent',
-                  border: `1px solid ${on ? 'transparent' : 'var(--cp-border2)'}`,
-                  borderRadius: '4px 4px 0 0',
-                  padding: '8px 4px', minHeight: 48, cursor: 'pointer',
-                  fontFamily: 'var(--cb-font-mono)', fontSize: 9, letterSpacing: '0.1em',
-                  color: on ? 'var(--cp-acc)' : 'var(--cp-dim)', transition: 'color 0.15s',
-                }}>
-                  <TabIcon id={g.iconId} emoji={g.icon} size={26} />{g.label}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Sub-row — only when the active group has more than one tool. It is the page's own color, full width,
-          the same as the active tab above it, so the tab flows down into it with no step between them. */}
-      {activeGroup && activeGroup.calcs.length > 1 && (
-        <div style={{ background: 'var(--cp-bg)' }}>
-          {/* same width and side padding as the category row, so the first sub-tab lines up with the first tab */}
-          <div style={{ maxWidth: 960, margin: '0 auto', padding: '0 16px' }}>
-          <div ref={sub.rowRef} role="tablist" style={{ position: 'relative', display: 'flex', gap: '2px 10px', flexWrap: 'wrap',
-            padding: '8px 0 9px' }}>
-            {sub.indicator}
-            {activeGroup.calcs.map(c => {
-              const on = c.id === activeId
-              return (
-                <button key={c.id} role="tab" aria-selected={on} className="cp-sub" onClick={() => onSelect(c.id)} style={{
-                  position: 'relative', zIndex: 1,
-                  whiteSpace: 'nowrap', background: 'transparent', border: 'none',
-                  cursor: 'pointer', padding: '3px 4px',
-                  fontFamily: 'var(--cb-font-mono)', fontSize: 11, letterSpacing: '0.08em',
-                  color: on ? 'var(--cp-acc)' : 'var(--cp-dim)',
-                  borderBottom: '2px solid transparent', transition: 'color 0.15s',
-                }}>
-                  {c.name}
-                </button>
-              )
-            })}
-          </div>
-          </div>
-        </div>
-      )}
-    </nav>
-  )
-}
-
-// ── Launcher: home grid ───────────────────────────────────────────────────────
-export function LauncherGrid({ calcs, onSelect }) {
+// NAV_GROUPS with each group's tools filled in, plus an OTHER group for any tool not listed in one.
+function groupsOf(calcs) {
   const byId = Object.fromEntries(calcs.map(c => [c.id, c]))
   const groupedIds = new Set(NAV_GROUPS.flatMap(g => g.members))
-
-  const groups = [
+  return [
     ...NAV_GROUPS
       .map(g => ({ ...g, calcs: g.members.map(id => byId[id]).filter(Boolean) }))
       .filter(g => g.calcs.length > 0),
@@ -153,65 +32,144 @@ export function LauncherGrid({ calcs, onSelect }) {
       ? [{ id: 'other', label: 'OTHER', icon: '⋯', calcs: calcs.filter(c => !groupedIds.has(c.id)) }]
       : []),
   ]
+}
 
-  let cardIdx = 0
-
+function StarIcon({ on }) {
   return (
-    <div style={{ maxWidth: 720, margin: '0 auto' }}>
-      {groups.map(group => (
-        <div key={group.id} style={{ marginBottom: 28 }}>
-          <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.18em',
-            color: 'var(--cp-dim)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
-            <TabIcon id={group.iconId} emoji={group.icon} size={24} />
-            {group.label}
-            <div style={{ flex: 1, height: 1, background: 'var(--cp-border2)' }} />
-          </div>
+    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill={on ? 'currentColor' : 'none'}
+      stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+      <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" />
+    </svg>
+  )
+}
 
-          <div className="cp-launcher-grid">
-            {group.calcs.map(calc => {
-              const delay = (cardIdx++) * 35
-              return (
-                <button key={calc.id} onClick={() => onSelect(calc.id)}
-                  className="cp-launch-card cp-launch-in"
-                  style={{
-                    animationDelay: `${delay}ms`, animationFillMode: 'both',
-                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                    gap: 10, padding: '22px 12px', cursor: 'pointer',
-                    border: '1px solid var(--cp-border2)', borderRadius: 4,
-                    color: 'var(--cp-txt)', transition: 'border-color 0.12s, background 0.12s',
-                  }}>
-                  <TabIcon id={calc.id} emoji={calc.icon} size={52} />
-                  <span style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 11,
-                    letterSpacing: '0.1em', color: 'var(--cp-muted)', textAlign: 'center' }}>
-                    {calc.name.toUpperCase()}
-                  </span>
-                </button>
-              )
-            })}
+// One tool tile. The star is a sibling of the open button (a button cannot sit inside a button).
+function Tile({ calc, pinned, closing, delay = 0, onOpen, onStar }) {
+  return (
+    <div className={`cp-launch-tile cp-launch-in${closing ? ' is-closing' : ''}`}
+      style={closing ? undefined : { animationDelay: `${delay}ms` }}>
+      <button type="button" className="cp-launch-card" onClick={() => onOpen(calc.id)}>
+        <TabIcon id={calc.id} emoji={calc.icon} size={28} />
+        <span className="cp-launch-name">{calc.name.toUpperCase()}</span>
+      </button>
+      <button type="button" className={`cp-star${pinned ? ' on' : ''}`} aria-pressed={pinned}
+        aria-label={`${pinned ? 'Unpin' : 'Pin'} ${calc.name}`} onClick={() => onStar(calc.id)}>
+        <StarIcon on={pinned} />
+      </button>
+    </div>
+  )
+}
+
+function GroupHead({ icon, label }) {
+  return (
+    <div className="cp-launch-head">
+      {icon}
+      {label}
+      <div style={{ flex: 1, height: 1, background: 'var(--cp-border2)' }} />
+    </div>
+  )
+}
+
+// ── Launcher: home grid ───────────────────────────────────────────────────────
+export function LauncherGrid({ calcs, favourites, onFavourites, onSelect }) {
+  const [closingId, setClosingId] = useState(null)
+  const byId = Object.fromEntries(calcs.map(c => [c.id, c]))
+  const groups = groupsOf(calcs)
+  const pinned = favourites.filter(id => byId[id]) // an id with no tool any more is dropped on the next change
+
+  const star = (id) => {
+    if (closingId === id) return
+    const { list, full } = toggleFavourite(pinned, id)
+    if (full) { showAlert(`Up to ${MAX_FAVOURITES} favourites. Unpin one first.`); return }
+    const ms = list.length < pinned.length ? animDurationMs() : 0
+    if (!ms) { onFavourites(list); return }
+    setClosingId(id) // the favourites tile animates out first, then goes
+    setTimeout(() => { setClosingId(null); onFavourites(list) }, ms)
+  }
+  const isPinned = id => pinned.includes(id) && closingId !== id
+
+  let idx = 0
+  return (
+    <div className="cp-launcher">
+      <section className="cp-launch-group" style={{ '--span': 6 }}>
+        <GroupHead icon={<span style={{ color: 'var(--cp-acc)', display: 'flex' }}><StarIcon on /></span>} label="FAVOURITES" />
+        {pinned.length ? (
+          <div className="cp-fav-grid">
+            {pinned.map(id => (
+              <Tile key={id} calc={byId[id]} pinned={isPinned(id)} closing={closingId === id}
+                onOpen={onSelect} onStar={star} />
+            ))}
           </div>
-        </div>
+        ) : (
+          <div className="cp-fav-empty cp-launch-in">Tap the star on a tool to pin it here</div>
+        )}
+      </section>
+
+      {groups.map(group => (
+        <section key={group.id} className="cp-launch-group" style={{ '--span': Math.min(group.calcs.length, 6) }}>
+          <GroupHead icon={<TabIcon id={group.iconId} emoji={group.icon} size={18} />} label={group.label} />
+          <div className="cp-launcher-grid">
+            {group.calcs.map(calc => (
+              <Tile key={calc.id} calc={calc} pinned={isPinned(calc.id)} delay={Math.min(idx++, 14) * 30}
+                onOpen={onSelect} onStar={star} />
+            ))}
+          </div>
+        </section>
       ))}
     </div>
   )
 }
 
-// Slim bar shown above a tool when it's opened from the launcher.
-export function LauncherBackBar({ calc, onHome }) {
+// Slim bar shown above a tool: ◄ HOME on the left, the tool's name on the right with a menu of every tool.
+export function LauncherBackBar({ calc, calcs, onHome, onSelect }) {
+  const [open, setOpen] = useState(false)
+  const presence = usePresence(open)
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
   return (
     <nav aria-label="Navigation" style={{
       background: 'var(--cp-bg3)', borderBottom: '1px solid var(--cp-border)', padding: '0 24px',
     }}>
-      <div style={{ maxWidth: 960, margin: '0 auto', display: 'flex', alignItems: 'center',
-        gap: 12, padding: '8px 0' }}>
+      <div style={{ maxWidth: 960, margin: '0 auto', position: 'relative', display: 'flex', alignItems: 'center',
+        justifyContent: 'space-between', gap: 12, padding: '8px 0' }}>
         <button onClick={onHome} className="cp-btn"
-          style={{ padding: '5px 12px', fontSize: 11, letterSpacing: '0.12em' }}>
+          style={{ padding: '5px 12px', fontSize: 11, letterSpacing: '0.12em', flexShrink: 0 }}>
           ◄ HOME
         </button>
         {calc && (
-          <span style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 11, letterSpacing: '0.14em',
-            color: 'var(--cp-acc)', display: 'flex', alignItems: 'center', gap: 7 }}>
-            <TabIcon id={calc.id} emoji={calc.icon} size={24} />{calc.name.toUpperCase()}
-          </span>
+          <button type="button" className="cp-btn cp-switch-btn" aria-haspopup="menu" aria-expanded={open}
+            onClick={() => setOpen(o => !o)}>
+            <TabIcon id={calc.id} emoji={calc.icon} size={20} />
+            <span className="cp-switch-name">{calc.name.toUpperCase()}</span>
+            <span aria-hidden="true">▾</span>
+          </button>
+        )}
+        {presence.mounted && (
+          <>
+            {open && <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 9 }} />}
+            <div role="menu" className={`cp-switch-menu cp-drop-in${presence.closing ? ' is-closing' : ''}`}>
+              {groupsOf(calcs).map(group => (
+                <div key={group.id}>
+                  <div className="cp-switch-head">{group.label}</div>
+                  <div className="cp-switch-grid">
+                    {group.calcs.map(c => (
+                      <button key={c.id} type="button" role="menuitem" aria-current={c.id === calc?.id || undefined}
+                        className={`cp-switch-item${c.id === calc?.id ? ' on' : ''}`}
+                        onClick={() => { setOpen(false); onSelect(c.id) }}>
+                        <TabIcon id={c.id} emoji={c.icon} size={18} />
+                        <span>{c.name.toUpperCase()}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
     </nav>

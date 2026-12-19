@@ -248,36 +248,6 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
   text-transform: uppercase;
 }
 
-/* ── Tab nav ── */
-.cp-tab {
-  background: transparent;
-  border: 1px solid var(--cp-border2);
-  border-bottom: none;
-  color: var(--cp-dim);
-  font-family: var(--cb-font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  padding: 8px 16px;
-  cursor: pointer;
-  transition: color 0.15s, background 0.15s;
-  border-radius: 4px 4px 0 0;
-}
-.cp-tab:hover { color: var(--cp-muted); background: var(--cp-hover); }
-.cp-tab.active {
-  color: var(--cp-acc);
-  background:
-    var(--cb-grad) top / 100% 3px no-repeat,
-    var(--cp-bg2);
-  border-color: var(--cp-border);
-  border-bottom: 1px solid var(--cp-bg2);
-}
-/* Top tab bar: eLogbook's boxed tabs. The active tab is drawn by the gliding highlight (.cp-bf-ind in
-   oxygen.css), so its own fill and border go transparent. */
-.cp-tab.cp-tab-glide { position: relative; z-index: 1; border-bottom: 1px solid var(--cp-border2); border-radius: 4px 4px 0 0; }
-.cp-tab.cp-tab-glide.active, .cp-tab.cp-tab-glide.active:hover { background: transparent; border-color: transparent; }
-
 /* ── Table ── */
 .cp-table { border-collapse: collapse; width: 100%; font-size: 13px; }
 .cp-table thead tr { background: var(--cp-bghd); }
@@ -386,7 +356,6 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
 /* ── Tab bar scrollable ── */
 .cp-tab-bar { scrollbar-width: none; -ms-overflow-style: none; }
 .cp-tab-bar::-webkit-scrollbar { display: none; }
-.cp-tab { white-space: nowrap; flex-shrink: 0; }
 
 /* ── Accent swatch row scrollable (Settings → Appearance) ── */
 
@@ -401,15 +370,81 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
 @keyframes cp-corner-pulse { 0%, 100% { opacity: 0.4; transform: scale(1); } 50% { opacity: 1; transform: scale(0.88); } }
 @keyframes cp-scanline { 0% { top: 10px; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { top: 78px; opacity: 0; } }
 
-/* ── Launcher grid ── */
-.cp-launcher-grid {
-  display: grid; gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+/* ── Launcher (Home) ──
+   Wide screens: one 6-column grid. FAVOURITES spans all 6; each group spans as many columns as it has tools
+   (max 6), and "dense" lets two 3-tool groups share a row, so the whole Home fits one iPad / desktop screen.
+   Phone (< 640px): 3 columns, every group full width, favourites wrap to 2 rows of 3. */
+.cp-launcher {
+  --lg: 10px;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 14px var(--lg);
 }
-@media (max-width: 600px) {
-  .cp-launcher-grid { grid-template-columns: repeat(2, 1fr); }
-  .cp-launcher-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.cp-launch-group { grid-column: span var(--span, 3); min-width: 0; }
+.cp-launch-head {
+  font-family: var(--cb-font-mono); font-size: 10px; letter-spacing: 0.18em; color: var(--cp-dim);
+  margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
 }
+.cp-launcher-grid, .cp-fav-grid {
+  display: grid; gap: var(--lg); grid-template-columns: repeat(var(--span, 3), minmax(0, 1fr));
+}
+.cp-fav-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.cp-launch-tile { position: relative; min-width: 0; min-height: 76px; display: flex; }
+.cp-launch-tile > .cp-launch-card {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 6px; border: 1px solid var(--cp-border2); border-radius: 4px; cursor: pointer; color: var(--cp-txt);
+  font: inherit;
+}
+.cp-launch-name {
+  font-family: var(--cb-font-mono); font-size: 10px; letter-spacing: 0.06em; line-height: 1.25;
+  color: var(--cp-muted); text-align: center;
+}
+.cp-star {
+  position: absolute; top: 2px; right: 2px; z-index: 2; width: 24px; height: 24px; padding: 0;
+  display: flex; align-items: center; justify-content: center; background: none; border: none; cursor: pointer;
+  color: var(--cp-dim); border-radius: 4px;
+}
+.cp-star::after { content: ""; position: absolute; inset: -10px; } /* 44px touch area */
+.cp-star.on { color: var(--cp-acc); }
+@media (hover: hover) { .cp-star:hover { color: var(--cp-acc); } }
+.cp-fav-empty {
+  min-height: 76px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 12px;
+  border: 1px dashed var(--cp-border2); border-radius: 4px;
+  font-family: var(--cb-font-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--cp-dim);
+}
+@media (max-width: 639px) {
+  .cp-launcher { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cp-launch-group { grid-column: 1 / -1; }
+  .cp-launcher-grid, .cp-fav-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cp-launch-tile { min-height: 84px; }
+}
+@media (max-width: 359px) {
+  .cp-launch-name { font-size: 9px; letter-spacing: 0.03em; }
+}
+/* Short screens (iPad landscape in Safari, small laptops): tighten so Home still fits with no scroll */
+@media (min-width: 640px) and (max-height: 760px) {
+  .cp-launcher { gap: 8px var(--lg); }
+  .cp-launch-head { margin-bottom: 6px; }
+  .cp-launch-tile, .cp-fav-empty { min-height: 58px; }
+  .cp-launch-tile > .cp-launch-card { padding: 4px; gap: 3px; }
+  .cp-dash-home { margin-bottom: 16px !important; }
+}
+
+/* ── Tool switcher (slim bar inside a tool, LauncherBackBar) ── */
+.cp-switch-btn { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 5px 12px; font-size: 11px; letter-spacing: 0.12em; color: var(--cp-acc); }
+.cp-switch-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-switch-menu {
+  position: absolute; right: 0; top: 100%; z-index: 10; width: 340px; max-width: 100%; box-sizing: border-box;
+  max-height: calc((100dvh - var(--cb-chrome-px, 120px) - 16px) / var(--cb-zoom, 1)); overflow-y: auto;
+  background: var(--cp-bg3); border: 1px solid var(--cp-border); border-radius: 4px; box-shadow: var(--cb-sh2); padding: 4px 10px 10px;
+}
+.cp-switch-head { font-family: var(--cb-font-mono); font-size: 9px; letter-spacing: 0.14em; color: var(--cp-dim); margin: 10px 0 5px; }
+.cp-switch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.cp-switch-item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; padding: 5px 3px;
+  background: none; border: 1px solid transparent; border-radius: 4px; cursor: pointer; color: var(--cp-muted);
+  font-family: var(--cb-font-mono); font-size: 9px; letter-spacing: 0.04em; line-height: 1.2; text-align: center;
+}
+.cp-switch-item.on { color: var(--cp-acc); background: var(--cp-accdim); border-color: var(--cp-acc); }
+@media (hover: hover) { .cp-switch-item:hover { border-color: var(--cp-border2); color: var(--cp-txt); } }
 
 /* ── Launcher tool cards ── */
 .cp-launch-card { background: var(--cp-bg3); box-shadow: var(--cb-sh1); }
@@ -466,6 +501,7 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
   .cp-anim-cascade :nth-child(6) { --ci: 5; }
   .cp-anim-cascade :nth-child(n+7) { --ci: 6; }
   .cp-launch-in  { animation: cpFadeIn var(--cp-dur) var(--cb-ease) both; }
+  .cp-launch-in.is-closing { animation: cb-pop-out var(--cp-dur) var(--cb-ease-in) forwards; }
   /* Briefing → Go to duty log: the linked sector row blinks twice as the page glides to it (kit cb-blink) */
   .cp-link-flash { animation: cb-blink calc(var(--cp-dur) * 2) var(--cb-ease) 2; }
   .cp-drop-in { animation: cb-drop-in var(--cp-dur) var(--cb-ease) backwards; }
@@ -922,11 +958,3 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
   .fd-av2 { font-size: 12px !important; } .fd-al2 { font-size: 7px !important; letter-spacing: 0.04em !important; } .fd-av3 { font-size: 10px !important; }
 }
 
-/* Grouped nav on the narrowest phones (320px): the 4 category tabs size to their words and the labels
-   get a touch smaller, so MISCELLANEOUS fits instead of running past the screen edge. */
-@media (max-width: 359px) {
-  nav[aria-label="Calculators"] [role="tablist"] > button:not(.cp-sub):not(.cp-tab) {
-    flex: 1 1 auto !important; min-width: 0; padding-left: 2px !important; padding-right: 2px !important;
-    font-size: 8px !important; letter-spacing: 0.04em !important;
-  }
-}

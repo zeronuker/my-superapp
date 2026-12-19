@@ -87,7 +87,7 @@ An overlay (not its own tab) that combines METAR/TAF + NOTAM + SIGMET for a rout
 ---
 
 ## Dashboard
-Launcher home screen shows live widgets:
+Home screen (launcher) shows live widgets, then your pinned FAVOURITES (star any tool, up to 6), then every tool by group:
 - UTC/Zulu clock (links to World Time)
 - Next prayer countdown (links to Qiblat & Solat)
 - METAR staleness indicator (links to METAR/TAF)

@@ -19,14 +19,11 @@ const OLD_FONT_SCALES = { compact: 0.88, normal: 1, large: 1.13, cockpit: 1.26 }
 export const DEFAULT_SETTINGS = {
   fontScale:      1,          // text zoom 0.85-1.30 (old saves 'compact'|'normal'|'large'|'cockpit' convert on load)
   fontType:       'jetbrains',// UI font id from @brand/FontPicker FONTS
-  defaultTab:     'calculator',
   haptic:         true,
   hapticIntensity:'medium',   // 'light' | 'medium' | 'heavy' — global strength
   numberFormat:   'en',       // 'en' (1,000.00) | 'eu' (1.000,00)
   defaultHistory: 3,
-  tabOrder:       ['calculator', 'interpolation', 'b737perf', 'currency', 'briefing', 'metartaf', 'notam', 'ftl', 'dutylog', 'worldtime', 'prayer'],
-  navStyle:       'launcher', // 'launcher' | 'tabs' | 'grouped'
-  tabPosition:    'top',      // 'top' | 'bottom'  (only used when navStyle === 'tabs')
+  favourites:     [],         // tool ids pinned on Home, in the order pinned (max 6)
   notamSort:      'relevance',// 'relevance' | 'category'  (NOTAM sort within a location)
   themeMode:      'dark',     // 'dark' | 'light' | 'auto'  (auto follows system)
   accentColor:    'teal',     // 'gradient' | 'emerald' | 'gold' | 'rose' | 'violet' (old ids resolve via appConstants)
@@ -94,12 +91,14 @@ function loadSettings() {
     }
     // Migrate: the old 4-step font size becomes the same zoom on the fine slider
     if (typeof merged.fontScale === 'string') merged.fontScale = OLD_FONT_SCALES[merged.fontScale] || 1
-    // Strip the removed auto-refresh setting rather than leaving it orphaned
-    // in storage forever.
-    if ('autoRefresh' in merged) {
-      delete merged.autoRefresh
+    // Strip removed settings (auto-refresh; the tabs / grouped navigation styles and their tab order and
+    // default tab) rather than leaving them orphaned in storage forever.
+    const REMOVED = ['autoRefresh', 'navStyle', 'tabPosition', 'tabOrder', 'defaultTab']
+    if (REMOVED.some(k => k in merged)) {
+      REMOVED.forEach(k => delete merged[k])
       try { localStorage.setItem('cb-settings', JSON.stringify(merged)) } catch (_) {}
     }
+    if (!Array.isArray(merged.favourites)) merged.favourites = []
     return merged
   } catch (_) { return DEFAULT_SETTINGS }
 }
@@ -162,13 +161,7 @@ export const useCalculatorStore = create((set, get) => ({
     try { const s = localStorage.getItem('cb-theme'); if (s === 'light') return false } catch (_) {}
     return true
   })(),
-  activeCalculator: (() => {
-    try {
-      const s = localStorage.getItem('cb-settings')
-      if (s) { const p = JSON.parse(s); if (p.defaultTab) return p.defaultTab }
-    } catch (_) {}
-    return 'calculator'
-  })(),
+  activeCalculator: null, // null = the Home launcher
   // ICAO/FIR the NOTAM tab should open + scroll to on arrival (set by Briefing's
   // "view all in NOTAM tab"); NotamViewer clears it once handled.
   notamFocus: null,

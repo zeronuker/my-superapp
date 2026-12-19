@@ -85,7 +85,7 @@ export default function DashboardHome({ onSelect, widgets = { utc: true, prayer:
   if (!showUtc && !showPrayer && !showMetar) return null
 
   return (
-    <div style={{ marginBottom: 28 }}>
+    <div className="cp-dash-home" style={{ marginBottom: 28 }}>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
 
         {/* UTC clock */}

@@ -4,7 +4,7 @@ import { useCalculatorStore } from './store/calculatorStore'
 import { loadLastPosition } from './modules/prayer/services/geolocation'
 import ErrorBoundary from './components/ErrorBoundary'
 import { guardLeave } from './utils/leaveGuard'
-import { TabBar, GroupedNav, LauncherGrid, LauncherBackBar } from './components/Navigation'
+import { LauncherGrid, LauncherBackBar } from './components/Navigation'
 import BrandBanner from '@brand/BrandBanner'
 import SettingsIcon from '@brand/SettingsIcon'
 import SplashScreen from '@brand/SplashScreen'
@@ -65,13 +65,6 @@ export const CALCULATORS = [
   { id: 'prayer',        icon: '🕌',  name: 'Qiblat & Solat', component: PrayerModule },
 ]
 
-// IDs that no longer exist — remap to whichever current tab replaced them
-const LEGACY_ID_MAP = {
-  normal: 'calculator', scientific: 'calculator', time: 'calculator',
-  densityalt: 'calculator', tas: 'calculator', traffic: 'calculator',
-  edto: 'b737perf',
-}
-
 // Sets the PWA home-screen badge when METAR data is stale (>30 min).
 // Clears it when fresh. No-ops silently on browsers without the Badge API.
 function useMETARBadge() {
@@ -115,13 +108,6 @@ export default function App() {
   useMETARBadge()
   const update = useUpdate('superapp')
 
-  // Changing defaultTab in Settings also navigates to that tab immediately
-  const handleSettingsUpdate = (partial) => {
-    updateSettings(partial)
-    if ('defaultTab' in partial) setActiveCalculator(partial.defaultTab)
-  }
-
-  // Wraps setActiveCalculator to persist the last-used tab
   // Leaving a screen that has a guard (the Duty Log's edit page) asks it first; the same tab never does.
   const handleSelectCalculator = React.useCallback((id) => {
     const go = () => setActiveCalculator(id)
@@ -142,20 +128,7 @@ export default function App() {
   const settingsPresence = usePresence(settingsOpen)
   useScrollLock(settingsPresence.mounted)
 
-  // Build ordered tab list — respects user-saved order, appends unknown new tabs at end
-  const orderedCalcs = React.useMemo(() => {
-    const saved = settings.tabOrder || []
-    const known = new Set(saved)
-    const extras = CALCULATORS.filter(c => !known.has(c.id))
-    return [
-      ...saved.map(id => CALCULATORS.find(c => c.id === id)).filter(Boolean),
-      ...extras,
-    ]
-  }, [settings.tabOrder])
-
-  const navStyle    = settings.navStyle || 'launcher'
-  const tabPosition = settings.tabPosition || 'top'
-  const isLauncherHome = navStyle === 'launcher' && !activeCalculator
+  const isLauncherHome = !activeCalculator
 
   // Same bottom offset the Resume Briefing pill uses below — shared so the
   // page can reserve equivalent space at the end of scrollable content,
@@ -166,7 +139,7 @@ export default function App() {
   // saved briefings are reopened from the Briefing tab's list, so they do not get a pill.
   const showResumePill = !briefing.open && !!briefing.data
   // On the Briefing tab the Generate bar sits at the bottom, so the pill rides above it.
-  const resumePillBottomOffset = (navStyle === 'tabs' && tabPosition === 'bottom' ? 74 : 16) + (activeCalculator === 'briefing' ? 64 : 0)
+  const resumePillBottomOffset = 16 + (activeCalculator === 'briefing' ? 64 : 0)
   // The pill and the offline banner slide in and out instead of popping.
   const pillPresence = usePresence(!!showResumePill)
   const offlinePresence = usePresence(!isOnline)
@@ -178,14 +151,6 @@ export default function App() {
   // button grid can flex-fill both width and height with no empty margins
   // and no scroll — every other tab keeps today's normal scrolling page.
   const isCalcFullScreen = ['calculator', 'convert'].includes(activeCalculator)
-
-  // ── Migrate legacy tab IDs + choose the initial view ──────────────────
-  React.useEffect(() => {
-    if (LEGACY_ID_MAP[activeCalculator]) setActiveCalculator(LEGACY_ID_MAP[activeCalculator])
-    if (LEGACY_ID_MAP[settings.defaultTab]) handleSettingsUpdate({ defaultTab: LEGACY_ID_MAP[settings.defaultTab] })
-    if (settings.navStyle === 'launcher') setActiveCalculator(null)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   // ── Theme mode → effective darkMode (auto follows system, live) ────────
   React.useEffect(() => {
@@ -222,19 +187,6 @@ export default function App() {
 
   // A module opens at its top: the window keeps its scroll offset when the content swaps (iPad launcher is tall enough to scroll)
   React.useEffect(() => { window.scrollTo(0, 0) }, [activeCalculator])
-
-  // Tabs / grouped styles must never sit on the empty launcher "home" state
-  React.useEffect(() => {
-    if (navStyle !== 'launcher' && !activeCalculator) {
-      handleSelectCalculator(settings.defaultTab || orderedCalcs[0]?.id || 'calculator')
-    }
-  }, [navStyle, activeCalculator, settings.defaultTab, orderedCalcs, handleSelectCalculator])
-
-  // Switching TO launcher always returns to the dashboard (ignore last-visited tab)
-  React.useEffect(() => {
-    if (navStyle === 'launcher') setActiveCalculator(null)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navStyle])
 
   // ── Animation speed + reduced motion ───────────────────────────────────
   // --cp-dur drives every transition (0ms when animations are off).
@@ -336,8 +288,8 @@ export default function App() {
 
   // Tool switching animation. The launcher home counts as "before" every tool,
   // so opening a tool from it always slides in from the right; tool-to-tool
-  // follows the saved tab order.
-  const toolOrder = React.useMemo(() => ['__home', ...orderedCalcs.map(c => c.id)], [orderedCalcs])
+  // follows the CALCULATORS order.
+  const toolOrder = React.useMemo(() => ['__home', ...CALCULATORS.map(c => c.id)], [])
   const toolAnim = useTransitionAnim(activeCalculator || '__home', toolOrder, settings.animStyle)
 
   return (
@@ -359,6 +311,7 @@ export default function App() {
         fontFamily: 'var(--cb-font-body)',
         opacity: fading ? 0 : 1,
         transition: 'opacity 0.14s ease',
+        '--cb-zoom': zoom, // the tool switcher menu divides its max height by it
         ...zoomStyle,
       }}>
 
@@ -405,17 +358,10 @@ export default function App() {
           </div>
         </header>
 
-        {/* ── Navigation chrome (top) ──────────────────────────────────── */}
-        {navStyle === 'tabs' && tabPosition === 'top' && (
-          <TabBar calcs={orderedCalcs} activeId={activeCalculator}
-            onSelect={handleSelectCalculator} position="top" />
-        )}
-        {navStyle === 'grouped' && (
-          <GroupedNav calcs={orderedCalcs} activeId={activeCalculator}
-            onSelect={handleSelectCalculator} />
-        )}
-        {navStyle === 'launcher' && !isLauncherHome && (
-          <LauncherBackBar calc={currentCalc} onHome={() => guardLeave(() => setActiveCalculator(null))} />
+        {/* ── Navigation chrome (top): inside a tool only; Home has the launcher itself ── */}
+        {!isLauncherHome && (
+          <LauncherBackBar calc={currentCalc} calcs={CALCULATORS}
+            onHome={() => guardLeave(() => setActiveCalculator(null))} onSelect={handleSelectCalculator} />
         )}
         </div>
 
@@ -437,7 +383,8 @@ export default function App() {
           {isLauncherHome ? (
             <>
               <DashboardHome onSelect={handleSelectCalculator} widgets={settings.dashboardWidgets} />
-              <LauncherGrid calcs={orderedCalcs} onSelect={handleSelectCalculator} />
+              <LauncherGrid calcs={CALCULATORS} favourites={settings.favourites || []}
+                onFavourites={favourites => updateSettings({ favourites })} onSelect={handleSelectCalculator} />
             </>
           ) : (
             <div className={isCalcFullScreen ? 'cp-card-bg2 cp-pane' : 'cp-card-bg2 cp-tool-card cp-pane'} style={{
@@ -486,18 +433,7 @@ export default function App() {
         }}>
           <div>CLAUDEBORNE PILOT UTILITY SUITE · {APP_VERSION}</div>
         </footer>
-
-        {/* Reserve scroll space so content clears the fixed bottom tab bar */}
-        {navStyle === 'tabs' && tabPosition === 'bottom' && (
-          <div aria-hidden="true" style={{ height: 'calc(64px + env(safe-area-inset-bottom))' }} />
-        )}
       </div>
-
-      {/* ── Navigation chrome (bottom tabs) ──────────────────────────────── */}
-      {navStyle === 'tabs' && tabPosition === 'bottom' && (
-        <TabBar calcs={orderedCalcs} activeId={activeCalculator}
-          onSelect={handleSelectCalculator} position="bottom" />
-      )}
 
       {/* ── Offline banner ───────────────────────────────────────────── */}
       {offlinePresence.mounted && (
@@ -518,10 +454,9 @@ export default function App() {
           <SettingsPanel
             onThemeChange={handleThemeChange}
             settings={settings}
-            onUpdate={handleSettingsUpdate}
+            onUpdate={updateSettings}
             onClose={() => setSettingsOpen(false)}
             closing={settingsPresence.closing}
-            orderedCalcs={orderedCalcs}
             initialTab={settingsInitialTab}
             update={update}
           />

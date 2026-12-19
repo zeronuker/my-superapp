@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react'
-import { TabIcon, ICON_SETS } from '../TabIcon'
+import { ICON_SETS } from '../TabIcon'
 import TabLoading from '../TabLoading'
 import { CHANGELOG } from '../../changelog'
 import Changelog from '@brand/Changelog'
@@ -28,10 +28,9 @@ const SETTINGS_TABS = [
 ]
 
 // ── Settings Panel ──────────────────────────────────────────────────────────
-export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClose, closing = false, orderedCalcs, initialTab = 'appearance', update }) {
+export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClose, closing = false, initialTab = 'appearance', update }) {
   const [activeTab, setActiveTab] = React.useState(
     SETTINGS_TABS.some(t => t.id === initialTab) ? initialTab : 'appearance')
-  const [orderOpen, setOrderOpen] = React.useState(false)
   const dash = settings.dashboardWidgets || {}
   const setDash = (k, v) => onUpdate({ dashboardWidgets: { ...dash, [k]: v } })
   const animOn = settings.animEnabled !== false
@@ -130,52 +129,6 @@ export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClo
 
       {activeTab === 'navigation' && (
         <>
-          <SettingsSection title="Layout">
-            <SettingsRow label="Style" hint="How you move between tools" wide>
-              <Select className="cbs-select" value={settings.navStyle} onChange={v => onUpdate({ navStyle: v })}
-                options={[{ value: 'launcher', label: 'LAUNCHER' }, { value: 'tabs', label: 'TABS' }, { value: 'grouped', label: 'GROUPED' }]} />
-            </SettingsRow>
-            <Reveal open={settings.navStyle === 'tabs'}>
-              <SettingsRow label="Tab position">
-                <Seg label="Tab position"
-                  options={[{ value: 'top', label: 'Top' }, { value: 'bottom', label: 'Bottom' }]}
-                  value={settings.tabPosition}
-                  onChange={v => onUpdate({ tabPosition: v })}
-                />
-              </SettingsRow>
-              <SettingsRow label="Tab order" hint="Move a tool up or down">
-                <button type="button" className="cbs-btn" aria-expanded={orderOpen} onClick={() => setOrderOpen(o => !o)}>
-                  {orderOpen ? 'Done ▴' : 'Customise ▾'}
-                </button>
-              </SettingsRow>
-              <Reveal open={orderOpen}>
-                <div className="cbs-list">
-                  {orderedCalcs.map((calc, idx) => {
-                    const move = d => {
-                      const next = orderedCalcs.map(c => c.id)
-                      ;[next[idx], next[idx + d]] = [next[idx + d], next[idx]]
-                      onUpdate({ tabOrder: next })
-                    }
-                    return (
-                      <div key={calc.id}>
-                        <span>
-                          <TabIcon id={calc.id} emoji={calc.icon} size={13} style={{ marginRight: 8, opacity: 0.6 }} />
-                          {calc.name.toUpperCase()}
-                        </span>
-                        <button type="button" disabled={idx === 0} onClick={() => move(-1)} aria-label={`Move ${calc.name} up`}>▲</button>
-                        <button type="button" disabled={idx === orderedCalcs.length - 1} onClick={() => move(1)} aria-label={`Move ${calc.name} down`}>▼</button>
-                      </div>
-                    )
-                  })}
-                </div>
-              </Reveal>
-            </Reveal>
-            <SettingsRow label="Default tab" hint="Opens when the app starts" wide>
-              <Select className="cbs-select" value={settings.defaultTab} onChange={v => onUpdate({ defaultTab: v })}
-                options={orderedCalcs.map(c => ({ value: c.id, label: c.name.toUpperCase() }))} />
-            </SettingsRow>
-          </SettingsSection>
-
           <SettingsSection title="Dashboard widgets">
             <SettingsRow label="UTC clock">
               <Switch label="UTC clock" on={dash.utc !== false} onChange={v => setDash('utc', v)} />

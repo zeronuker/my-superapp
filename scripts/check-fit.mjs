@@ -17,7 +17,7 @@ const WIDTHS = (process.env.WIDTHS || '320,360,375,414').split(',').map(Number)
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const SETTLE_MS = 1600 // tool/tab animations plus headroom
-const GROUPS = ['CALCULATOR', 'FLIGHT DATA', 'FLIGHT OPERATIONS', 'PRAYER']
+const TILE = '.cp-launcher-grid .cp-launch-card' // one per tool (the favourites copies and the widgets are not counted)
 
 // Runs inside the page. Lists (1) elements poking past the screen edge, except
 // inside a box that scrolls sideways on purpose (tables, tab strips), and
@@ -88,12 +88,12 @@ const openSettings = async page => {
 // Counts the steps one width takes, so the bar can show real percentages.
 const countSteps = async browser => {
   const page = await newPage(browser, WIDTHS[0])
-  await page.waitForSelector('.cp-launch-card')
-  const tools = await page.$$eval('.cp-launch-card', c => c.length)
+  await page.waitForSelector(TILE)
+  const tools = await page.$$eval(TILE, c => c.length)
   await openSettings(page)
   const settingsTabs = await page.$$eval('[role=dialog] [aria-current]', t => t.length)
   await page.close()
-  return 1 + tools + 2 + GROUPS.length + settingsTabs // home, tools, tabs top+bottom, groups, settings tabs
+  return 1 + tools + settingsTabs // home, tools, settings tabs
 }
 
 const run = async (browser, width) => {
@@ -105,13 +105,13 @@ const run = async (browser, width) => {
     done++
   }
 
-  // Launcher (default): home screen, then every tool.
+  // Home screen, then every tool.
   const page = await newPage(browser, width)
-  await page.waitForSelector('.cp-launch-card')
+  await page.waitForSelector(TILE)
   await check('home', page)
-  const names = await page.$$eval('.cp-launch-card', c => c.map(e => e.textContent.trim()))
+  const names = await page.$$eval(TILE, c => c.map(e => e.textContent.trim()))
   for (const [i, name] of names.entries()) {
-    await page.evaluate(n => document.querySelectorAll('.cp-launch-card')[n].click(), i)
+    await page.evaluate((sel, n) => document.querySelectorAll(sel)[n].click(), TILE, i)
     await check(name, page)
     await clickText(page, 'button', 'HOME')
     await sleep(500)
@@ -125,21 +125,6 @@ const run = async (browser, width) => {
     await check(`settings tab ${i + 1}`, page)
   }
   await page.close()
-
-  // The other two navigation styles (tab bar top/bottom, grouped).
-  for (const [position, settings] of [['top', { navStyle: 'tabs', tabPosition: 'top' }], ['bottom', { navStyle: 'tabs', tabPosition: 'bottom' }]]) {
-    const p = await newPage(browser, width, settings)
-    await p.waitForSelector('.cp-tab')
-    await check(`tab bar (${position})`, p)
-    await p.close()
-  }
-  const grouped = await newPage(browser, width, { navStyle: 'grouped' })
-  await grouped.waitForSelector('nav[aria-label="Calculators"] button')
-  for (const g of GROUPS) {
-    await clickText(grouped, 'nav[aria-label="Calculators"] button', g)
-    await check(`grouped nav: ${g.toLowerCase()}`, grouped)
-  }
-  await grouped.close()
 }
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true })

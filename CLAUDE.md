@@ -38,7 +38,7 @@ There is no lint script. Match the surrounding code style.
 
 ```
 src/
-  App.jsx                     # shell: header, tab bar, settings, theme/zoom.
+  App.jsx                     # shell: header, tool bar, settings, theme/zoom.
                               #   CALCULATORS array = the tab registry — add new tabs here.
   components/                 # one file per calculator tab (+ shared UI)
     BriefingModule.jsx        #   Briefing tab, laid out like the Duty Log (ModuleChrome.jsx
@@ -51,7 +51,7 @@ src/
     CurrencyCalculator.jsx, CombinedCalculator.jsx (basic+scientific),
     NotamViewer.jsx, SigmetViewer.jsx  #   SIGMET tab (own SigmetCard.jsx,
                               #   services/sigmetAPI.js, utils/sigmet.js, api/isigmet.js)
-    Navigation.jsx (launcher/tabs/grouped chrome)
+    Navigation.jsx            #   the launcher: Home (FAVOURITES + grouped tiles) and the slim tool bar with its switcher menu
     BriefingView.jsx          #   ✈ Briefing overlay (Flight Details when from an
                               #   OFP + METAR/TAF+NOTAM+SIGMET
                               #   combined) — saved briefings live in
@@ -59,8 +59,7 @@ src/
                               #   persisted to IndexedDB by services/briefingStorage.js
     ErrorBoundary.jsx         #   per-tab crash isolation (wraps the active tab)
                               #   EDTOCalculator.jsx is now a mode nested inside
-                              #   B737Performance.jsx, not its own tab (old
-                              #   `edto` tab id remaps via App.jsx's LEGACY_ID_MAP)
+                              #   B737Performance.jsx, not its own tab
   utils/                      # PURE, TESTED logic (no React/DOM)
     metarSeverity.js          #   flight category, wind severity, raw/TAF tokenising
     metarDecode.js            #   plain-English METAR/TAF decoder
@@ -110,17 +109,30 @@ Every UI change (new screen, feature, fix, dialog, toast, animation) follows `br
 - **Styling**: use the `cp-*` CSS variables and helper classes (`cp-input`,
   `cp-label`, `cp-section-header`, `cp-divider`). Don't hard-code theme colours.
 - **Adding a calculator tab**: create the component, then add an entry to the
-  `CALCULATORS` array in `App.jsx`. New tabs auto-append to the saved tab order.
+  `CALCULATORS` array in `App.jsx`.
   React to global "Reset All" via a per-module `resetXxx()` store action wired
   to the shared `<ResetButton onReset={...}>` component (see
   `CurrencyCalculator.jsx` for the pattern). Also add the new id to a group in
-  `NAV_GROUPS` (Navigation.jsx) so it appears in grouped navigation.
+  `NAV_GROUPS` (Navigation.jsx): that is where Home, the tool switcher menu and the 6-column Home grid (a group spans
+  as many columns as it has tools, max 6) get it from; a tool in no group lands in an OTHER group.
+- **Navigation is the launcher only** (the Tabs and Grouped styles, Tab position, Tab order and Default tab are gone; the
+  app always opens on Home, `activeCalculator === null`; `loadSettings` deletes those old saved keys). Home = widgets, then a
+  FAVOURITES row, then the groups. Favourites: a star on EVERY tile pins / unpins (`settings.favourites`, tool ids in the order
+  pinned, max 6 = `MAX_FAVOURITES`, `utils/favourites.js`); a 7th pin is refused with a toast; unpinning animates the
+  favourites tile out first (`.cp-launch-in.is-closing`); a pinned tool also stays in its group; the empty row shows a hint
+  of the same height so Home never jumps. Home must fit one screen with NO scroll on iPad and desktop (portrait and
+  landscape, at the default text size): wide screens use one 6-column grid with `grid-auto-flow: row dense` (so Flight
+  Operations sits beside Calculators, above Flight Data) and `@media (max-height: 760px)` tightens it for Safari's short
+  landscape iPad; a phone (< 640px) uses 3 columns, favourites wrap to 2 rows of 3, and may scroll. Inside a tool the bar is
+  ◄ HOME + the tool's name with a ▾ menu (`LauncherBackBar`) listing every tool by group, so a tool-to-tool jump is 2 taps;
+  it goes through `handleSelectCalculator`, so the Duty Log's leave guard still asks first. Tool slide direction follows
+  the `CALCULATORS` order. `scripts/check-fit.mjs` counts tools with `.cp-launcher-grid .cp-launch-card` (favourites
+  copies live in `.cp-fav-grid`, so they are not counted twice).
 - **Settings** (`components/settings/SettingsPanel.jsx`) is the brand kit's shared `SettingsWindow`
   (`@brand/SettingsWindow`, same in every ClaudeBorne app): tabs Appearance / Navigation / Modules (id `tools`;
   incl. Prayer) / About, built from `SettingsSection` / `SettingsRow` / `Seg` / `Switch` / `Reveal`. Its colours
-  come from the `--cp-*` tokens via the `.cbs` block at the end of `index.css`. Navigation → Layout: Style, then (TABS
-  only) Tab position and Tab order, then Default tab (the tool that opens at start and the fallback for tabs/grouped;
-  the launcher always opens on the home grid). There is no "remember last tab" any more. The tab icons live in the
+  come from the `--cp-*` tokens via the `.cbs` block at the end of `index.css`. Navigation now holds only the
+  dashboard widget switches. The tab icons live in the
   brand kit's `SettingsWindow.jsx`, so an icon fix is pushed to the brand-kit repo and the pointer bumped here.
 - **Mode strip (`components/ModeStrip.jsx`)** — the Calculator-style boxed tab strip, left-aligned, one even row on a phone
   (`cp-mode-*` rules in `index.css`). Used by Prayer (SOLAT/QIBLAT/FLIGHT), Satellite (CLOUD/WINDS/STORMS) and Aerodromes
@@ -128,8 +140,8 @@ Every UI change (new screen, feature, fix, dialog, toast, animation) follows `br
 - **`.cp-btn` clips its overflow (oxygen.css)**, so as a flex item it can shrink below its own text (a phone cut the Aerodromes
   "Searching…" button). Give a button beside an input `flexShrink: 0` and a `minWidth` that fits its longest label, and the
   input `minWidth: 0`.
-- **Tab highlight (`components/useGlide.jsx`)** — the gliding highlight under the active tab (top tab bar, grouped nav,
-  saved-briefing / Satellite folder tabs) is placed from `getBoundingClientRect` converted back with the tab's
+- **Tab highlight (`components/useGlide.jsx`)** — the gliding highlight under the active tab (saved-briefing
+  tabs; the `underline` option is unused since the grouped nav went) is placed from `getBoundingClientRect` converted back with the tab's
   rendered/layout width ratio, NOT from `offsetLeft`: under the app's CSS `zoom` (Settings → Text size) iPad Safari
   returns `offsetLeft` already scaled, which pushed the highlight off its tab.
 - **Prayer times (`modules/prayer/services/`)** — JAKIM has used Fajr **18°** (not 20°) since 2020; Aladhan's method 17 still says 20°,
@@ -146,7 +158,7 @@ Every UI change (new screen, feature, fix, dialog, toast, animation) follows `br
   offline and avoid triggering network calls that prompt the user. The service
   worker precaches the build output.
 
-- **Fixed header (`App.jsx`)** — the logo header and the top nav bar (◄ HOME / tab bar / grouped nav) sit in one
+- **Fixed header (`App.jsx`)** — the logo header and the tool bar (◄ HOME + tool switcher, shown inside a tool only) sit in one
   `.cb-top-chrome` block (sticky, z-index 30), so they stay in view on every screen EXCEPT a phone held sideways
   (`landscape` + `max-height: 500px`, like the Duty Log's phone-landscape rule: 110 px of 390 was too much), where
   they scroll away and every offset is 0 (an iPad in landscape keeps them fixed). Its height is published as
@@ -154,7 +166,7 @@ Every UI change (new screen, feature, fix, dialog, toast, animation) follows `br
   else that sticks to the top adds to its own offset (FTL result panel, Duty Log editor), and `html`'s
   `scroll-padding-top` keeps scrolled-into-view things below it. New sticky-to-top elements must use it. The
   landscape-compact pane is zoomed 0.82, so it rescales `--cb-top-chrome` from `--cb-top-chrome-base`. On a phone the block is 110 px
-  (launcher), 125 px (tabs) or 187 px (grouped); both bars must keep opaque backgrounds.
+  inside a tool and just the header on Home; both bars must keep opaque backgrounds.
 
 ## Deploy
 
