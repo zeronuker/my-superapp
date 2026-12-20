@@ -69,18 +69,12 @@ const newPage = async (browser, width, settings) => {
   return page
 }
 
-const clickText = (page, selector, text) => page.evaluate((s, t) => {
-  const el = [...document.querySelectorAll(s)].find(e => e.textContent.trim().toUpperCase().includes(t))
-  el?.click()
-  return !!el
-}, selector, text.toUpperCase())
-
 // The settings button can be clicked before the app has attached its handlers,
 // so retry until the panel's tab strip shows up.
 const openSettings = async page => {
   for (let attempt = 0; attempt < 5; attempt++) {
     await page.evaluate(() => document.querySelector('button[aria-label="Open settings"]')?.click())
-    try { await page.waitForSelector('[role=dialog] [aria-current]', { timeout: 3000 }); return } catch { /* retry */ }
+    try { await page.waitForSelector('[role=dialog] .cbs-tab', { timeout: 3000 }); return } catch { /* retry */ }
   }
   throw new Error('Settings panel did not open')
 }
@@ -91,7 +85,7 @@ const countSteps = async browser => {
   await page.waitForSelector(TILE)
   const tools = await page.$$eval(TILE, c => c.length)
   await openSettings(page)
-  const settingsTabs = await page.$$eval('[role=dialog] [aria-current]', t => t.length)
+  const settingsTabs = await page.$$eval('[role=dialog] .cbs-tab', t => t.length)
   await page.close()
   return 1 + tools + settingsTabs // home, tools, settings tabs
 }
@@ -113,15 +107,15 @@ const run = async (browser, width) => {
   for (const [i, name] of names.entries()) {
     await page.evaluate((sel, n) => document.querySelectorAll(sel)[n].click(), TILE, i)
     await check(name, page)
-    await clickText(page, 'button', 'HOME')
+    await page.evaluate(() => document.querySelector('button[aria-label="Home"]')?.click())
     await sleep(500)
   }
 
   // Settings panel, every tab.
   await openSettings(page)
-  const tabCount = await page.$$eval('[role=dialog] [aria-current]', t => t.length)
+  const tabCount = await page.$$eval('[role=dialog] .cbs-tab', t => t.length)
   for (let i = 0; i < tabCount; i++) {
-    await page.evaluate(n => document.querySelectorAll('[role=dialog] [aria-current]')[n].click(), i)
+    await page.evaluate(n => document.querySelectorAll('[role=dialog] .cbs-tab')[n].click(), i)
     await check(`settings tab ${i + 1}`, page)
   }
   await page.close()
