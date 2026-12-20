@@ -4,7 +4,7 @@ import { useCalculatorStore } from './store/calculatorStore'
 import { loadLastPosition } from './modules/prayer/services/geolocation'
 import ErrorBoundary from './components/ErrorBoundary'
 import { guardLeave } from './utils/leaveGuard'
-import { LauncherGrid, LauncherBackBar } from './components/Navigation'
+import { LauncherGrid, LauncherBar } from './components/Navigation'
 import BrandBanner from '@brand/BrandBanner'
 import SettingsIcon from '@brand/SettingsIcon'
 import SplashScreen from '@brand/SplashScreen'
@@ -122,6 +122,23 @@ export default function App() {
     setSettingsInitialTab('about')
     setSettingsOpen(true)
   }, [])
+  // Title bar: tap the logo and it hides; the logo and Settings move into the top row. Device-local, not synced.
+  // barAnim is on only while the change plays, so opening a tool (which also adds/removes the row) stays instant.
+  const [barHidden, setBarHidden] = useState(() => { try { return localStorage.getItem('cp_titlebar_hidden') === '1' } catch { return false } })
+  const [barAnim, setBarAnim] = useState(false)
+  const toggleBar = React.useCallback(() => {
+    const next = !barHidden
+    setBarAnim(true)
+    setBarHidden(next)
+    try { next ? localStorage.setItem('cp_titlebar_hidden', '1') : localStorage.removeItem('cp_titlebar_hidden') } catch { /* storage blocked */ }
+  }, [barHidden])
+  React.useEffect(() => {
+    if (!barAnim) return undefined
+    const ms = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cp-dur')) || 0
+    const t = setTimeout(() => setBarAnim(false), ms + 80)
+    return () => clearTimeout(t)
+  }, [barAnim])
+  const openSettingsAppearance = React.useCallback(() => { setSettingsInitialTab('appearance'); setSettingsOpen(true) }, [])
   const [fading, setFading] = React.useState(false)
   // Keeps Settings on screen for its exit animation (all close paths — ✕,
   // backdrop, Escape — just set settingsOpen false).
@@ -129,6 +146,9 @@ export default function App() {
   useScrollLock(settingsPresence.mounted)
 
   const isLauncherHome = !activeCalculator
+  // The title bar only hides inside a tool: Home has no row to hold the logo, so it always shows the full bar.
+  // The saved choice (barHidden) is untouched and applies again when a tool opens.
+  const titleBarHidden = barHidden && !isLauncherHome
 
   // Same bottom offset the Resume Briefing pill uses below — shared so the
   // page can reserve equivalent space at the end of scrollable content,
@@ -318,22 +338,27 @@ export default function App() {
         {/* Header + top navigation: one block that stays fixed at the top while the page scrolls (index.css
             .cb-top-chrome; not on a phone held sideways). Both have opaque backgrounds, so nothing shows
             through. z-index 30: above the page's own menus (10), below every pop-up window (400+). */}
-        <div ref={chromeRef} className="cb-top-chrome">
-        {/* ── Header ──────────────────────────────────────────────────── */}
+        <div ref={chromeRef} className="cb-top-chrome" data-bar-hidden={titleBarHidden} data-bar-anim={barAnim}>
+        {/* Status-bar band (notch / clock area): stays when the title bar hides, so the row below never slides under it. */}
+        <div style={{ height: 'calc(env(safe-area-inset-top) + var(--ios-edge, 0px))', background: 'var(--cb-surface-0)' }} />
+        {/* ── Header: collapses to nothing when hidden (tap the logo) ──── */}
+        <div className="cp-collapse" data-open={!titleBarHidden}>
+        <div className="cp-collapse-in" {...(titleBarHidden ? { inert: '' } : {})}>
         <header style={{
           // Top 11px matches the status-bar band + top-edge strip (surface-0), then
           // fades into the gradient so no border shows where they meet.
           background: 'linear-gradient(180deg, var(--cb-surface-0) 0, var(--cb-surface-0) 11px, transparent 44px), linear-gradient(135deg, var(--cb-surface-0) 0%, var(--cb-surface-1) 60%, var(--cb-surface-0) 100%)',
           borderBottom: '1px solid var(--cp-border)',
-          paddingTop: 'calc(env(safe-area-inset-top) + var(--ios-edge, 0px))',
         }}>
           <div className="cp-header-row" style={{ maxWidth: 960, margin: '0 auto', display: 'flex',
             alignItems: 'center', justifyContent: 'space-between', paddingRight: 24 }}>
 
             {/* minWidth:0 lets this shrink instead of pushing the settings
                 button off-screen at large font-scale on a narrow phone. */}
-            <div style={{ minWidth: 0, overflow: 'hidden' }}>
+            <div style={{ minWidth: 0, overflow: 'hidden', position: 'relative' }}>
               <BrandBanner subtitle="PILOT UTILITY SUITE" />
+              {/* Transparent tap target over the logo mark (the kit's banner stays untouched) */}
+              {!isLauncherHome && <button type="button" className="cp-logotap" onClick={toggleBar} aria-label="Hide title bar" title="Hide title bar" />}
             </div>
 
             <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
@@ -357,12 +382,18 @@ export default function App() {
             </div>
           </div>
         </header>
+        </div>
+        </div>
 
-        {/* ── Navigation chrome (top): inside a tool only; Home has the launcher itself ── */}
-        {!isLauncherHome && (
-          <LauncherBackBar calc={currentCalc} calcs={CALCULATORS}
-            onHome={() => guardLeave(() => setActiveCalculator(null))} onSelect={handleSelectCalculator} />
-        )}
+        {/* ── Top row: inside a tool only. With the title bar hidden it also holds the logo and Settings ── */}
+        <div className="cp-collapse" data-open={!isLauncherHome}>
+          <div className="cp-collapse-in" {...(isLauncherHome ? { inert: '' } : {})}>
+            <LauncherBar calc={currentCalc} calcs={CALCULATORS}
+              onHome={isLauncherHome ? undefined : () => guardLeave(() => setActiveCalculator(null))}
+              onSelect={handleSelectCalculator} onShowBar={toggleBar} onSettings={openSettingsAppearance}
+              updateAvailable={update.needRefresh} />
+          </div>
+        </div>
         </div>
 
         {/* ── Main content ─────────────────────────────────────────────── */}

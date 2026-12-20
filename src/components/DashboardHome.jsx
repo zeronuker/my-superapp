@@ -85,7 +85,8 @@ export default function DashboardHome({ onSelect, widgets = { utc: true, prayer:
   if (!showUtc && !showPrayer && !showMetar) return null
 
   return (
-    <div style={{ marginBottom: 28 }}>
+    // cp-launcher = the same 720px centred column as the tool cards below
+    <div className="cp-launcher" style={{ marginBottom: 28 }}>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
 
         {/* UTC clock */}

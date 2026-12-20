@@ -122,7 +122,7 @@ Every UI change (new screen, feature, fix, dialog, toast, animation) follows `br
   of the same height so Home never jumps.
   Home layout: the FAVOURITES row is a single row of 6 small tiles (3 + 3 under 700px); the groups under it are the
   old big cards in the auto-fill grid (max width 720, 2 columns on a phone), so Home scrolls like it always did. Inside a tool the bar is
-  ◄ HOME + the tool's name with a ▾ menu (`LauncherBackBar`) listing every tool by group, so a tool-to-tool jump is 2 taps;
+  a home icon + the tool's name with a ▾ menu (`LauncherBar`) listing every tool by group, so a tool-to-tool jump is 2 taps;
   it goes through `handleSelectCalculator`, so the Duty Log's leave guard still asks first. Tool slide direction follows
   the `CALCULATORS` order. `scripts/check-fit.mjs` counts tools with `.cp-launcher-grid .cp-launch-card` (favourites
   copies live in `.cp-fav-grid`, so they are not counted twice).
@@ -156,7 +156,7 @@ Every UI change (new screen, feature, fix, dialog, toast, animation) follows `br
   offline and avoid triggering network calls that prompt the user. The service
   worker precaches the build output.
 
-- **Fixed header (`App.jsx`)** — the logo header and the tool bar (◄ HOME + tool switcher, shown inside a tool only) sit in one
+- **Fixed header (`App.jsx`)** — the logo header and the tool bar (home icon + tool switcher, shown inside a tool only) sit in one
   `.cb-top-chrome` block (sticky, z-index 30), so they stay in view on every screen EXCEPT a phone held sideways
   (`landscape` + `max-height: 500px`, like the Duty Log's phone-landscape rule: 110 px of 390 was too much), where
   they scroll away and every offset is 0 (an iPad in landscape keeps them fixed). Its height is published as
@@ -165,6 +165,10 @@ Every UI change (new screen, feature, fix, dialog, toast, animation) follows `br
   `scroll-padding-top` keeps scrolled-into-view things below it. New sticky-to-top elements must use it. The
   landscape-compact pane is zoomed 0.82, so it rescales `--cb-top-chrome` from `--cb-top-chrome-base`. On a phone the block is 110 px
   inside a tool and just the header on Home; both bars must keep opaque backgrounds.
+  Inside a tool, tapping the logo (`.cp-logotap`) hides the title bar: the header and the tool bar each sit in a
+  `.cp-collapse` (grid rows 1fr to 0fr, animated only while `data-bar-anim` is on, so opening a tool stays instant),
+  and the tool bar then also shows the logo and Settings (`.cp-rowextra`): logo, home, settings, tool menu at the far right.
+  The choice is saved per device (`cp_titlebar_hidden`) and applies only inside a tool; Home always shows the full bar.
 
 ## Deploy
 

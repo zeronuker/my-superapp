@@ -1,10 +1,12 @@
 /**
  * Navigation chrome — the launcher only:
  *   Home        → FAVOURITES row (small tiles you pin with the star) + every tool in its group as big cards (LauncherGrid)
- *   inside tool → slim bar: ◄ HOME, and the tool's name with a menu to jump to any other tool (LauncherBackBar)
+ *   inside tool → slim bar: a home icon, and the tool's name with a menu to jump to any other tool (LauncherBar)
  */
 
 import { useState, useEffect, useRef } from 'react'
+import BrandBanner from '@brand/BrandBanner'
+import SettingsIcon from '@brand/SettingsIcon'
 import { TabIcon } from './TabIcon'
 import { usePresence, animDurationMs } from '../useTransitionAnim'
 import { showAlert } from '../alertBus'
@@ -121,8 +123,11 @@ export function LauncherGrid({ calcs, favourites, onFavourites, onSelect }) {
   )
 }
 
-// Slim bar shown above a tool: ◄ HOME on the left, the tool's name on the right with a menu of every tool.
-export function LauncherBackBar({ calc, calcs, onHome, onSelect }) {
+// The top row. Inside a tool: a home icon on the left and the tool's name on the right with a menu of every tool.
+// With the title bar hidden (barHidden) the row also carries the logo (tap: show the title bar) and Settings, in
+// the order logo, home, settings ... tool menu. The logo and Settings slide in and out (index.css .cp-rowextra).
+// The row only exists inside a tool; the launcher home always shows the full title bar.
+export function LauncherBar({ calc, calcs, onHome, onSelect, onShowBar, onSettings, updateAvailable }) {
   const [open, setOpen] = useState(false)
   const presence = usePresence(open)
   const btnRef = useRef(null)
@@ -145,15 +150,39 @@ export function LauncherBackBar({ calc, calcs, onHome, onSelect }) {
   }, [open])
 
   return (
-    <nav aria-label="Navigation" style={{
-      background: 'var(--cp-bg3)', borderBottom: '1px solid var(--cp-border)', padding: '0 24px',
+    <nav aria-label="Navigation" className="cp-navrow" style={{
+      background: 'var(--cp-bg3)', borderBottom: '1px solid var(--cp-border)',
     }}>
-      <div style={{ maxWidth: 960, margin: '0 auto', position: 'relative', display: 'flex', alignItems: 'center',
-        justifyContent: 'space-between', gap: 12, padding: '8px 0' }}>
-        <button onClick={onHome} className="cp-btn"
-          style={{ padding: '5px 12px', fontSize: 11, letterSpacing: '0.12em', flexShrink: 0 }}>
-          ◄ HOME
-        </button>
+      {/* Side padding is in index.css (.cp-navrow-in) and matches .cp-main, so the buttons line up with the tool card */}
+      <div className="cp-navrow-in" style={{ maxWidth: 960, margin: '0 auto', position: 'relative', display: 'flex', alignItems: 'center',
+        justifyContent: 'space-between', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
+          <div className="cp-rowextra cp-rowextra-mark">
+            <button type="button" className="cp-rowmark" onClick={onShowBar} aria-label="Show title bar" title="Show title bar">
+              <span className="cp-rowmark-clip" aria-hidden="true"><BrandBanner /></span>
+            </button>
+          </div>
+          {onHome && (
+            <button type="button" onClick={onHome} className="cp-btn cp-rowbtn" aria-label="Home" title="Home">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">
+                <path d="M3 11 12 3l9 8" /><path d="M5 10v10h5v-6h4v6h5V10" />
+              </svg>
+            </button>
+          )}
+          <div className="cp-rowextra cp-rowextra-gear">
+            <button type="button" className="cp-btn cp-rowbtn" onClick={onSettings} style={{ position: 'relative' }}
+              title={updateAvailable ? 'Settings · update available' : 'Settings'} aria-label="Open settings">
+              <SettingsIcon size={16} />
+              {updateAvailable && (
+                <span style={{
+                  position: 'absolute', top: -2, right: -2, width: 9, height: 9, borderRadius: '50%',
+                  background: 'var(--cp-acc)', border: '1px solid var(--cp-bg2)',
+                }} />
+              )}
+            </button>
+          </div>
+        </div>
         {calc && (
           <button type="button" ref={btnRef} className="cp-btn cp-switch-btn" aria-haspopup="menu" aria-expanded={open}
             onClick={() => setOpen(o => !o)}>

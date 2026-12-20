@@ -419,7 +419,7 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
   .cp-fav-grid .cp-launch-name { font-size: 9px; letter-spacing: 0.03em; }
 }
 
-/* ── Tool switcher (slim bar inside a tool, LauncherBackBar) ── */
+/* ── Tool switcher (slim bar inside a tool, LauncherBar) ── */
 .cp-switch-btn { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 5px 12px; font-size: 11px; letter-spacing: 0.12em; color: var(--cp-acc); }
 .cp-switch-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cp-switch-menu {
@@ -896,6 +896,62 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
   .cb-top-chrome { position: static; }
   :root { --cb-top-chrome-base: 0px; }
   html { scroll-padding-top: 0; }
+}
+
+/* ── Title bar hide (tap the logo) ──────────────────────────────────────────
+   The header and the top row each sit in a .cp-collapse: a one-cell grid whose row goes 1fr <-> 0fr, which
+   animates height without measuring it. data-bar-anim is on only while a hide/show plays, so opening a tool
+   (which also adds/removes the row) stays instant. With animations off --cp-dur is 0ms and it all snaps.
+   The wrapper clips while it moves or is closed, but not when open, so the tool menu can hang below the row. */
+.cp-collapse { display: grid; grid-template-rows: 0fr; }
+.cp-collapse[data-open="true"] { grid-template-rows: 1fr; }
+.cp-collapse-in { min-height: 0; overflow: hidden; }
+.cp-collapse[data-open="true"] > .cp-collapse-in { overflow: visible; }
+.cp-collapse[data-open="false"] > .cp-collapse-in { opacity: 0; visibility: hidden; }
+.cb-top-chrome[data-bar-anim="true"] .cp-collapse { transition: grid-template-rows var(--cp-dur) var(--cb-ease); }
+.cb-top-chrome[data-bar-anim="true"] .cp-collapse > .cp-collapse-in {
+  overflow: hidden; transition: opacity var(--cp-dur) var(--cb-ease), visibility 0s linear var(--cp-dur);
+}
+.cb-top-chrome[data-bar-anim="true"] .cp-collapse[data-open="true"] > .cp-collapse-in { transition: opacity var(--cp-dur) var(--cb-ease), visibility 0s; }
+
+/* Tap target over the logo mark in the title bar (banner padding 20px, 8px on narrow phones) */
+.cp-logotap { position: absolute; left: 20px; top: 0; bottom: 0; width: 64px; padding: 0; border: 0; background: none; cursor: pointer; }
+.cp-logotap:focus-visible { outline: 2px solid var(--cp-acc); outline-offset: -2px; }
+@media (max-width: 520px) { .cp-logotap { left: 8px; } }
+
+/* Top row buttons share one size (a 40px touch target on phones and tablets, 32px above 880px, like Settings) */
+:root { --cp-rowbtn: 32px; --cp-rowscale: 0.5; }
+@media (max-width: 880px) { :root { --cp-rowbtn: 40px; --cp-rowscale: 0.625; } }
+/* Row side padding = .cp-main side padding (24px, 12px up to 520px, 8px up to 340px), so the home icon, logo and tool menu
+   sit on the same left and right edges as the tool card below */
+.cp-navrow-in { padding: 8px 24px; }
+@media (max-width: 520px) { .cp-navrow-in { padding-left: 12px; padding-right: 12px; } }
+@media (max-width: 340px) { .cp-navrow-in { padding-left: 8px; padding-right: 8px; } }
+/* Narrowest phones (up to 380px): logo, home, Settings and the tool menu only fit one row if the buttons and side margins shrink */
+@media (max-width: 380px) {
+  :root { --cp-rowbtn: 36px; --cp-rowscale: 0.5625; }
+  .cp-navrow-in { gap: 8px !important; }
+  .cp-navrow .cp-switch-btn { padding-left: 8px; padding-right: 8px; gap: 5px; }
+}
+.cp-rowbtn { width: var(--cp-rowbtn); height: var(--cp-rowbtn); padding: 0; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+/* Logo in the row: the kit's banner scaled down and cropped to its mark */
+.cp-rowmark { display: block; padding: 0; border: 0; border-radius: 4px; background: none; cursor: pointer; flex-shrink: 0; }
+.cp-rowmark:focus-visible { outline: 2px solid var(--cp-acc); outline-offset: 2px; }
+.cp-rowmark-clip { display: block; position: relative; width: var(--cp-rowbtn); height: var(--cp-rowbtn); overflow: hidden; }
+.cp-rowmark-clip > .cb-banner { left: calc(-20px * var(--cp-rowscale)); top: calc(-1px * var(--cp-rowscale));
+  transform: scale(var(--cp-rowscale)); transform-origin: 0 0; pointer-events: none; }
+/* Logo and Settings slide in beside Home while the title bar is hidden */
+.cp-rowextra { display: flex; overflow: hidden; max-width: 0; opacity: 0; visibility: hidden; }
+.cp-rowextra-mark > button { margin-right: 8px; }
+.cp-rowbtn + .cp-rowextra-gear > button { margin-left: 8px; }
+.cb-top-chrome[data-bar-hidden="true"] .cp-rowextra { max-width: calc(var(--cp-rowbtn) + 12px); opacity: 1; visibility: visible; }
+/* Clip only while sliding or closed: once open, let the button's shadow show like the Home button's */
+.cb-top-chrome[data-bar-hidden="true"]:not([data-bar-anim="true"]) .cp-rowextra { overflow: visible; }
+.cb-top-chrome[data-bar-anim="true"] .cp-rowextra {
+  transition: max-width var(--cp-dur) var(--cb-ease), opacity var(--cp-dur) var(--cb-ease), visibility 0s linear var(--cp-dur);
+}
+.cb-top-chrome[data-bar-anim="true"][data-bar-hidden="true"] .cp-rowextra {
+  transition: max-width var(--cp-dur) var(--cb-ease), opacity var(--cp-dur) var(--cb-ease), visibility 0s;
 }
 
 /* ── Settings window (brand-kit SettingsWindow) ──────────────────────────
