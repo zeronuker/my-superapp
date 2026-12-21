@@ -30,7 +30,7 @@ function Row({ e, today, leaving, onRemove }) {
           <div style={{ height: '100%', width: `${yearShare(days) * 100}%`, background: color, transition: 'width var(--cp-dur) var(--cb-ease)' }} />
         </div>
       </div>
-      <button onClick={() => onRemove(e.id)} aria-label={`Remove ${e.text}`} className="cp-btn" style={{ width: 28, height: 28, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', color: 'var(--cp-red)', fontSize: 12, lineHeight: 1, flexShrink: 0 }}>✕</button>
+      <button onClick={() => onRemove(e.id)} aria-label={`Remove ${e.text}`} className="cp-btn" style={{ width: 28, height: 28, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', border: '1px solid color-mix(in srgb, var(--cp-red) 40%, transparent)', background: 'color-mix(in srgb, var(--cp-red) 10%, var(--cb-surface-2))', color: 'var(--cp-red)', fontSize: 12, lineHeight: 1, flexShrink: 0 }}>✕</button>
     </div>
   )
 }
@@ -68,7 +68,7 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onRemove }) {
         </div>
       </Card>
       {list.length === 0
-        ? <div style={{ fontFamily: mono, fontSize: 11, color: 'var(--cp-dim)', lineHeight: 1.6 }}>Nothing yet. Add a licence, medical or passport date and the days left show here.</div>
+        ? <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-dim)', lineHeight: 1.6 }}>Nothing yet. Add a licence, medical or passport date and the days left show here.</div>
         : sortByDate(list).map(e => <Row key={e.id} e={e} today={today} leaving={leavingId === e.id} onRemove={onRemove} />)}
     </div>
   )

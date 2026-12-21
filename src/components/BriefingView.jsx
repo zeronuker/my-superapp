@@ -611,7 +611,7 @@ const RouteMap = forwardRef(function RouteMap({ dep, arr, destAltList, eraList, 
 function BriefingPromptModal({ onDismiss, closing, children }) {
   return (
     <div onClick={onDismiss} className={`cp-backdrop-in${closing ? ' is-closing' : ''}`} style={{
-      position: 'fixed', inset: 0, zIndex: 400, background: 'rgba(0,0,0,0.6)',
+      position: 'fixed', inset: 0, zIndex: 400, background: 'var(--cb-scrim)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
     }}>
       <ChamferFrame onClick={e => e.stopPropagation()} className={`cp-pop-in${closing ? ' is-closing' : ''}`} pad="18px" style={{
@@ -1105,7 +1105,7 @@ export default function BriefingView() {
       onClick={requestClose}
       className={`cp-backdrop-in${closing ? ' is-closing' : ''}`}
       style={{
-        position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.55)',
+        position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cb-scrim)',
         display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
         padding: '24px 16px', overflowY: 'auto',
       }}

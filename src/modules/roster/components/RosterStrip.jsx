@@ -11,7 +11,7 @@ function Avatar({ rid, roster, color, size, master, compared, leaving, onClick, 
     <button onClick={onClick} data-rid={rid} aria-label={label} className={`cp-roster-pop${leaving ? ' is-closing' : ''}`} style={{
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flexShrink: 0, minWidth: master ? 70 : 54,
       background: 'none', border: 'none', cursor: master ? 'default' : 'pointer', padding: '2px 0',
-      opacity: master || compared ? 1 : 0.55, transition: 'opacity 0.15s',
+      opacity: master || compared ? 1 : 0.55, transition: 'opacity var(--cp-dur) var(--cb-ease)',
     }}>
       <span style={{
         position: 'relative', width: size, height: size, borderRadius: '50%', flexShrink: 0,
@@ -57,13 +57,14 @@ export default function RosterStrip({ master, others, colorOf, compareN, leaving
   // Slide each avatar from where it was to where it is now (a tap moves it to the front).
   useLayoutEffect(() => {
     const ms = animDurationMs()
+    const spring = getComputedStyle(document.documentElement).getPropertyValue('--cb-spring').trim() || 'ease'
     const next = {}
     rowRef.current?.querySelectorAll('[data-rid]').forEach(el => {
       const left = el.getBoundingClientRect().left
       next[el.dataset.rid] = left
       const was = lefts.current[el.dataset.rid]
       if (ms && was != null && Math.abs(was - left) > 1 && el.animate) {
-        el.animate([{ transform: `translateX(${was - left}px)` }, { transform: 'none' }], { duration: ms * 1.5, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
+        el.animate([{ transform: `translateX(${was - left}px)` }, { transform: 'none' }], { duration: ms * 2.2, easing: spring })
       }
     })
     lefts.current = next

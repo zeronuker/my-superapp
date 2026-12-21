@@ -22,13 +22,13 @@ function Ftl({ r, duty }) {
     <div style={{ margin: '8px 0', padding: '8px 10px', border: `1px solid color-mix(in srgb, ${color} 55%, transparent)`, borderLeft: `4px solid ${color}`, borderRadius: 4 }}>
       <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.16em', color: 'var(--cp-dim)' }}>FTL · CAAM CAD 1901</div>
       {f.state === 'error'
-        ? <div style={{ fontSize: 11, color: 'var(--cp-dim)', marginTop: 3 }}>Could not check this duty: {f.error}</div>
+        ? <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 11, color: 'var(--cp-dim)', marginTop: 3 }}>Could not check this duty: {f.error}</div>
         : <>
             <div style={{ fontFamily: mono, fontSize: 12, fontWeight: 500, color, marginTop: 3 }}>{FTL_TEXT[f.state]} · {f.marginMin >= 0 ? `${minToHm(f.marginMin)} spare` : `${minToHm(-f.marginMin)} over`}</div>
             <div style={{ fontFamily: mono, fontSize: 10.5, color: 'var(--cp-txt)', marginTop: 3 }}>
               Planned FDP {minToHm(f.plannedMin)} · maximum {minToHm(f.maxMin)} (table {f.table}, report band {f.band}){f.restMin != null ? ` · rest before ${minToHm(f.restMin)}` : ''}
             </div>
-            <div style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--cp-dim)', marginTop: 4, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 10.5, color: 'var(--cp-dim)', marginTop: 4, lineHeight: 1.5 }}>
               Per duty only, acclimatised to base, standard crew. Weekly and monthly limits are not checked.
             </div>
           </>}
@@ -46,14 +46,14 @@ export default function DutyDetail({ detail, onClose, onOpenLog }) {
     <Sheet open={open} onClose={onClose}
       title={cell ? `${dowOf(cell.date).toUpperCase()} ${shortDate(cell.date).toUpperCase()}` : ''}
       subtitle={r ? `${r.person?.name ?? ''} · ${KIND_LABEL[cell.kind]}` : ''}>
-      {cell && cell.duties.length === 0 && <div style={{ fontSize: 12, color: 'var(--cp-dim)' }}>No duty on this day.</div>}
+      {cell && cell.duties.length === 0 && <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-dim)' }}>No duty on this day.</div>}
       {cell && cell.duties.map((d, i) => (
         <div key={i} style={{ marginBottom: 14 }}>
           <div style={{ fontFamily: mono, fontSize: 12, fontWeight: 500, color: KIND_COLOR[d.kind], marginBottom: 4 }}>
             {d.code}{d.kind === 'flight' ? ` · ${routeOf(d)}` : ''}{d.label ? ` · ${d.label}` : ''}
           </div>
           {(d.kind === 'awol' || d.kind === 'other') && (
-            <div style={{ fontSize: 11, color: 'var(--cp-red)', marginBottom: 6 }}>The roster marks this "{d.code}": check it with crewing. It is not counted as a free day.</div>
+            <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 11, color: 'var(--cp-red)', marginBottom: 6 }}>The roster marks this "{d.code}": check it with crewing. It is not counted as a free day.</div>
           )}
           <div style={row}><span style={{ color: 'var(--cp-dim)' }}>{d.kind === 'flight' ? 'Report' : 'Starts'}</span><span style={{ fontFamily: mono }}>{hm(d.report, tz)} ({utcHm(d.report)})</span></div>
           <div style={row}><span style={{ color: 'var(--cp-dim)' }}>{d.kind === 'flight' ? 'Release' : 'Ends'}</span><span style={{ fontFamily: mono }}>{hm(d.release, tz)} ({utcHm(d.release)}){msToLocal(Date.parse(d.release), tz).date > msToLocal(Date.parse(d.report), tz).date ? ' ⁺¹' : ''}</span></div>

@@ -12,7 +12,7 @@ export default function ImportSheet({ results, onClose }) {
           return (
             <div key={i} style={{ marginBottom: 12, padding: 10, border: '1px solid color-mix(in srgb, var(--cp-red) 50%, transparent)', borderRadius: 4 }}>
               <div style={{ fontFamily: mono, fontSize: 11, color: 'var(--cp-red)', wordBreak: 'break-all' }}>✕ {res.name}</div>
-              <div style={{ fontSize: 12, color: 'var(--cp-txt)', marginTop: 4 }}>{res.error}</div>
+              <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-txt)', marginTop: 4 }}>{res.error}</div>
             </div>
           )
         }
@@ -32,7 +32,7 @@ export default function ImportSheet({ results, onClose }) {
               <div style={{ marginTop: 8 }}>
                 <div style={{ fontFamily: mono, fontSize: 10, letterSpacing: '0.1em', color: 'var(--cp-orange)', marginBottom: 3 }}>TO CHECK ({checks.length})</div>
                 {checks.map((c, k) => (
-                  <div key={k} style={{ fontSize: 11, color: 'var(--cp-txt)', padding: '2px 0' }}>
+                  <div key={k} style={{ fontFamily: 'var(--cb-font-body)', fontSize: 11, color: 'var(--cp-txt)', padding: '2px 0' }}>
                     {c.raw && <span style={{ fontFamily: mono, color: 'var(--cp-dim)' }}>{c.raw} — </span>}{c.reason}
                   </div>
                 ))}

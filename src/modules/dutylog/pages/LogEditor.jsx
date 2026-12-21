@@ -396,7 +396,7 @@ function RemarksModal({ sector, index, onSave, onCancel, closing }) {
   // in the visible area above the on-screen keyboard (see keyboardArea.js).
   return createPortal(
     <div ref={wrapRef} className={`cp-backdrop-in${closing ? ' is-closing' : ''}`} style={{
-      position: 'fixed', top: 'var(--kb-top, 0px)', left: 0, right: 0, height: 'var(--kb-h, 100%)', transition: 'top 0.15s ease, height 0.15s ease', background: 'rgba(0,0,0,0.72)',
+      position: 'fixed', top: 'var(--kb-top, 0px)', left: 0, right: 0, height: 'var(--kb-h, 100%)', transition: 'top 0.15s ease, height 0.15s ease', background: 'var(--cb-scrim)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18, zIndex: 5,
     }}>
       <ChamferFrame className={`cp-pop-in${closing ? ' is-closing' : ''}`} pad="14px"

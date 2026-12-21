@@ -12,7 +12,7 @@ export default function Sheet({ open, title, subtitle, onClose, children, maxWid
   if (!presence.mounted) return null
   return createPortal(
     <div className={`cp-backdrop-in${presence.closing ? ' is-closing' : ''}`} onClick={onClose} style={{
-      position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.55)',
+      position: 'fixed', inset: 0, zIndex: 1000, background: 'var(--cb-scrim)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
     }}>
       <ChamferFrame className={`cp-pop-in${presence.closing ? ' is-closing' : ''}`} onClick={e => e.stopPropagation()}

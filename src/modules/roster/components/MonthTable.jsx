@@ -1,6 +1,5 @@
 import { useRef } from 'react'
 import PixelAvatar from './PixelAvatar'
-import OverlayScroll from './OverlayScroll'
 import { animDurationMs } from '../../../useTransitionAnim'
 import { dayCell, periodDates, baseTzOf, routeShort, covers, jumpDate } from '../../../utils/rosterCompare'
 import { msToLocal } from '../../../utils/rosterTime'
@@ -106,9 +105,9 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
   }
   return (
     <div>
-      <OverlayScroll scrollRef={boxRef} insetRef={headRef} className="cp-roster-scroll" style={{ border: '1px solid var(--cp-border)', borderRadius: 4 }}>
-        <div style={{ padding: '0 18px 0 8px' }}>
-        <div ref={headRef} style={{ display: 'grid', gridTemplateColumns: grid, gap: 0, position: 'sticky', top: 0, zIndex: 5, margin: '0 -18px 0 -8px', padding: '0 18px 0 8px' }}>
+      <div ref={boxRef} className="cp-roster-scroll" style={{ position: 'relative', overflowY: 'auto', overflowX: 'hidden', border: '1px solid var(--cp-border)', borderRadius: 4 }}>
+        <div style={{ padding: '0 8px' }}>
+        <div ref={headRef} style={{ display: 'grid', gridTemplateColumns: grid, gap: 0, position: 'sticky', top: 0, zIndex: 5, margin: '0 -8px', padding: '0 8px' }}>
           <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {jumpTo && (
               <button onClick={jump} aria-label="Jump to yesterday and today" title="Jump to yesterday + today" className="cp-btn" style={{
@@ -141,7 +140,7 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
                 </div>
                 <div style={{ position: 'absolute', top: 6, right: 4, bottom: 4, width: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between' }}>
                   <button onClick={() => onRemove(rec.id)} aria-label={`Remove ${p.name}`} className="cp-btn" style={{
-                    width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', color: 'var(--cp-red)', fontSize: 11, lineHeight: 1,
+                    width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', border: '1px solid color-mix(in srgb, var(--cp-red) 40%, transparent)', background: 'color-mix(in srgb, var(--cp-red) 10%, var(--cb-surface-2))', color: 'var(--cp-red)', fontSize: 11, lineHeight: 1,
                   }}>✕</button>
                   {master && (
                     <button onClick={onIcs} aria-label="Download your roster as a calendar file" title="Download calendar (.ics)" className="cp-btn" style={{
@@ -168,7 +167,7 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
         {/* room under the last day, so the jump can put yesterday at the top whatever the date */}
         <div aria-hidden="true" className="cp-roster-scroll" />
         </div>
-      </OverlayScroll>
+      </div>
     </div>
   )
 }

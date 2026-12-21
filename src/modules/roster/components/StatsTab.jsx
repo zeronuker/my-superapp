@@ -69,7 +69,7 @@ function Master({ rec, others, todayIso }) {
           ))}
         </>
       )}
-      <div style={{ marginTop: 12, fontFamily: mono, fontSize: 10.5, color: s.printedMismatch.length ? 'var(--cp-orange)' : s.printedChecked ? 'var(--cp-green)' : 'var(--cp-dim)' }}>
+      <div style={{ marginTop: 12, fontFamily: 'var(--cb-font-body)', fontSize: 11, color: s.printedMismatch.length ? 'var(--cp-orange)' : s.printedChecked ? 'var(--cp-green)' : 'var(--cp-dim)' }}>
         {s.printedMismatch.length
           ? `! Differs from the printed totals: ${s.printedMismatch.join('; ')}`
           : s.printedChecked ? '✓ Totals match the figures printed on the roster' : 'The roster prints no totals to check against'}

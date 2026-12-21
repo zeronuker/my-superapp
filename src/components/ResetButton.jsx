@@ -53,7 +53,7 @@ export default function ResetButton({ onReset, scoped = false, hasUnsavedBriefin
           className={`cp-backdrop-in${presence.closing ? ' is-closing' : ''}`}
           onClick={() => setOpen(false)}
           style={{
-            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)',
+            position: 'fixed', inset: 0, background: 'var(--cb-scrim)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             zIndex: 1000, padding: 16,
           }}

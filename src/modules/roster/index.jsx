@@ -11,7 +11,8 @@ import { buildIcs, icsName } from '../../utils/rosterIcs'
 import { dutyLogPrefill } from '../../utils/rosterDutyLog'
 import useDutyLogStore, { blankSector, blankCrew } from '../dutylog/store/dutylogStore'
 import { useCalculatorStore } from '../../store/calculatorStore'
-import { animDurationMs } from '../../useTransitionAnim'
+import { animDurationMs, useTransitionAnim } from '../../useTransitionAnim'
+import TabLoading from '../../components/TabLoading'
 import { personColor, shortDate, untilText } from './rosterUi'
 import RosterStrip from './components/RosterStrip'
 import LiveStatus from './components/LiveStatus'
@@ -23,6 +24,7 @@ import StatsTab from './components/StatsTab'
 import ExpiryTab from './components/ExpiryTab'
 
 const mono = 'var(--cb-font-mono)'
+const body = 'var(--cb-font-body)'
 const ROOT = { fontFamily: mono, letterSpacing: '0.04em' }
 const TABS = [{ id: 'roster', label: 'ROSTER' }, { id: 'overlaps', label: 'OVERLAPS' }, { id: 'stats', label: 'STATISTICS' }, { id: 'expiry', label: 'EXPIRY' }]
 const MASTER_PX = 46 + 190 // date column + the master's column
@@ -59,6 +61,16 @@ function Clock({ tz, base }) {
   )
 }
 
+// The empty-state calendar, stroked with the brand gradient.
+function EmptyIcon() {
+  return (
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block', margin: '0 auto' }}>
+      <defs><linearGradient id="cp-roster-empty" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="var(--cb-mint)" /><stop offset="0.55" stopColor="var(--cb-blue)" /><stop offset="1" stopColor="var(--cb-violet)" /></linearGradient></defs>
+      <g stroke="url(#cp-roster-empty)"><rect x="3" y="4.5" width="18" height="16" rx="1.5" /><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 13.5h3M13.5 13.5h3M7.5 17h3" /></g>
+    </svg>
+  )
+}
+
 function useNow(ms = 15000) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t) }, [ms])
@@ -68,6 +80,8 @@ function useNow(ms = 15000) {
 export default function RosterModule() {
   const { ready, records, order, masterId, loadError, load, importFiles, bringToFront, makeMaster, remove, expiry, addExpiry, removeExpiry } = useRosterStore()
   const [tab, setTab] = useState('roster')
+  const animStyle = useCalculatorStore(s => s.settings.animStyle)
+  const tabAnim = useTransitionAnim(tab, TABS.map(t => t.id), animStyle)
   const [results, setResults] = useState(null)
   const [detail, setDetail] = useState(null)
   const [removing, setRemoving] = useState(null)
@@ -166,7 +180,7 @@ export default function RosterModule() {
   }
 
   const header = (
-    <ModuleHeader large title="ROSTER" subtitle="CREW SCHEDULES" action={
+    <ModuleHeader title="ROSTER" subtitle="CREW SCHEDULES" action={
       <Clock tz={baseTz} base={master?.roster.person?.base ?? 'KUL'} />
     } />
   )
@@ -178,17 +192,18 @@ export default function RosterModule() {
 
   const input = <input ref={fileRef} type="file" accept="application/pdf,.pdf" multiple onChange={pick} aria-label="Import roster PDF" style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }} />
 
-  if (!ready) return <div ref={rootRef} style={ROOT}>{header}<div style={{ fontFamily: mono, fontSize: 11, color: 'var(--cp-dim)' }}>OPENING…</div></div>
+  if (!ready) return <div ref={rootRef} style={ROOT}>{header}<TabLoading compact /></div>
 
   if (!master) {
     return (
       <div ref={rootRef} style={ROOT}>
         {header}
         {input}
-        {loadError && <div style={{ color: 'var(--cp-red)', fontSize: 12, marginBottom: 10 }}>{loadError}</div>}
-        <div style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg2)', borderRadius: 4, padding: 18 }}>
-          <div style={{ fontFamily: mono, fontSize: 13, fontWeight: 500, letterSpacing: '0.08em', color: 'var(--cp-txt)', marginBottom: 6 }}>NO ROSTER YET</div>
-          <div style={{ fontSize: 12, color: 'var(--cp-dim)', lineHeight: 1.6, marginBottom: 14 }}>
+        {loadError && <div style={{ fontFamily: body, color: 'var(--cp-red)', fontSize: 12, marginBottom: 10 }}>{loadError}</div>}
+        <div style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg2)', borderRadius: 4, padding: '28px 18px', textAlign: 'center' }}>
+          <EmptyIcon />
+          <div style={{ fontFamily: 'var(--cb-font-display)', fontSize: 20, fontWeight: 700, letterSpacing: '0.06em', margin: '12px 0 8px', background: 'var(--cb-grad)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>NO ROSTER YET</div>
+          <div style={{ fontFamily: body, fontSize: 12, color: 'var(--cp-dim)', lineHeight: 1.6, marginBottom: 16, maxWidth: 460, marginLeft: 'auto', marginRight: 'auto' }}>
             Import your own roster PDF first: it becomes the master. Then add rosters other crew sent you to see who is free when, and what each person is doing now.
             Supported: Batik Air (list and calendar layouts) and Firefly. The PDFs are read on this device only.
           </div>
@@ -209,7 +224,7 @@ export default function RosterModule() {
       <RosterStrip master={master} others={others} colorOf={colorOf} compareN={compareN} leavingId={leavingId}
         onPick={bringToFront} onImport={() => fileRef.current?.click()} importDisabled={busy || Object.keys(records).length >= MAX_ROSTERS} />
       <ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={14} />
-      <div key={tab} className="cp-roster-fade">
+      <div key={tab} className={tabAnim.className} style={tabAnim.style}>
         {tab === 'roster' && (
           <div key={recs.map(r => r.id).join('|')} className="cp-roster-fade">
             <LiveStatus recs={recs} colorOf={colorOf} nowMs={nowMs} freeNext={freeNext} />

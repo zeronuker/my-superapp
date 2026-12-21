@@ -25,8 +25,8 @@
   --cp-green:   #4ade80;
   --cp-actual:  #9be84f;   /* CVR's recorded (actual) figures on the Flight Details tab */
   --cp-yellow:  #fcd34d;
-  --cp-weekend: #ff8a65;   /* Roster: Saturday and Sunday in the date column */
-  --cp-today:   #ff5ad9;   /* Roster: today. The kit has no magenta yet; move to the brand kit when it gets one. */
+  --cp-weekend: var(--cp-acc);  /* Roster: Saturday and Sunday in the date column */
+  --cp-today:   var(--cb-ink);  /* Roster: today (white in dark, near-black in light) */
   --cp-orange:  #fdba74;
   --cp-red:     #f87171;
   --cp-purple:  var(--cb-violet);
@@ -61,8 +61,6 @@
   --cp-green:   #14522a;
   --cp-actual:  #3f7d0f;
   --cp-yellow:  #6b3d00;
-  --cp-weekend: #b3320a;
-  --cp-today:   #b0127f;
   --cp-orange:  #7c2a00;
   --cp-red:     #8b1212;
   --cp-fir:     #906800;
@@ -79,8 +77,6 @@
     --cp-green:   #14522a;
   --cp-actual:  #3f7d0f;
     --cp-yellow:  #6b3d00;
-  --cp-weekend: #b3320a;
-  --cp-today:   #b0127f;
     --cp-orange:  #7c2a00;
     --cp-red:     #8b1212;
   }
@@ -1017,8 +1013,7 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
   .cp-roster-pop { animation: cb-pop-in calc(var(--cp-dur) * 2) var(--cb-spring) backwards; }
   .cp-roster-pop.is-closing { animation: cb-pop-out var(--cp-dur) var(--cb-ease-in) forwards; }
   .cp-roster-fade { animation: cb-fade-in var(--cp-dur) var(--cb-ease) backwards; }
-  .cp-roster-rise { animation: cp-roster-rise calc(var(--cp-dur) * 1.5) var(--cb-ease) backwards; animation-delay: calc(var(--cp-dur) * 0.12 * var(--rise-i, 0)); }
-  @keyframes cp-roster-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .cp-roster-rise { animation: cb-rise var(--cp-dur) var(--cb-ease) backwards; animation-delay: calc(var(--rise-i, 0) * 45ms); }
 }
 
 /* Roster month table: its own scroll box, tall enough for 14 days (rows ~54px + the header), sized to the screen on a phone. */
@@ -1026,5 +1021,3 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
 @media (max-width: 700px), (max-height: 500px) {
   .cp-roster-scroll { height: calc(100dvh - var(--cb-top-chrome, 0px) - 24px); }
 }
-.cp-noscrollbar { scrollbar-width: none; -ms-overflow-style: none; }
-.cp-noscrollbar::-webkit-scrollbar { display: none; }

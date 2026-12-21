@@ -173,7 +173,7 @@ function Overlay({ onClose, closing, anchor, children }) {
       className={`cp-backdrop-in${closing ? ' is-closing' : ''}`}
       style={{
         position: 'absolute', top: 0, left: 0, width: '100%', boxSizing: 'border-box', zIndex: 1000,
-        background: 'rgba(0,0,0,0.55)', height: height ?? '100%', '--cp-vvh': `${view.height}px`,
+        background: 'var(--cb-scrim)', height: height ?? '100%', '--cp-vvh': `${view.height}px`,
       }}
     >
       <ChamferFrame

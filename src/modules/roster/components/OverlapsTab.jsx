@@ -110,7 +110,7 @@ function Person({ rec, master, colorOf, result, todayIso }) {
 // Every other roster against the master: one card each with the shared days off, the alerts and the flights flown together.
 export default function OverlapsTab({ master, others, colorOf, todayIso }) {
   const results = useMemo(() => others.map(o => overlaps(master.roster, o.roster)), [master, others])
-  if (!others.length) return <div style={{ fontFamily: mono, fontSize: 11, color: 'var(--cp-dim)', lineHeight: 1.6 }}>Import another roster to see when you are free together.</div>
+  if (!others.length) return <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-dim)', lineHeight: 1.6 }}>Import another roster to see when you are free together.</div>
   return <div>{others.map((rec, i) => <Person key={rec.id} rec={rec} master={master} colorOf={colorOf} result={results[i]} todayIso={todayIso} />)}</div>
 }
 

@@ -28,7 +28,7 @@ export default function LinkKeepPrompt({ open, title, subtitle, rows, onConfirm,
   // Portalled to <body>: inside the page, a transformed ancestor made `fixed` centre on the page, not the screen.
   return createPortal(
     <div className={`cp-backdrop-in${presence.closing ? ' is-closing' : ''}`} style={{
-      position: 'fixed', inset: 0, zIndex: 450, background: 'rgba(0,0,0,0.72)',
+      position: 'fixed', inset: 0, zIndex: 450, background: 'var(--cb-scrim)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
     }}>
       <ChamferFrame className={`cp-pop-in${presence.closing ? ' is-closing' : ''}`} pad="14px"

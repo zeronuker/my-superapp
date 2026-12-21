@@ -74,7 +74,7 @@ export default function ExportBriefingModal({ open, title, sections, onExport, o
 
   return (
     <div onClick={() => !busy && onCancel()} className={`cp-backdrop-in${presence.closing ? ' is-closing' : ''}`} style={{
-      position: 'fixed', inset: 0, zIndex: 450, background: 'rgba(0,0,0,0.72)',
+      position: 'fixed', inset: 0, zIndex: 450, background: 'var(--cb-scrim)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
     }}>
       <ChamferFrame onClick={e => e.stopPropagation()} className={`cp-pop-in${presence.closing ? ' is-closing' : ''}`} pad="14px"
