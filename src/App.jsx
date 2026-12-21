@@ -62,7 +62,7 @@ export const CALCULATORS = [
   { id: 'satellite',     icon: '🛰️', name: 'Satellite',      component: SatelliteViewer },
   { id: 'ftl',           icon: '⏳',  name: 'Flight Time Limitations', component: FTLCalculator },
   { id: 'dutylog',       icon: '🛫',  name: 'Duty Log',       component: DutyLogModule },
-  { id: 'roster',        icon: '🗓️', name: 'Roster',         component: RosterModule },
+  { id: 'roster',        icon: '👥', name: 'Roster',         component: RosterModule },
   { id: 'worldtime',     icon: '🌐',  name: 'World Time',     component: WorldTimeCalculator },
   { id: 'prayer',        icon: '🕌',  name: 'Qiblat & Solat', component: PrayerModule },
 ]

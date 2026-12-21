@@ -1,0 +1,7 @@
+<svg id="col-roster" viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="41" cy="22" r="7" fill="none" stroke="#B388FF" stroke-width="2.2" opacity="0.6"></circle>
+            <path d="M39 35.5C41 34.5 43 34 45 34C52 34 57 39 57 49" fill="none" stroke="#B388FF" stroke-width="2.2" stroke-linecap="round" opacity="0.6"></path>
+            <circle cx="25" cy="24" r="9" fill="none" stroke="#B388FF" stroke-width="2.5"></circle>
+            <path d="M8 54C8 43 15 36 25 36C35 36 42 43 42 54" fill="none" stroke="#B388FF" stroke-width="2.5" stroke-linecap="round"></path>
+            <line x1="14" y1="58" x2="36" y2="58" stroke="#B388FF" stroke-width="2" stroke-linecap="round" opacity="0.45"></line>
+          </svg>

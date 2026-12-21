@@ -19,7 +19,7 @@ export default function DutyDetail({ detail, onClose }) {
       {cell && cell.duties.length === 0 && <div style={{ fontSize: 12, color: 'var(--cp-dim)' }}>No duty on this day.</div>}
       {cell && cell.duties.map((d, i) => (
         <div key={i} style={{ marginBottom: 14 }}>
-          <div style={{ fontFamily: mono, fontSize: 12, fontWeight: 700, color: KIND_COLOR[d.kind], marginBottom: 4 }}>
+          <div style={{ fontFamily: mono, fontSize: 12, fontWeight: 500, color: KIND_COLOR[d.kind], marginBottom: 4 }}>
             {d.code}{d.kind === 'flight' ? ` · ${routeOf(d)}` : ''}{d.label ? ` · ${d.label}` : ''}
           </div>
           {(d.kind === 'awol' || d.kind === 'other') && (
@@ -29,7 +29,7 @@ export default function DutyDetail({ detail, onClose }) {
           <div style={row}><span style={{ color: 'var(--cp-dim)' }}>{d.kind === 'flight' ? 'Release' : 'Ends'}</span><span style={{ fontFamily: mono }}>{hm(d.release, tz)} ({utcHm(d.release)}){msToLocal(Date.parse(d.release), tz).date > msToLocal(Date.parse(d.report), tz).date ? ' ⁺¹' : ''}</span></div>
           {d.sectors.map((s, k) => (
             <div key={k} style={{ ...row, flexDirection: 'column', gap: 2 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: mono, fontWeight: 700 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: mono, fontWeight: 500 }}>
                 <span>{s.flt} {s.from}–{s.to}{s.dh ? ' · DH' : ''}</span>
                 <span style={{ color: 'var(--cp-dim)', fontWeight: 400 }}>{s.ac ?? ''}</span>
               </div>

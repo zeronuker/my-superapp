@@ -14,6 +14,7 @@ import DutyDetail from './components/DutyDetail'
 import ImportSheet from './components/ImportSheet'
 
 const mono = 'var(--cb-font-mono)'
+const ROOT = { fontFamily: mono, letterSpacing: '0.04em' }
 const TABS = [{ id: 'roster', label: 'ROSTER' }]
 const MASTER_PX = 46 + 190 // date column + the master's column
 const OTHER_PX = 130
@@ -99,16 +100,16 @@ export default function RosterModule() {
 
   const input = <input ref={fileRef} type="file" accept="application/pdf,.pdf" multiple onChange={pick} aria-label="Import roster PDF" style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }} />
 
-  if (!ready) return <div ref={rootRef}>{header}<div style={{ fontFamily: mono, fontSize: 11, color: 'var(--cp-dim)' }}>OPENING…</div></div>
+  if (!ready) return <div ref={rootRef} style={ROOT}>{header}<div style={{ fontFamily: mono, fontSize: 11, color: 'var(--cp-dim)' }}>OPENING…</div></div>
 
   if (!master) {
     return (
-      <div ref={rootRef}>
+      <div ref={rootRef} style={ROOT}>
         {header}
         {input}
         {loadError && <div style={{ color: 'var(--cp-red)', fontSize: 12, marginBottom: 10 }}>{loadError}</div>}
         <div style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg2)', borderRadius: 4, padding: 18 }}>
-          <div style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--cp-txt)', marginBottom: 6 }}>NO ROSTER YET</div>
+          <div style={{ fontFamily: mono, fontSize: 13, fontWeight: 500, letterSpacing: '0.08em', color: 'var(--cp-txt)', marginBottom: 6 }}>NO ROSTER YET</div>
           <div style={{ fontSize: 12, color: 'var(--cp-dim)', lineHeight: 1.6, marginBottom: 14 }}>
             Import your own roster PDF first: it becomes the master. Then add rosters other crew sent you to see who is free when, and what each person is doing now.
             Supported: Batik Air (list and calendar layouts) and Firefly. The PDFs are read on this device only.
@@ -123,7 +124,7 @@ export default function RosterModule() {
   }
 
   return (
-    <div ref={rootRef}>
+    <div ref={rootRef} style={ROOT}>
       {header}
       {input}
       <RosterStrip master={master} others={others} colorOf={colorOf} compareN={compareN} leavingId={leavingId}

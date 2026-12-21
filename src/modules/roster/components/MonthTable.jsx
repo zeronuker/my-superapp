@@ -63,25 +63,26 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
           const p = rec.roster.person ?? {}
           return (
             <div key={rec.id} style={{
-              minWidth: 0, position: 'relative', padding: '7px 30px 7px 9px', borderRadius: 4, boxSizing: 'border-box',
+              minWidth: 0, position: 'relative', padding: '7px 34px 7px 9px', minHeight: 64, borderRadius: 4, boxSizing: 'border-box',
               background: master ? `color-mix(in srgb, ${color} 34%, var(--cp-bg2))` : 'transparent',
               border: master ? `2px solid ${color}` : '1px solid var(--cp-border2)',
             }}>
-              <div style={{ fontFamily: mono, fontSize: master ? 11 : 10, fontWeight: 700, letterSpacing: '0.04em', color: 'var(--cp-txt)', lineHeight: 1.25, overflowWrap: 'anywhere' }}>
+              <div style={{ fontFamily: mono, fontSize: master ? 11 : 10, fontWeight: 500, letterSpacing: '0.04em', color: 'var(--cp-txt)', lineHeight: 1.25, overflowWrap: 'anywhere' }}>
                 {master ? '★ ' : ''}{p.name ?? 'UNKNOWN'}
               </div>
               <div style={{ fontFamily: mono, fontSize: 10, letterSpacing: '0.06em', color: master ? 'var(--cp-txt)' : 'var(--cp-dim)', opacity: master ? 0.85 : 1, marginTop: 2 }}>
                 {[p.rank, p.staffNo].filter(Boolean).join(' · ')}
               </div>
-              <button onClick={() => onRemove(rec.id)} aria-label={`Remove ${p.name}`} style={{
-                position: 'absolute', top: 2, right: 2, width: 28, height: 28, background: 'none', border: 'none', cursor: 'pointer',
-                color: 'var(--cp-dim)', fontSize: 18, lineHeight: 1, padding: 0,
-              }}>×</button>
-              {!master && (
-                <button onClick={() => onMakeMaster(rec.id)} aria-label={`Make ${p.name} the master roster`} title="Make master" className="cp-btn" style={{
-                  position: 'absolute', bottom: 4, right: 4, width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', fontSize: 13, lineHeight: 1,
-                }}>★</button>
-              )}
+              <div style={{ position: 'absolute', top: 2, right: 2, bottom: 4, width: 28, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between' }}>
+                <button onClick={() => onRemove(rec.id)} aria-label={`Remove ${p.name}`} style={{
+                  width: 28, height: 28, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--cp-dim)', fontSize: 18, lineHeight: 1, padding: 0,
+                }}>×</button>
+                {!master && (
+                  <button onClick={() => onMakeMaster(rec.id)} aria-label={`Make ${p.name} the master roster`} title="Make master" className="cp-btn" style={{
+                    width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', fontSize: 13, lineHeight: 1,
+                  }}>★</button>
+                )}
+              </div>
             </div>
           )
         })}
@@ -98,11 +99,11 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
               outline: today ? '1px solid color-mix(in srgb, var(--cp-acc) 45%, transparent)' : 'none',
             }}>
               <div style={{ fontFamily: mono, textAlign: 'center', paddingTop: 5 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: today ? 'var(--cp-acc)' : 'var(--cp-txt)' }}>{dayNum(date)}</div>
+                <div style={{ fontSize: 13, fontWeight: 500, color: today ? 'var(--cp-acc)' : 'var(--cp-txt)' }}>{dayNum(date)}</div>
                 <div style={{ fontSize: 8, letterSpacing: '0.08em', color: 'var(--cp-dim)' }}>{dowOf(date).toUpperCase()}</div>
               </div>
               {allFree
-                ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: mono, fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', color: 'var(--cp-green)', background: 'color-mix(in srgb, var(--cp-green) 14%, var(--cp-bg2))', border: '1px solid color-mix(in srgb, var(--cp-green) 55%, transparent)', borderRadius: 4, minHeight: 46 }}>
+                ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: mono, fontSize: 12, fontWeight: 500, letterSpacing: '0.1em', color: 'var(--cp-green)', background: 'color-mix(in srgb, var(--cp-green) 14%, var(--cp-bg2))', border: '1px solid color-mix(in srgb, var(--cp-green) 55%, transparent)', borderRadius: 4, minHeight: 46 }}>
                     ✦ {n === 2 ? 'BOTH FREE' : 'ALL FREE'}
                   </div>
                 : recs.map((rec, i) => <Block key={rec.id} rec={rec} cell={cells[i]} master={i === 0} onOpen={onOpen} />)}

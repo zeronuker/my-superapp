@@ -21,7 +21,7 @@ export default function ImportSheet({ results, onClose }) {
         const checks = r.issues
         return (
           <div key={i} style={{ marginBottom: 12, padding: 10, border: `1px solid ${checks.length ? 'color-mix(in srgb, var(--cp-orange) 50%, transparent)' : 'color-mix(in srgb, var(--cp-green) 45%, transparent)'}`, borderRadius: 4 }}>
-            <div style={{ fontFamily: mono, fontSize: 12, fontWeight: 700, color: 'var(--cp-txt)' }}>
+            <div style={{ fontFamily: mono, fontSize: 12, fontWeight: 500, color: 'var(--cp-txt)' }}>
               {checks.length ? '!' : '✓'} {r.person?.name ?? res.name}
             </div>
             <div style={{ fontSize: 11, color: 'var(--cp-dim)', marginTop: 2 }}>

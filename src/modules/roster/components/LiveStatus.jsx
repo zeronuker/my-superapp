@@ -49,7 +49,7 @@ export default function LiveStatus({ recs, colorOf, nowMs, freeNext }) {
                 background: `color-mix(in srgb, ${c.color} 22%, var(--cp-bg3))`, border: `${c.isMaster ? 3 : 1}px solid ${c.color}`,
               }}><span style={{ position: 'absolute', inset: 0, borderRadius: '50%', overflow: 'hidden' }}><PixelAvatar person={c.r.person} /></span></span>
               <span style={{ minWidth: 0 }}>
-                <span style={{ display: 'block', fontFamily: mono, fontSize: c.isMaster ? 13 : 11, fontWeight: 700, letterSpacing: '0.06em', color: c.isMaster ? c.color : 'var(--cp-txt)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ display: 'block', fontFamily: mono, fontSize: c.isMaster ? 13 : 11, fontWeight: 500, letterSpacing: '0.06em', color: c.isMaster ? c.color : 'var(--cp-txt)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {c.isMaster ? '★ ' : ''}{firstName(c.r.person?.name).toUpperCase()}
                 </span>
                 <span style={{ display: 'block', fontFamily: mono, fontSize: 9, color: 'var(--cp-dim)', letterSpacing: '0.04em' }}>
@@ -57,7 +57,7 @@ export default function LiveStatus({ recs, colorOf, nowMs, freeNext }) {
                 </span>
               </span>
             </div>
-            <div style={{ fontFamily: mono, fontSize: c.isMaster ? 13 : 11, fontWeight: 700, letterSpacing: '0.08em', color: c.st.color }}>{c.st.icon} {c.st.text}</div>
+            <div style={{ fontFamily: mono, fontSize: c.isMaster ? 13 : 11, fontWeight: 500, letterSpacing: '0.08em', color: c.st.color }}>{c.st.icon} {c.st.text}</div>
             {c.line2 && <div style={{ fontSize: 11, color: 'var(--cp-txt)', marginTop: 2 }}>{c.line2}</div>}
             <div style={{ fontSize: 10, color: 'var(--cp-dim)', marginTop: 6, lineHeight: 1.4 }}>Next: {c.nextText}</div>
           </div>
