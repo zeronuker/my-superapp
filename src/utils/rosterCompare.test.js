@@ -81,3 +81,46 @@ describe('helpers', () => {
     expect(firstName('ADLINA SHAZWANI BINTI RUSLI')).toBe('Adlina')
   })
 })
+
+describe('rosterStats', () => {
+  it('matches the printed block time and landings for Amir', async () => {
+    const { rosterStats } = await import('./rosterStats.js')
+    const s = rosterStats(AR)
+    expect(s.blockMin).toBe(AR.printed.blockMin)
+    expect(s.sectors).toBe(AR.printed.landings)
+    expect(s.flightDuties).toBe(AR.printed.flightDays)
+    expect(s.printedMismatch).toEqual([])
+    expect(s.spread.reduce((a, b) => a + b, 0)).toBe(s.flightDuties)
+    expect(s.airports.length).toBeGreaterThan(0)
+  })
+  it('counts nights away and night duties', async () => {
+    const { rosterStats } = await import('./rosterStats.js')
+    const s = rosterStats(AR)
+    expect(s.nightsAway).toBeGreaterThan(0)
+    expect(s.nightDuties).toBeGreaterThan(0)
+    expect(s.longestMin).toBeGreaterThan(s.dutyMin / s.flightDuties)
+  })
+  it('finds flights two rosters share', async () => {
+    const { sharedFlights } = await import('./rosterStats.js')
+    const shared = sharedFlights(AR, NCK)
+    expect(shared.every(f => f.flt && f.date)).toBe(true)
+  })
+})
+
+describe('overlaps', () => {
+  it('lists the free days and orders alerts by date', async () => {
+    const { overlaps } = await import('./rosterOverlap.js')
+    const o = overlaps(AR, AS)
+    expect(o.freeDays.map(day)).toEqual([7, 15, 16, 17, 25])
+    const dates = o.alerts.map(a => a.date)
+    expect(dates).toEqual([...dates].sort())
+    expect(o.alerts.filter(a => a.type === 'evening').every(a => a.time >= '14:00' && a.time <= '20:30')).toBe(true)
+  })
+  it('finds a shared hotel and writes a line for every alert', async () => {
+    const { overlaps, alertLine } = await import('./rosterOverlap.js')
+    const twin = { ...NCK, hotels: [...(NCK.hotels ?? []), { ...AR.hotels[0] }] }
+    const o = overlaps(AR, twin)
+    expect(o.alerts.some(a => a.type === 'sameHotel' && a.port === AR.hotels[0].port)).toBe(true)
+    for (const a of overlaps(AR, PWS).alerts) expect(alertLine(a, 'Pang')).not.toBe('')
+  })
+})

@@ -12,10 +12,13 @@ import LiveStatus from './components/LiveStatus'
 import MonthTable from './components/MonthTable'
 import DutyDetail from './components/DutyDetail'
 import ImportSheet from './components/ImportSheet'
+import OverlapsTab from './components/OverlapsTab'
+import StatsTab from './components/StatsTab'
+import ExpiryTab from './components/ExpiryTab'
 
 const mono = 'var(--cb-font-mono)'
 const ROOT = { fontFamily: mono, letterSpacing: '0.04em' }
-const TABS = [{ id: 'roster', label: 'ROSTER' }]
+const TABS = [{ id: 'roster', label: 'ROSTER' }, { id: 'overlaps', label: 'OVERLAPS' }, { id: 'stats', label: 'STATISTICS' }, { id: 'expiry', label: 'EXPIRY' }]
 const MASTER_PX = 46 + 190 // date column + the master's column
 const OTHER_PX = 130
 
@@ -41,13 +44,14 @@ function useNow(ms = 15000) {
 }
 
 export default function RosterModule() {
-  const { ready, records, order, masterId, loadError, load, importFiles, bringToFront, makeMaster, remove } = useRosterStore()
+  const { ready, records, order, masterId, loadError, load, importFiles, bringToFront, makeMaster, remove, expiry, addExpiry, removeExpiry } = useRosterStore()
   const [tab, setTab] = useState('roster')
   const [results, setResults] = useState(null)
   const [detail, setDetail] = useState(null)
   const [removing, setRemoving] = useState(null)
   const [busy, setBusy] = useState(false)
   const [leavingId, setLeavingId] = useState(null)
+  const [leavingExp, setLeavingExp] = useState(null)
   const fileRef = useRef(null)
   const rootRef = useRef(null)
   const width = useWidth(rootRef)
@@ -78,6 +82,11 @@ export default function RosterModule() {
     setRemoving(null)
     setLeavingId(id)
     setTimeout(() => { remove(id); setLeavingId(null) }, animDurationMs())
+  }
+
+  const confirmRemoveExpiry = (id) => {
+    setLeavingExp(id)
+    setTimeout(() => { removeExpiry(id); setLeavingExp(null) }, animDurationMs())
   }
 
   const pick = async (e) => {
@@ -130,13 +139,18 @@ export default function RosterModule() {
       <RosterStrip master={master} others={others} colorOf={colorOf} compareN={compareN} leavingId={leavingId}
         onPick={bringToFront} onImport={() => fileRef.current?.click()} importDisabled={busy || Object.keys(records).length >= MAX_ROSTERS} />
       <ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={14} />
-      {tab === 'roster' && (
-        <div key={recs.map(r => r.id).join('|')} className="cp-roster-fade">
-          <LiveStatus recs={recs} colorOf={colorOf} nowMs={nowMs} freeNext={freeNext} />
-          <MonthTable recs={recs} colorOf={colorOf} todayIso={todayIso}
-            onOpen={(rec, cell) => setDetail({ rec, cell })} onMakeMaster={makeMaster} onRemove={setRemoving} />
-        </div>
-      )}
+      <div key={tab} className="cp-roster-fade">
+        {tab === 'roster' && (
+          <div key={recs.map(r => r.id).join('|')} className="cp-roster-fade">
+            <LiveStatus recs={recs} colorOf={colorOf} nowMs={nowMs} freeNext={freeNext} />
+            <MonthTable recs={recs} colorOf={colorOf} todayIso={todayIso}
+              onOpen={(rec, cell) => setDetail({ rec, cell })} onMakeMaster={makeMaster} onRemove={setRemoving} />
+          </div>
+        )}
+        {tab === 'overlaps' && <OverlapsTab master={master} others={others} colorOf={colorOf} />}
+        {tab === 'stats' && <StatsTab recs={recs} others={others} todayIso={todayIso} />}
+        {tab === 'expiry' && <ExpiryTab list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onRemove={confirmRemoveExpiry} />}
+      </div>
       <DutyDetail detail={detail} onClose={() => setDetail(null)} />
       <ImportSheet results={results} onClose={() => setResults(null)} />
       <ConfirmDeleteModal open={!!removing} what="roster" name={removing ? records[removing]?.roster.person?.name : ''}

@@ -99,10 +99,16 @@ export function liveStatus(r, ms) {
   return { state: cell.kind === 'leave' ? 'leave' : 'off', where, duty: null, next, cell }
 }
 
-/** Dates (within the first roster's period) on which every roster is free. */
+/** True when the date lies inside the roster's own period (outside it the roster says nothing about the day). */
+export const covers = (r, date) => {
+  const dates = periodDates(r)
+  return dates.length > 0 && date >= dates[0] && date <= dates[dates.length - 1]
+}
+
+/** Dates (within the first roster's period) on which every roster covers the day and is free. */
 export function freeTogether(rosters) {
   if (rosters.length < 2) return []
-  return periodDates(rosters[0]).filter(d => rosters.every(r => !dayCell(r, d).busy))
+  return periodDates(rosters[0]).filter(d => rosters.every(r => covers(r, d) && !dayCell(r, d).busy))
 }
 
 /** 'AMIR RASHID BIN ABDUL RAHMAN' -> 'AR'; first two words that are not particles like BIN / BINTI. */

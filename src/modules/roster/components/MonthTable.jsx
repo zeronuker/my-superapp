@@ -1,4 +1,4 @@
-import { dayCell, periodDates, baseTzOf, routeShort } from '../../../utils/rosterCompare'
+import { dayCell, periodDates, baseTzOf, routeShort, covers } from '../../../utils/rosterCompare'
 import { msToLocal } from '../../../utils/rosterTime'
 import { KIND_COLOR, KIND_LABEL, dowOf, dayNum, hm } from '../rosterUi'
 
@@ -90,7 +90,7 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6 }}>
         {dates.map(date => {
           const cells = recs.map(rec => dayCell(rec.roster, date))
-          const allFree = n > 1 && cells.every(c => !c.busy)
+          const allFree = n > 1 && cells.every((c, i) => !c.busy && covers(recs[i].roster, date))
           const today = date === todayIso
           return (
             <div key={date} style={{
