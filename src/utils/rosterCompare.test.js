@@ -1,0 +1,83 @@
+import { describe, it, expect } from 'vitest'
+import grid from './__fixtures__/roster-batik-grid.json'
+import listA from './__fixtures__/roster-batik-list-a.json'
+import listB from './__fixtures__/roster-batik-list-b.json'
+import firefly from './__fixtures__/roster-firefly.json'
+import { parseRoster } from './rosterParse.js'
+import { dayCell, freeTogether, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName } from './rosterCompare.js'
+
+const items = rows => rows.map(([str, x, y, w, page]) => ({ str, x, y, w, h: 8, page }))
+const AR = parseRoster(items(grid))
+const NCK = parseRoster(items(listA))
+const PWS = parseRoster(items(listB))
+const AS = parseRoster(items(firefly))
+const day = d => Number(d.slice(8))
+
+describe('dayCell', () => {
+  it('shows a flight on its own day and a night duty again on the next', () => {
+    expect(dayCell(AR, '2026-12-05')).toMatchObject({ kind: 'flight', busy: true })
+    expect(dayCell(AS, '2026-12-12').own).toHaveLength(1)
+    // AS's FY6896/6897 duty runs past midnight into 13 Dec
+    const next = dayCell(AS, '2026-12-13')
+    expect(next.busy).toBe(true)
+    expect(next.carry).toHaveLength(1)
+    expect(next.own).toHaveLength(0)
+  })
+  it('treats off, leave and RO as free and AWOL as busy', () => {
+    expect(dayCell(AR, '2026-12-07')).toMatchObject({ kind: 'off', busy: false })
+    expect(dayCell(AR, '2026-12-15')).toMatchObject({ kind: 'ro', busy: false })
+    expect(dayCell(AS, '2026-12-16')).toMatchObject({ kind: 'leave', busy: false })
+    expect(dayCell(AR, '2026-12-18')).toMatchObject({ kind: 'awol', busy: true })
+  })
+  it('has no duty on a day the list roster leaves out', () => {
+    expect(dayCell(NCK, '2026-12-25')).toMatchObject({ kind: 'none', busy: false })
+    // ...but the morning after a night landing is still busy
+    expect(dayCell(NCK, '2026-12-06').busy).toBe(true)
+  })
+})
+
+describe('freeTogether', () => {
+  it('Amir and Adlina share 7, 15-17 and 25 December', () => {
+    expect(freeTogether([AR, AS]).map(day)).toEqual([7, 15, 16, 17, 25])
+  })
+  it('works for the other pairs, and only 25 December is free for all four', () => {
+    expect(freeTogether([AR, PWS]).map(day)).toEqual(expect.arrayContaining([7, 25]))
+    expect(freeTogether([AR, NCK]).map(day)).toContain(15)
+    expect(freeTogether([AR, NCK, PWS, AS]).map(day)).toEqual([25])
+  })
+})
+
+describe('liveStatus', () => {
+  const at = iso => Date.parse(iso)
+  it('is off duty at home before a report time', () => {
+    // 21 Dec 12:00 KUL = 04:00Z; AR reports 16:00 KUL for OD171
+    const s = liveStatus(AR, at('2026-12-21T04:00:00Z'))
+    expect(s.state).toBe('off')
+    expect(s.where).toBe('KUL')
+    expect(s.next.code).toBe('OD171')
+  })
+  it('is flying between departure and arrival', () => {
+    const s = liveStatus(AR, at('2026-12-05T00:00:00Z'))
+    expect(s.state).toBe('flying')
+    expect(s.sector.flt).toBe('OD398')
+  })
+  it('knows where someone is and what comes next', () => {
+    expect(whereAt(AR, at('2026-12-21T22:00:00Z'))).toBe('SYD')
+    expect(nextDuty(AR, at('2026-12-21T22:00:00Z')).code).toBe('OD172')
+  })
+  it('says out when the roster does not cover the day', () => {
+    expect(liveStatus(AR, at('2027-02-01T00:00:00Z')).state).toBe('out')
+  })
+})
+
+describe('helpers', () => {
+  it('lists the dates of the period and a duty route', () => {
+    expect(periodDates(AR)).toHaveLength(31)
+    expect(routeOf(AR.duties.find(d => d.date === '2026-12-05'))).toBe('KUL-CGK-KUL')
+  })
+  it('makes initials and short names, skipping bin / binti', () => {
+    expect(initialsOf('AMIR RASHID BIN ABDUL RAHMAN')).toBe('AR')
+    expect(initialsOf('NAADIFAN BIN CHE KAMARUDDIN')).toBe('NC')
+    expect(firstName('ADLINA SHAZWANI BINTI RUSLI')).toBe('Adlina')
+  })
+})

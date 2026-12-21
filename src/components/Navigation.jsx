@@ -18,7 +18,7 @@ import { toggleFavourite, MAX_FAVOURITES } from '../utils/favourites'
 export const NAV_GROUPS = [
   { id: 'calc', label: 'CALCULATOR(s)', icon: '🔢',  iconId: 'calculator', members: ['calculator', 'convert', 'interpolation'] },
   { id: 'avdata', label: 'FLIGHT DATA', icon: '🗃️', iconId: 'metartaf', members: ['metartaf', 'notam', 'sigmet', 'briefing', 'satellite', 'gatefinder'] },
-  { id: 'avops',  label: 'FLIGHT OPERATIONS', icon: '📡', iconId: 'flight',   members: ['ftl', 'b737perf', 'dutylog'] },
+  { id: 'avops',  label: 'FLIGHT OPERATIONS', icon: '📡', iconId: 'flight',   members: ['ftl', 'b737perf', 'dutylog', 'roster'] },
   { id: 'misc', label: 'MISCELLANEOUS', icon: '🧰',  iconId: 'worldtime',  members: ['currency', 'worldtime', 'prayer'] },
 ]
 

@@ -1,0 +1,37 @@
+// Small shared bits for the Roster screens: colours per kind, per person, and time/date wording.
+import { nameWords, baseTzOf } from '../../utils/rosterCompare'
+import { msToLocal } from '../../utils/rosterTime'
+
+export const KIND_COLOR = {
+  flight: 'var(--cp-acc)', standby: 'var(--cp-orange)', training: 'var(--cp-purple)',
+  off: 'var(--cp-green)', ro: 'var(--cp-green)', leave: 'var(--cp-yellow)',
+  awol: 'var(--cp-red)', other: 'var(--cp-orange)', none: 'var(--cp-border2)',
+}
+export const KIND_LABEL = { flight: 'FLIGHT', standby: 'STANDBY', training: 'TRAINING', off: 'OFF', ro: 'RO', leave: 'LEAVE', awol: 'AWOL', other: 'TO CHECK', none: '—' }
+
+const PEOPLE = ['var(--cp-acc)', 'var(--cp-purple)', 'var(--cp-orange)', 'var(--cp-yellow)', 'var(--cp-fir)', 'var(--cp-green)']
+/** A steady colour for a person, by their position among all stored rosters (master gets the accent). */
+export const personColor = (index) => PEOPLE[index % PEOPLE.length]
+
+export const AIRLINE = { OD: 'Batik', FY: 'Firefly' }
+export const FORMAT_LABEL = { 'batik-list': 'Batik · list', 'batik-grid': 'Batik · calendar', firefly: 'Firefly' }
+
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+export const dowOf = iso => DAYS[new Date(`${iso}T00:00:00Z`).getUTCDay()]
+export const dayNum = iso => Number(iso.slice(8))
+export const monthLabel = month => (month ? `${MON[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}` : '')
+export const shortDate = iso => `${dayNum(iso)} ${MON[Number(iso.slice(5, 7)) - 1]}`
+
+export const hm = (iso, tz) => msToLocal(Date.parse(iso), tz).time
+export const utcHm = iso => `${iso.slice(11, 16)}Z`
+
+/** '2h 05m' / '3 days' until an instant (rounded down). */
+export function untilText(ms, nowMs) {
+  const m = Math.max(0, Math.round((ms - nowMs) / 60000))
+  if (m < 60) return `${m} min`
+  if (m < 48 * 60) return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`
+  return `${Math.floor(m / 1440)} days`
+}
+
+export { nameWords, baseTzOf }

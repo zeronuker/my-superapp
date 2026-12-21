@@ -45,6 +45,7 @@ const PrayerModule            = lazy(() => import('./modules/prayer'))
 // the main bundle instead of only loading it when Briefing actually opens.
 const BriefingView            = lazy(() => import('./components/BriefingView'))
 const DutyLogModule           = lazy(() => import('./modules/dutylog'))
+const RosterModule            = lazy(() => import('./modules/roster'))
 const PrayerBackgroundSync = lazy(() => import('./modules/prayer/PrayerBackgroundSync'))
 
 export const CALCULATORS = [
@@ -61,6 +62,7 @@ export const CALCULATORS = [
   { id: 'satellite',     icon: '🛰️', name: 'Satellite',      component: SatelliteViewer },
   { id: 'ftl',           icon: '⏳',  name: 'Flight Time Limitations', component: FTLCalculator },
   { id: 'dutylog',       icon: '🛫',  name: 'Duty Log',       component: DutyLogModule },
+  { id: 'roster',        icon: '🗓️', name: 'Roster',         component: RosterModule },
   { id: 'worldtime',     icon: '🌐',  name: 'World Time',     component: WorldTimeCalculator },
   { id: 'prayer',        icon: '🕌',  name: 'Qiblat & Solat', component: PrayerModule },
 ]

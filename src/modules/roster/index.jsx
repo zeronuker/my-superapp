@@ -1,0 +1,136 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ModuleHeader } from '../../components/ModuleChrome'
+import ModeStrip from '../../components/ModeStrip'
+import ConfirmDeleteModal from '../../components/ConfirmDeleteModal'
+import { useRosterStore, MAX_ROSTERS } from './store/rosterStore'
+import { freeTogether, baseTzOf } from '../../utils/rosterCompare'
+import { msToLocal } from '../../utils/rosterTime'
+import { personColor, shortDate, untilText } from './rosterUi'
+import RosterStrip from './components/RosterStrip'
+import LiveStatus from './components/LiveStatus'
+import MonthTable from './components/MonthTable'
+import DutyDetail from './components/DutyDetail'
+import ImportSheet from './components/ImportSheet'
+
+const mono = 'var(--cb-font-mono)'
+const TABS = [{ id: 'roster', label: 'ROSTER' }]
+const MASTER_PX = 46 + 190 // date column + the master's column
+const OTHER_PX = 130
+
+// How many rosters sit beside the master: one in a narrow (phone) window, otherwise as many as fit without sideways scroll.
+const compareCount = (width, available) => (width < 600 ? Math.min(1, available) : Math.max(1, Math.min(available, Math.floor((width - MASTER_PX) / OTHER_PX))))
+
+function useWidth(ref) {
+  const [w, setW] = useState(typeof window === 'undefined' ? 800 : window.innerWidth)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return undefined
+    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [ref])
+  return w
+}
+
+function useNow(ms = 15000) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t) }, [ms])
+  return now
+}
+
+export default function RosterModule() {
+  const { ready, records, order, masterId, loadError, load, importFiles, bringToFront, makeMaster, remove } = useRosterStore()
+  const [tab, setTab] = useState('roster')
+  const [results, setResults] = useState(null)
+  const [detail, setDetail] = useState(null)
+  const [removing, setRemoving] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const fileRef = useRef(null)
+  const rootRef = useRef(null)
+  const width = useWidth(rootRef)
+  const nowMs = useNow()
+
+  useEffect(() => { if (!ready) load() }, [ready, load])
+
+  const master = masterId ? records[masterId] : null
+  const others = order.map(id => records[id]).filter(Boolean)
+  const compareN = compareCount(width, others.length)
+  const compared = others.slice(0, compareN)
+  const recs = master ? [master, ...compared] : []
+  const allIds = [masterId, ...order].filter(Boolean)
+  const colorOf = id => personColor(allIds.indexOf(id))
+
+  const baseTz = master ? baseTzOf(master.roster) : 'Asia/Kuala_Lumpur'
+  const todayIso = msToLocal(nowMs, baseTz).date
+  const freeNext = useMemo(() => {
+    if (recs.length < 2) return null
+    const next = freeTogether(recs.map(r => r.roster)).find(d => d >= todayIso)
+    if (!next) return null
+    const days = Math.round((Date.parse(next) - Date.parse(todayIso)) / 86400000)
+    return `${shortDate(next)} (${days === 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`})`
+  }, [recs.map(r => r.id).join('|'), todayIso]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pick = async (e) => {
+    const files = [...(e.target.files ?? [])]
+    e.target.value = ''
+    if (!files.length) return
+    setBusy(true)
+    setResults(await importFiles(files))
+    setBusy(false)
+  }
+
+  const header = (
+    <ModuleHeader title="ROSTER" subtitle="CREW SCHEDULES" action={
+      <div style={{ textAlign: 'right', fontFamily: mono, fontSize: 10, letterSpacing: '0.08em', color: 'var(--cp-dim)', lineHeight: 1.5 }}>
+        <div>{new Date(nowMs).toISOString().slice(11, 16)}Z <span style={{ opacity: 0.6 }}>UTC</span></div>
+        <div style={{ color: 'var(--cp-acc)' }}>{msToLocal(nowMs, baseTz).time} <span style={{ opacity: 0.7 }}>{master?.roster.person?.base ?? 'KUL'}</span></div>
+      </div>
+    } />
+  )
+
+  const input = <input ref={fileRef} type="file" accept="application/pdf,.pdf" multiple onChange={pick} aria-label="Import roster PDF" style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }} />
+
+  if (!ready) return <div ref={rootRef}>{header}<div style={{ fontFamily: mono, fontSize: 11, color: 'var(--cp-dim)' }}>OPENING…</div></div>
+
+  if (!master) {
+    return (
+      <div ref={rootRef}>
+        {header}
+        {input}
+        {loadError && <div style={{ color: 'var(--cp-red)', fontSize: 12, marginBottom: 10 }}>{loadError}</div>}
+        <div style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg2)', borderRadius: 4, padding: 18 }}>
+          <div style={{ fontFamily: mono, fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--cp-txt)', marginBottom: 6 }}>NO ROSTER YET</div>
+          <div style={{ fontSize: 12, color: 'var(--cp-dim)', lineHeight: 1.6, marginBottom: 14 }}>
+            Import your own roster PDF first: it becomes the master. Then add rosters other crew sent you to see who is free when, and what each person is doing now.
+            Supported: Batik Air (list and calendar layouts) and Firefly. The PDFs are read on this device only.
+          </div>
+          <button onClick={() => fileRef.current?.click()} disabled={busy} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)', letterSpacing: '0.1em' }}>
+            {busy ? 'READING…' : '+ IMPORT ROSTER PDF'}
+          </button>
+        </div>
+        <ImportSheet results={results} onClose={() => setResults(null)} />
+      </div>
+    )
+  }
+
+  return (
+    <div ref={rootRef}>
+      {header}
+      {input}
+      <RosterStrip master={master} others={others} colorOf={colorOf} compareN={compareN}
+        onPick={bringToFront} onImport={() => fileRef.current?.click()} importDisabled={busy || Object.keys(records).length >= MAX_ROSTERS} />
+      <ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={14} />
+      {tab === 'roster' && (
+        <>
+          <LiveStatus recs={recs} colorOf={colorOf} nowMs={nowMs} freeNext={freeNext} />
+          <MonthTable recs={recs} colorOf={colorOf} todayIso={todayIso}
+            onOpen={(rec, cell) => setDetail({ rec, cell })} onMakeMaster={makeMaster} onRemove={setRemoving} />
+        </>
+      )}
+      <DutyDetail detail={detail} onClose={() => setDetail(null)} />
+      <ImportSheet results={results} onClose={() => setResults(null)} />
+      <ConfirmDeleteModal open={!!removing} what="roster" name={removing ? records[removing]?.roster.person?.name : ''}
+        onConfirm={() => { remove(removing); setRemoving(null) }} onCancel={() => setRemoving(null)} />
+    </div>
+  )
+}

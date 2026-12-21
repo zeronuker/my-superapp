@@ -148,13 +148,14 @@ export function parseFirefly(items) {
     if (!b.route) issues.push({ raw: b.flt || type, reason: 'Sector has no route' })
     if (b.reportZ || !duty) {
       duty = {
-        date: b.reportL ? yearFor(b.reportL.date) : lsd, kind: 'flight', code: type,
+        date: b.reportL ? yearFor(b.reportL.date) : lsd, kind: 'flight', code: sector.flt, label: type,
         report: reportIso || start, reportLocal: b.reportL?.time ?? sector.depLocal.time, release: end,
         sectors: [], crew: [], printedFlight: null,
       }
       duties.push(duty)
     }
     duty.sectors.push(sector)
+    if (!sector.dh && duty.sectors.filter(x => !x.dh).length === 1) duty.code = sector.flt
     duty.release = end
     if (b.ftotal) duty.printedFlight = num(b.ftotal)
     for (const c of sector.crew) if (!duty.crew.some(k => k.id === c.id)) duty.crew.push(c)
@@ -176,7 +177,7 @@ export function parseFirefly(items) {
     }
   }
 
-  const ranks = duties.flatMap(d => /\((ICC|FSS|CAPT|FO)\)/.exec(d.code)?.[1] ?? [])
+  const ranks = duties.flatMap(d => /\((ICC|FSS|CAPT|FO)\)/.exec(`${d.code} ${d.label ?? ''}`)?.[1] ?? [])
   const rank = ranks.sort((a, b) => ranks.filter(r => r === b).length - ranks.filter(r => r === a).length)[0] ?? null
   const bases = duties.filter(d => d.sectors[0]).map(d => d.sectors[0].from)
   const base = bases.sort((a, b) => bases.filter(x => x === b).length - bases.filter(x => x === a).length)[0] ?? null

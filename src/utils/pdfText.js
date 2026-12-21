@@ -34,7 +34,7 @@ async function openPdf(buffer) {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.min.mjs')
   const { default: workerSrc } = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
   pdfjs.GlobalWorkerOptions.workerSrc = workerSrc
-  return pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise
+  return pdfjs.getDocument({ data: new Uint8Array(buffer.slice(0)) }).promise // a copy: pdf.js hands its data to the worker and would detach the caller's buffer
 }
 
 /** Every text item with its position, for table-shaped PDFs (rosters): [{ str, x, y, w, h, page }]. */
