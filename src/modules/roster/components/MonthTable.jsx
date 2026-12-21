@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import Collapse from '../../../components/Collapse'
-import { dayCell, periodDates, baseTzOf, routeShort, covers } from '../../../utils/rosterCompare'
+import { useRef } from 'react'
+import { animDurationMs } from '../../../useTransitionAnim'
+import { dayCell, periodDates, baseTzOf, routeShort, covers, jumpDate } from '../../../utils/rosterCompare'
 import { msToLocal } from '../../../utils/rosterTime'
-import { KIND_COLOR, KIND_LABEL, dowOf, dayNum, hm, shortDate } from '../rosterUi'
+import { KIND_COLOR, KIND_LABEL, dowOf, dayNum, hm } from '../rosterUi'
 
 const mono = 'var(--cb-font-mono)'
 
@@ -53,10 +53,16 @@ function Block({ rec, cell, master, big, onOpen }) {
 // A date everyone is free becomes one full-width bar.
 export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMaster, onRemove, onIcs }) {
   const dates = periodDates(recs[0].roster)
-  const [earlierOpen, setEarlierOpen] = useState(false)
-  // Opens at yesterday: the days before it sit behind one fold, so the live status stays in view above.
-  const todayAt = dates.indexOf(todayIso)
-  const firstShown = todayAt > 0 ? todayAt - 1 : 0
+  const boxRef = useRef(null)
+  const headRef = useRef(null)
+  const jumpTo = jumpDate(dates, todayIso)
+  // Scroll the box (not the page) so yesterday is the first row under the headers and today follows it.
+  const jump = () => {
+    const box = boxRef.current
+    const el = box?.querySelector(`[data-date="${jumpTo}"]`)
+    if (!el) return
+    box.scrollTo({ top: el.offsetTop - (headRef.current?.offsetHeight ?? 0) - 4, behavior: animDurationMs() ? 'smooth' : 'auto' })
+  }
   const n = recs.length
   const grid = `46px repeat(${n}, minmax(0, 1fr))`
   const row = date => {
@@ -64,15 +70,15 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
     const allFree = n > 1 && cells.every((c, i) => !c.busy && covers(recs[i].roster, date))
     const today = date === todayIso
     return (
-      <div key={date} style={{
+      <div key={date} data-date={date} style={{
         display: 'grid', gridTemplateColumns: allFree ? '46px minmax(0, 1fr)' : grid, gap: 6, alignItems: 'stretch',
-        padding: today ? '6px 4px' : '2px 0', margin: today ? '4px -4px' : 0, borderRadius: 4, background: today ? 'color-mix(in srgb, var(--cp-acc) 10%, transparent)' : 'transparent',
-        outline: today ? '2px solid var(--cp-acc)' : 'none',
+        padding: today ? '6px 4px' : '2px 0', margin: today ? '4px -4px' : 0, borderRadius: 4, background: today ? 'color-mix(in srgb, var(--cp-today) 12%, transparent)' : 'transparent',
+        outline: today ? '2px solid var(--cp-today)' : 'none',
       }}>
         <div style={{ fontFamily: mono, textAlign: 'center', paddingTop: today ? 8 : 5 }}>
-          <div style={{ fontSize: today ? 20 : 13, fontWeight: 500, color: today ? 'var(--cp-acc)' : 'var(--cp-txt)' }}>{dayNum(date)}</div>
+          <div style={{ fontSize: today ? 20 : 13, fontWeight: 500, color: today ? 'var(--cp-today)' : 'var(--cp-txt)' }}>{dayNum(date)}</div>
           <div style={{ fontSize: 8, letterSpacing: '0.08em', color: 'var(--cp-dim)' }}>{dowOf(date).toUpperCase()}</div>
-          {today && <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--cp-acc)', marginTop: 3 }}>TODAY</div>}
+          {today && <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--cp-today)', marginTop: 3 }}>TODAY</div>}
         </div>
         {allFree
           ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: mono, fontSize: today ? 14 : 12, fontWeight: 500, letterSpacing: '0.1em', color: 'var(--cp-green)', background: 'color-mix(in srgb, var(--cp-green) 14%, var(--cp-bg2))', border: '1px solid color-mix(in srgb, var(--cp-green) 55%, transparent)', borderRadius: 4, minHeight: today ? 74 : 46 }}>
@@ -84,7 +90,13 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
   }
   return (
     <div>
-      <div style={{ display: 'grid', gridTemplateColumns: grid, gap: 6, position: 'sticky', top: 'var(--cb-top-chrome, 0px)', zIndex: 5, background: 'var(--cp-bg)', padding: '6px 0', borderBottom: '1px solid var(--cp-border)' }}>
+      {jumpTo && (
+        <button onClick={jump} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', letterSpacing: '0.1em', fontSize: 10, color: 'var(--cp-today)', borderColor: 'var(--cp-today)', marginBottom: 8 }}>
+          ▾ JUMP TO YESTERDAY + TODAY
+        </button>
+      )}
+      <div ref={boxRef} className="cp-roster-scroll" style={{ position: 'relative', overflowY: 'auto', overflowX: 'hidden', padding: '0 4px', border: '1px solid var(--cp-border)', borderRadius: 4 }}>
+        <div ref={headRef} style={{ display: 'grid', gridTemplateColumns: grid, gap: 6, position: 'sticky', top: 0, zIndex: 5, background: 'var(--cp-bg)', padding: '6px 0', borderBottom: '1px solid var(--cp-border)' }}>
         <span />
         {recs.map((rec, i) => {
           const master = i === 0
@@ -92,14 +104,14 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
           const p = rec.roster.person ?? {}
           return (
             <div key={rec.id} style={{
-              minWidth: 0, position: 'relative', padding: '7px 34px 7px 9px', minHeight: 64, borderRadius: 4, boxSizing: 'border-box',
+              minWidth: 0, position: 'relative', padding: '8px 34px 8px 10px', minHeight: 78, borderRadius: 4, boxSizing: 'border-box',
               background: master ? `color-mix(in srgb, ${color} 34%, var(--cp-bg2))` : 'transparent',
               border: master ? `2px solid ${color}` : '1px solid var(--cp-border2)',
             }}>
-              <div style={{ fontFamily: mono, fontSize: master ? 11 : 10, fontWeight: 500, letterSpacing: '0.04em', color: 'var(--cp-txt)', lineHeight: 1.25, overflowWrap: 'anywhere' }}>
+              <div style={{ fontFamily: mono, fontSize: master ? 'clamp(11.5px, 3.3vw, 14px)' : 'clamp(10.5px, 2.9vw, 12px)', fontWeight: 500, letterSpacing: '0.02em', color: 'var(--cp-txt)', lineHeight: 1.25, overflowWrap: 'anywhere' }}>
                 {master ? '★ ' : ''}{p.name ?? 'UNKNOWN'}
               </div>
-              <div style={{ fontFamily: mono, fontSize: 10, letterSpacing: '0.06em', color: master ? 'var(--cp-txt)' : 'var(--cp-dim)', opacity: master ? 0.85 : 1, marginTop: 2 }}>
+              <div style={{ fontFamily: mono, fontSize: master ? 11 : 10.5, letterSpacing: '0.06em', color: master ? 'var(--cp-txt)' : 'var(--cp-dim)', opacity: master ? 0.85 : 1, marginTop: 3 }}>
                 {[p.rank, p.staffNo].filter(Boolean).join(' · ')}
               </div>
               <div style={{ position: 'absolute', top: 2, right: 2, bottom: 4, width: 28, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -124,22 +136,19 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
             </div>
           )
         })}
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6 }}>
-        {firstShown > 0 && (
-          <>
-            <button onClick={() => setEarlierOpen(o => !o)} aria-expanded={earlierOpen} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', letterSpacing: '0.1em', fontSize: 10, width: '100%' }}>
-              {earlierOpen ? '▴ HIDE' : '▾ SHOW'} EARLIER DAYS · {shortDate(dates[0])} – {shortDate(dates[firstShown - 1])}
-            </button>
-            <Collapse open={earlierOpen}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>{dates.slice(0, firstShown).map(row)}</div>
-            </Collapse>
-          </>
-        )}
-        {dates.slice(firstShown).map(row)}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6, paddingBottom: 6 }}>
+          {dates.map(row)}
+        </div>
+        {/* room under the last day, so the jump can put yesterday at the top whatever the date */}
+        <div aria-hidden="true" style={{ height: '60%' }} />
       </div>
     </div>
   )
 }
+
+
+
+
 
 

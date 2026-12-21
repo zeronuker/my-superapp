@@ -119,3 +119,9 @@ export const firstName = name => {
   const w = nameWords(name)[0] ?? ''
   return w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : '?'
 }
+
+/** The date the roster table's jump button scrolls to: yesterday (today itself on the first day), or null when today is outside the roster. */
+export function jumpDate(dates, todayIso) {
+  const at = dates.indexOf(todayIso)
+  return at < 0 ? null : dates[Math.max(0, at - 1)]
+}
