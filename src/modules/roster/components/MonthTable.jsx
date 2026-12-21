@@ -1,7 +1,6 @@
 import { dayCell, periodDates, baseTzOf, routeShort } from '../../../utils/rosterCompare'
 import { msToLocal } from '../../../utils/rosterTime'
 import { KIND_COLOR, KIND_LABEL, dowOf, dayNum, hm } from '../rosterUi'
-import { firstName as fn } from '../../../utils/rosterCompare'
 
 const mono = 'var(--cb-font-mono)'
 
@@ -31,16 +30,16 @@ function Block({ rec, cell, master, onOpen }) {
   const t = blockText(rec, cell)
   const tappable = cell.duties.length > 0
   const common = {
-    display: 'block', width: '100%', textAlign: 'left', padding: '6px 8px', borderRadius: 4, minHeight: 38,
-    fontFamily: mono, cursor: tappable ? 'pointer' : 'default', overflow: 'hidden',
+    display: 'block', width: '100%', textAlign: 'left', borderRadius: 4, fontFamily: mono, cursor: tappable ? 'pointer' : 'default', overflow: 'hidden',
+    padding: master ? '8px 10px' : '6px 8px', minHeight: master ? 46 : 38,
   }
   const style = master
-    ? { ...common, background: `color-mix(in srgb, ${color} ${cell.busy ? 22 : 12}%, var(--cp-bg2))`, border: '1px solid transparent', borderLeft: `3px solid ${color}`, color: 'var(--cp-txt)' }
+    ? { ...common, background: `color-mix(in srgb, ${color} ${cell.busy ? 42 : 28}%, var(--cp-bg2))`, border: '1px solid transparent', borderLeft: `5px solid ${color}`, color: 'var(--cp-txt)' }
     : { ...common, background: 'transparent', border: `1px solid ${cell.kind === 'none' ? 'var(--cp-border)' : `color-mix(in srgb, ${color} 45%, var(--cp-border))`}`, color: 'var(--cp-dim)' }
   const inner = (
     <>
-      <span style={{ display: 'block', fontSize: 11, fontWeight: master ? 700 : 500, letterSpacing: '0.04em', color: master && cell.kind !== 'none' ? color : undefined, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.top}</span>
-      {t.bottom && <span style={{ display: 'block', fontSize: 10, marginTop: 1, color: 'var(--cp-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.bottom}</span>}
+      <span style={{ display: 'block', fontSize: master ? 13 : 11, fontWeight: master ? 700 : 500, letterSpacing: '0.04em', color: master ? 'var(--cp-txt)' : undefined, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.top}</span>
+      {t.bottom && <span style={{ display: 'block', fontSize: master ? 11 : 10, marginTop: 1, color: master ? 'var(--cp-txt)' : 'var(--cp-dim)', opacity: master ? 0.8 : 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.bottom}</span>}
     </>
   )
   return tappable
@@ -53,24 +52,39 @@ function Block({ rec, cell, master, onOpen }) {
 export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMaster, onRemove }) {
   const dates = periodDates(recs[0].roster)
   const n = recs.length
-  const grid = `46px minmax(0, 1.5fr) ${n > 1 ? `repeat(${n - 1}, minmax(0, 1fr))` : ''}`
+  const grid = `46px repeat(${n}, minmax(0, 1fr))`
   return (
     <div>
       <div style={{ display: 'grid', gridTemplateColumns: grid, gap: 6, position: 'sticky', top: 'var(--cb-top-chrome, 0px)', zIndex: 5, background: 'var(--cp-bg)', padding: '6px 0', borderBottom: '1px solid var(--cp-border)' }}>
         <span />
-        {recs.map((rec, i) => (
-          <div key={rec.id} style={{ minWidth: 0 }}>
-            <div style={{ fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', color: i === 0 ? 'var(--cp-acc)' : 'var(--cp-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {i === 0 ? '★ ' : ''}{fn(rec.roster.person?.name).toUpperCase()}
-            </div>
-            {i > 0 && (
-              <div style={{ display: 'flex', gap: 4, marginTop: 3 }}>
-                <button onClick={() => onMakeMaster(rec.id)} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', fontSize: 9, padding: '2px 6px', minWidth: 0, flexShrink: 0, letterSpacing: '0.06em' }}>★ MASTER</button>
-                <button onClick={() => onRemove(rec.id)} aria-label={`Remove ${rec.roster.person?.name}`} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', fontSize: 11, padding: '2px 7px', minWidth: 0, flexShrink: 0, color: 'var(--cp-red)' }}>🗑</button>
+        {recs.map((rec, i) => {
+          const master = i === 0
+          const color = colorOf(rec.id)
+          const p = rec.roster.person ?? {}
+          return (
+            <div key={rec.id} style={{
+              minWidth: 0, position: 'relative', padding: '7px 30px 7px 9px', borderRadius: 4, boxSizing: 'border-box',
+              background: master ? `color-mix(in srgb, ${color} 34%, var(--cp-bg2))` : 'transparent',
+              border: master ? `2px solid ${color}` : '1px solid var(--cp-border2)',
+            }}>
+              <div style={{ fontFamily: mono, fontSize: master ? 11 : 10, fontWeight: 700, letterSpacing: '0.04em', color: 'var(--cp-txt)', lineHeight: 1.25, overflowWrap: 'anywhere' }}>
+                {master ? '★ ' : ''}{p.name ?? 'UNKNOWN'}
               </div>
-            )}
-          </div>
-        ))}
+              <div style={{ fontFamily: mono, fontSize: 10, letterSpacing: '0.06em', color: master ? 'var(--cp-txt)' : 'var(--cp-dim)', opacity: master ? 0.85 : 1, marginTop: 2 }}>
+                {[p.rank, p.staffNo].filter(Boolean).join(' · ')}
+              </div>
+              <button onClick={() => onRemove(rec.id)} aria-label={`Remove ${p.name}`} style={{
+                position: 'absolute', top: 2, right: 2, width: 28, height: 28, background: 'none', border: 'none', cursor: 'pointer',
+                color: 'var(--cp-dim)', fontSize: 18, lineHeight: 1, padding: 0,
+              }}>×</button>
+              {!master && (
+                <button onClick={() => onMakeMaster(rec.id)} aria-label={`Make ${p.name} the master roster`} title="Make master" className="cp-btn" style={{
+                  position: 'absolute', bottom: 4, right: 4, width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', fontSize: 13, lineHeight: 1,
+                }}>★</button>
+              )}
+            </div>
+          )
+        })}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6 }}>
         {dates.map(date => {
@@ -88,7 +102,7 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
                 <div style={{ fontSize: 8, letterSpacing: '0.08em', color: 'var(--cp-dim)' }}>{dowOf(date).toUpperCase()}</div>
               </div>
               {allFree
-                ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: mono, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', color: 'var(--cp-green)', background: 'color-mix(in srgb, var(--cp-green) 12%, var(--cp-bg2))', border: '1px solid color-mix(in srgb, var(--cp-green) 45%, transparent)', borderRadius: 4, minHeight: 38 }}>
+                ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: mono, fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', color: 'var(--cp-green)', background: 'color-mix(in srgb, var(--cp-green) 14%, var(--cp-bg2))', border: '1px solid color-mix(in srgb, var(--cp-green) 55%, transparent)', borderRadius: 4, minHeight: 46 }}>
                     ✦ {n === 2 ? 'BOTH FREE' : 'ALL FREE'}
                   </div>
                 : recs.map((rec, i) => <Block key={rec.id} rec={rec} cell={cells[i]} master={i === 0} onOpen={onOpen} />)}

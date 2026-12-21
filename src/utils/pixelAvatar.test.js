@@ -1,0 +1,25 @@
+import { describe, it, expect } from 'vitest'
+import { pixelFace, pixelRuns } from './pixelAvatar.js'
+
+const key = g => g.flat().join('|')
+
+describe('pixelFace', () => {
+  it('gives the same face for the same seed', () => {
+    expect(key(pixelFace('5218'))).toBe(key(pixelFace('5218')))
+  })
+  it('gives different faces for different people', () => {
+    const faces = new Set(Array.from({ length: 200 }, (_, i) => key(pixelFace(`crew-${i}`))))
+    expect(faces.size).toBeGreaterThanOrEqual(195)
+  })
+  it('is 16 by 16 and has a head and shoulders', () => {
+    const g = pixelFace('x')
+    expect(g).toHaveLength(16)
+    expect(g.every(r => r.length === 16)).toBe(true)
+    expect(g[7][6]).toBeTruthy()
+    expect(g[14][8]).toBeTruthy()
+  })
+  it('turns a face into runs that cover every coloured pixel', () => {
+    const g = pixelFace('NCK')
+    expect(pixelRuns(g).reduce((n, r) => n + r.w, 0)).toBe(g.flat().filter(Boolean).length)
+  })
+})

@@ -5,6 +5,7 @@ import ConfirmDeleteModal from '../../components/ConfirmDeleteModal'
 import { useRosterStore, MAX_ROSTERS } from './store/rosterStore'
 import { freeTogether, baseTzOf } from '../../utils/rosterCompare'
 import { msToLocal } from '../../utils/rosterTime'
+import { animDurationMs } from '../../useTransitionAnim'
 import { personColor, shortDate, untilText } from './rosterUi'
 import RosterStrip from './components/RosterStrip'
 import LiveStatus from './components/LiveStatus'
@@ -45,6 +46,7 @@ export default function RosterModule() {
   const [detail, setDetail] = useState(null)
   const [removing, setRemoving] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [leavingId, setLeavingId] = useState(null)
   const fileRef = useRef(null)
   const rootRef = useRef(null)
   const width = useWidth(rootRef)
@@ -69,6 +71,13 @@ export default function RosterModule() {
     const days = Math.round((Date.parse(next) - Date.parse(todayIso)) / 86400000)
     return `${shortDate(next)} (${days === 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`})`
   }, [recs.map(r => r.id).join('|'), todayIso]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the avatar pops out first (1x), then the roster goes
+  const confirmRemove = (id) => {
+    setRemoving(null)
+    setLeavingId(id)
+    setTimeout(() => { remove(id); setLeavingId(null) }, animDurationMs())
+  }
 
   const pick = async (e) => {
     const files = [...(e.target.files ?? [])]
@@ -117,20 +126,20 @@ export default function RosterModule() {
     <div ref={rootRef}>
       {header}
       {input}
-      <RosterStrip master={master} others={others} colorOf={colorOf} compareN={compareN}
+      <RosterStrip master={master} others={others} colorOf={colorOf} compareN={compareN} leavingId={leavingId}
         onPick={bringToFront} onImport={() => fileRef.current?.click()} importDisabled={busy || Object.keys(records).length >= MAX_ROSTERS} />
       <ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={14} />
       {tab === 'roster' && (
-        <>
+        <div key={recs.map(r => r.id).join('|')} className="cp-roster-fade">
           <LiveStatus recs={recs} colorOf={colorOf} nowMs={nowMs} freeNext={freeNext} />
           <MonthTable recs={recs} colorOf={colorOf} todayIso={todayIso}
             onOpen={(rec, cell) => setDetail({ rec, cell })} onMakeMaster={makeMaster} onRemove={setRemoving} />
-        </>
+        </div>
       )}
       <DutyDetail detail={detail} onClose={() => setDetail(null)} />
       <ImportSheet results={results} onClose={() => setResults(null)} />
       <ConfirmDeleteModal open={!!removing} what="roster" name={removing ? records[removing]?.roster.person?.name : ''}
-        onConfirm={() => { remove(removing); setRemoving(null) }} onCancel={() => setRemoving(null)} />
+        onConfirm={() => confirmRemove(removing)} onCancel={() => setRemoving(null)} />
     </div>
   )
 }

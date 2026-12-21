@@ -1005,3 +1005,10 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
   .fd-av2 { font-size: 12px !important; } .fd-al2 { font-size: 7px !important; letter-spacing: 0.04em !important; } .fd-av3 { font-size: 10px !important; }
 }
 
+
+/* Roster: avatars pop in, pop out at 1x when removed, and the compare card + month fade when the compared set changes */
+@media (prefers-reduced-motion: no-preference) {
+  .cp-roster-pop { animation: cb-pop-in calc(var(--cp-dur) * 2) var(--cb-spring) backwards; }
+  .cp-roster-pop.is-closing { animation: cb-pop-out var(--cp-dur) var(--cb-ease-in) forwards; }
+  .cp-roster-fade { animation: cb-fade-in var(--cp-dur) var(--cb-ease) backwards; }
+}

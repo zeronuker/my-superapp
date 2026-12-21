@@ -1,4 +1,5 @@
-import { liveStatus, baseTzOf, routeOf, initialsOf, firstName } from '../../../utils/rosterCompare'
+import { liveStatus, baseTzOf, routeOf, firstName } from '../../../utils/rosterCompare'
+import PixelAvatar from './PixelAvatar'
 import { KIND_COLOR, AIRLINE, hm, untilText, shortDate } from '../rosterUi'
 
 const mono = 'var(--cb-font-mono)'
@@ -38,15 +39,17 @@ export default function LiveStatus({ recs, colorOf, nowMs, freeNext }) {
     <div style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg2)', borderRadius: 4, marginBottom: 14 }}>
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
         {cols.map((c, i) => (
-          <div key={recs[i].id} style={{ padding: '12px 12px 10px', borderLeft: i ? '1px solid var(--cp-border)' : 'none', minWidth: 0 }}>
+          <div key={recs[i].id} style={{
+            padding: '12px 12px 10px', borderLeft: i ? '1px solid var(--cp-border)' : 'none', minWidth: 0,
+            background: c.isMaster ? `color-mix(in srgb, ${c.color} 16%, transparent)` : 'transparent', borderTop: `3px solid ${c.isMaster ? c.color : 'transparent'}`,
+          }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
               <span style={{
-                width: 28, height: 28, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontFamily: mono, fontSize: 10, fontWeight: 700, color: 'var(--cp-txt)',
-                background: `color-mix(in srgb, ${c.color} 18%, var(--cp-bg3))`, border: `${c.isMaster ? 2 : 1}px solid ${c.color}`,
-              }}>{initialsOf(c.r.person?.name)}</span>
+                position: 'relative', width: c.isMaster ? 38 : 30, height: c.isMaster ? 38 : 30, borderRadius: '50%', flexShrink: 0, boxSizing: 'border-box',
+                background: `color-mix(in srgb, ${c.color} 22%, var(--cp-bg3))`, border: `${c.isMaster ? 3 : 1}px solid ${c.color}`,
+              }}><span style={{ position: 'absolute', inset: 0, borderRadius: '50%', overflow: 'hidden' }}><PixelAvatar person={c.r.person} /></span></span>
               <span style={{ minWidth: 0 }}>
-                <span style={{ display: 'block', fontFamily: mono, fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: c.isMaster ? 'var(--cp-acc)' : 'var(--cp-txt)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ display: 'block', fontFamily: mono, fontSize: c.isMaster ? 13 : 11, fontWeight: 700, letterSpacing: '0.06em', color: c.isMaster ? c.color : 'var(--cp-txt)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {c.isMaster ? '★ ' : ''}{firstName(c.r.person?.name).toUpperCase()}
                 </span>
                 <span style={{ display: 'block', fontFamily: mono, fontSize: 9, color: 'var(--cp-dim)', letterSpacing: '0.04em' }}>
@@ -54,7 +57,7 @@ export default function LiveStatus({ recs, colorOf, nowMs, freeNext }) {
                 </span>
               </span>
             </div>
-            <div style={{ fontFamily: mono, fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', color: c.st.color }}>{c.st.icon} {c.st.text}</div>
+            <div style={{ fontFamily: mono, fontSize: c.isMaster ? 13 : 11, fontWeight: 700, letterSpacing: '0.08em', color: c.st.color }}>{c.st.icon} {c.st.text}</div>
             {c.line2 && <div style={{ fontSize: 11, color: 'var(--cp-txt)', marginTop: 2 }}>{c.line2}</div>}
             <div style={{ fontSize: 10, color: 'var(--cp-dim)', marginTop: 6, lineHeight: 1.4 }}>Next: {c.nextText}</div>
           </div>
