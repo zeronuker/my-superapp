@@ -20,7 +20,7 @@ function blankAircraft() {
   return { id: uid(), reg: '', type: '', mtow: '', mlw: '', config: '', dow: '', doi: '' }
 }
 
-function blankCrew() {
+export function blankCrew() {
   return { id: uid(), name: '', position: '' }
 }
 

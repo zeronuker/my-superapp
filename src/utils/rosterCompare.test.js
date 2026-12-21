@@ -151,3 +151,41 @@ describe('widgetInfo', () => {
     expect(countdown(at('2026-12-21T04:20:00Z'), at('2026-12-21T04:00:00Z'))).toBe('20M')
   })
 })
+
+describe('rosterFtl', () => {
+  it('checks every flight duty against the table maximum', async () => {
+    const { dutyFtl, previousDuty } = await import('./rosterFtl.js')
+    const flights = AR.duties.filter(d => d.kind === 'flight' && d.sectors.some(s => !s.dh))
+    expect(flights.length).toBeGreaterThan(5)
+    for (const d of flights) {
+      const f = dutyFtl(AR, d)
+      expect(['ok', 'tight', 'over', 'error']).toContain(f.state)
+      if (f.state !== 'error') {
+        expect(f.plannedMin).toBeGreaterThan(0)
+        expect(f.marginMin).toBe(f.maxMin - f.plannedMin)
+      }
+    }
+    const second = flights[1]
+    expect(previousDuty(AR, second).release <= second.report).toBe(true)
+    expect(dutyFtl(AR, AR.duties.find(d => d.kind === 'off'))).toBeNull()
+  })
+  it('treats a cabin rank as cabin crew', async () => {
+    const { dutyFtl } = await import('./rosterFtl.js')
+    const d = AS.duties.find(x => x.kind === 'flight' && x.sectors.some(s => !s.dh))
+    expect(dutyFtl(AS, d).state).not.toBe('error')
+  })
+})
+
+describe('dutyLogPrefill', () => {
+  it('turns a flight duty into log fields with ICAO airports and a long type name', async () => {
+    const { dutyLogPrefill, logHasDuty } = await import('./rosterDutyLog.js')
+    const duty = AR.duties.find(d => d.kind === 'flight' && d.sectors[0].from === 'KUL')
+    const p = dutyLogPrefill(duty)
+    expect(p.sectors[0].from).toBe('WMKK')
+    expect(p.sectors[0].fltNo).toBe(duty.sectors[0].flt)
+    expect(p.aircraftType).toBe('B737-800')
+    expect(p.crew.length).toBeLessThanOrEqual(6)
+    expect(logHasDuty({ date: p.date, sectors: [{ fltNo: p.sectors[0].fltNo }] }, p)).toBe(true)
+    expect(logHasDuty({ date: '2000-01-01', sectors: [{ fltNo: p.sectors[0].fltNo }] }, p)).toBe(false)
+  })
+})

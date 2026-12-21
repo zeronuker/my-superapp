@@ -6,6 +6,9 @@ import { useRosterStore, MAX_ROSTERS } from './store/rosterStore'
 import { freeTogether, baseTzOf } from '../../utils/rosterCompare'
 import { msToLocal } from '../../utils/rosterTime'
 import { buildIcs, icsName } from '../../utils/rosterIcs'
+import { dutyLogPrefill } from '../../utils/rosterDutyLog'
+import useDutyLogStore, { blankSector, blankCrew } from '../dutylog/store/dutylogStore'
+import { useCalculatorStore } from '../../store/calculatorStore'
 import { animDurationMs } from '../../useTransitionAnim'
 import { personColor, shortDate, untilText } from './rosterUi'
 import RosterStrip from './components/RosterStrip'
@@ -99,6 +102,26 @@ export default function RosterModule() {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
+  // A rostered flight duty becomes a Duty Log entry (date, flights, route, type, crew; times left blank), or opens the one already there
+  const openInDutyLog = (duty, existingId) => {
+    const dl = useDutyLogStore.getState()
+    let id = existingId
+    if (!id) {
+      const p = dutyLogPrefill(duty)
+      id = dl.createLog()
+      const log = useDutyLogStore.getState().logs.find(l => l.id === id)
+      const ac = { ...log.aircraft[0], type: p.aircraftType }
+      dl.updateLog(id, {
+        date: p.date, aircraft: [ac],
+        sectors: p.sectors.map(s => ({ ...blankSector(ac.id), ...s })),
+        crew: Array.from({ length: 6 }, (_, i) => ({ ...blankCrew(), ...p.crew[i] })),
+      })
+    }
+    dl.setEditingId(id)
+    setDetail(null)
+    useCalculatorStore.getState().setActiveCalculator('dutylog')
+  }
+
   const pick = async (e) => {
     const files = [...(e.target.files ?? [])]
     e.target.value = ''
@@ -154,14 +177,14 @@ export default function RosterModule() {
           <div key={recs.map(r => r.id).join('|')} className="cp-roster-fade">
             <LiveStatus recs={recs} colorOf={colorOf} nowMs={nowMs} freeNext={freeNext} onIcs={downloadIcs} />
             <MonthTable recs={recs} colorOf={colorOf} todayIso={todayIso}
-              onOpen={(rec, cell) => setDetail({ rec, cell })} onMakeMaster={makeMaster} onRemove={setRemoving} />
+              onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === masterId })} onMakeMaster={makeMaster} onRemove={setRemoving} />
           </div>
         )}
         {tab === 'overlaps' && <OverlapsTab master={master} others={others} colorOf={colorOf} />}
         {tab === 'stats' && <StatsTab recs={recs} others={others} todayIso={todayIso} />}
         {tab === 'expiry' && <ExpiryTab list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onRemove={confirmRemoveExpiry} />}
       </div>
-      <DutyDetail detail={detail} onClose={() => setDetail(null)} />
+      <DutyDetail detail={detail} onClose={() => setDetail(null)} onOpenLog={openInDutyLog} />
       <ImportSheet results={results} onClose={() => setResults(null)} />
       <ConfirmDeleteModal open={!!removing} what="roster" name={removing ? records[removing]?.roster.person?.name : ''}
         onConfirm={() => confirmRemove(removing)} onCancel={() => setRemoving(null)} />

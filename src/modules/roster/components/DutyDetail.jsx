@@ -1,15 +1,45 @@
 import Sheet from './Sheet'
+import { dutyFtl } from '../../../utils/rosterFtl'
+import useDutyLogStore from '../../dutylog/store/dutylogStore'
+import { dutyLogPrefill, logHasDuty } from '../../../utils/rosterDutyLog'
 import { baseTzOf, routeOf } from '../../../utils/rosterCompare'
 import { zoneOfIata, msToLocal } from '../../../utils/rosterTime'
 import { KIND_COLOR, KIND_LABEL, hm, utcHm, shortDate, dowOf } from '../rosterUi'
+import { minToHm } from '../../../utils/rosterTime'
 
 const mono = 'var(--cb-font-mono)'
 const row = { display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 12, padding: '4px 0', borderBottom: '1px solid var(--cp-border)' }
 
 // Everything the roster says about one day's duties: times (base-local and UTC), each sector, crew, anything to check.
-export default function DutyDetail({ detail, onClose }) {
+const FTL_COLOR = { ok: 'var(--cp-green)', tight: 'var(--cp-yellow)', over: 'var(--cp-red)', error: 'var(--cp-dim)' }
+const FTL_TEXT = { ok: 'WITHIN LIMIT', tight: 'CLOSE TO LIMIT', over: 'OVER LIMIT' }
+
+function Ftl({ r, duty }) {
+  const f = dutyFtl(r, duty)
+  if (!f) return null
+  const color = FTL_COLOR[f.state]
+  return (
+    <div style={{ margin: '8px 0', padding: '8px 10px', border: `1px solid color-mix(in srgb, ${color} 55%, transparent)`, borderLeft: `4px solid ${color}`, borderRadius: 4 }}>
+      <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.16em', color: 'var(--cp-dim)' }}>FTL · CAAM CAD 1901</div>
+      {f.state === 'error'
+        ? <div style={{ fontSize: 11, color: 'var(--cp-dim)', marginTop: 3 }}>Could not check this duty: {f.error}</div>
+        : <>
+            <div style={{ fontFamily: mono, fontSize: 12, fontWeight: 500, color, marginTop: 3 }}>{FTL_TEXT[f.state]} · {f.marginMin >= 0 ? `${minToHm(f.marginMin)} spare` : `${minToHm(-f.marginMin)} over`}</div>
+            <div style={{ fontFamily: mono, fontSize: 10.5, color: 'var(--cp-txt)', marginTop: 3 }}>
+              Planned FDP {minToHm(f.plannedMin)} · maximum {minToHm(f.maxMin)} (table {f.table}, report band {f.band}){f.restMin != null ? ` · rest before ${minToHm(f.restMin)}` : ''}
+            </div>
+            <div style={{ fontFamily: mono, fontSize: 9.5, color: 'var(--cp-dim)', marginTop: 4, lineHeight: 1.5 }}>
+              Per duty only, acclimatised to base, standard crew. Weekly and monthly limits are not checked.
+            </div>
+          </>}
+    </div>
+  )
+}
+
+export default function DutyDetail({ detail, onClose, onOpenLog }) {
   const open = !!detail
-  const { rec, cell } = detail ?? {}
+  const { rec, cell, master } = detail ?? {}
+  const logs = useDutyLogStore(s => s.logs)
   const r = rec?.roster
   const tz = r ? baseTzOf(r) : 'UTC'
   return (
@@ -38,6 +68,16 @@ export default function DutyDetail({ detail, onClose }) {
               </div>
             </div>
           ))}
+          {master && d.kind === 'flight' && <Ftl r={r} duty={d} />}
+          {master && d.kind === 'flight' && d.sectors.some(s => !s.dh) && (() => {
+            const p = dutyLogPrefill(d)
+            const existing = logs.find(l => logHasDuty(l, p))
+            return (
+              <button onClick={() => onOpenLog(d, existing?.id)} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', letterSpacing: '0.1em', marginTop: 4, width: '100%' }}>
+                {existing ? 'OPEN IN DUTY LOG' : '+ DUTY LOG'}
+              </button>
+            )
+          })()}
           {d.crew.length > 0 && (
             <div style={{ marginTop: 8 }}>
               <div style={{ fontFamily: mono, fontSize: 10, letterSpacing: '0.1em', color: 'var(--cp-acc)', marginBottom: 3 }}>CREW</div>
