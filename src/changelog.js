@@ -391,7 +391,7 @@ export const CHANGELOG = [
     ],
   },
   {
-    v: "v4.0", date: "Dec 2026", current: true,
+    v: "v4.0", date: "Dec 2026",
     title: "ClaudeBorne look, shared with eDoc and eLogbook",
     notes: [
       "IMP: One ClaudeBorne look in SuperApp, eDoc and eLogbook: square corners, one set of shadows, and the same pop, fade and slide animations everywhere.",
@@ -401,6 +401,18 @@ export const CHANGELOG = [
       "IMP: Glows and highlights follow your accent colour (some stayed mint before).",
       "IMP: Aerodromes Departure / Arrival, the QR scanner, the bottom tab bar and the error screen now animate like the rest of the app.",
       "IMP: The CVR bookmark panel uses the new key-style buttons.",
+    ],
+  },
+  {
+    v: "v4.1", date: "Dec 2026", current: true,
+    title: "Roster: compare crew schedules",
+    notes: [
+      "NEW: Roster tool in Flight Operations. Import your own roster PDF (it becomes the master) and rosters other crew sent you, up to 10. Batik Air (list and calendar layouts) and Firefly are read on the device; every row it could not read is listed, never skipped quietly.",
+      "NEW: ROSTER tab: who is free, on duty, in flight or on standby right now, side by side, then the month with the master in solid blocks and the others outlined. A day everyone is free becomes one green bar. Tap a block for the full duty, hotel and crew.",
+      "NEW: OVERLAPS tab: days off together, evenings free in the same city, same hotel nights, both on standby, just landed, and crossings at an outstation. STATISTICS tab: block and duty hours, sectors, nights away, night duties, report times, airports, who you flew with, checked against the roster's printed totals. EXPIRY tab: your own dates with days left.",
+      "NEW: Master's flight duties show a CAAM CAD 1901 check for that duty (planned FDP against the maximum, preceding rest) and a + DUTY LOG button that fills a Duty Log entry with the date, flights, route, type and crew.",
+      "NEW: Download the master's duties as a calendar (.ics) file. Home has a Next duty widget (Settings, Navigation).",
+      "NEW: Rosters, the master and the expiry list are backed up under your sync code and appear on your other devices.",
     ],
   },
 ]

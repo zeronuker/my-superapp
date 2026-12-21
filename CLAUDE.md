@@ -8,7 +8,7 @@ Guidance for working in this repository.
 plus a prayer-times module. Single-page app, tabbed calculators, deployed to
 Vercel (auto-deploys from `master`).
 
-Current version: **v3.11** — driven by `src/changelog.js`'s `current: true`
+Current version: **v4.1** — driven by `src/changelog.js`'s `current: true`
 entry (`currentVersion(CHANGELOG)` in `App.jsx`); also keep `package.json`'s
 `version` and `README.md`'s "Current version" line in sync with it.
 
@@ -72,6 +72,7 @@ src/
   store/calculatorStore.js    # global UI state, settings
   modules/prayer/             # self-contained module (own store/hooks/services/pages)
   modules/dutylog/            # self-contained module (own store/components/pages)
+  modules/roster/             # self-contained module (Roster tool: own store/services/components; pure logic in utils/roster*.js)
 api/
   weather.js                  # Vercel serverless proxy → aviationweather.gov
   notam.js                    # Vercel serverless proxy → autorouter.aero (OAuth)
@@ -427,6 +428,35 @@ when asked. The service worker caches aggressively; users get an update prompt
   a `border` shorthand next to `borderLeft` loses the left edge when React re-renders. A new sector/aircraft opens by itself; arriving from a
   briefing (`focusSectorId`) opens that sector. Limits stay 2 aircraft, 8 sectors (the add buttons read MAX…). The saved
   log data, the briefing links and the cloud sync are unchanged.
+- **Roster (`modules/roster/`, `utils/roster*.js`, `utils/pixelAvatar.js`, `utils/expiry.js`)** — Flight Operations tool (v4.1). The user imports
+  their own roster PDF (the MASTER = "you", first import) and other people's (max 10, `MAX_ROSTERS`); everything is read on the
+  device with pdf.js (`pdfText.js` `pdfToItems`), never uploaded for parsing. Formats: Batik list (NCK/VPWS), Batik calendar grid (AR) and
+  Firefly; `rosterParse.js` detects the layout and `PARSER_VERSION` (bump it with any parser fix: stored rosters are re-read from
+  their saved PDF on load). Roster shape: `{format, airline, person, period, month, duties[], hotels[], printed, issues[]}`; duty kinds
+  flight / standby / training / off / leave / ro / awol / other (RO = request off = free; AWOL and unknown codes are busy and flagged
+  "to check"; every row the parser could not read is in `issues` and shown on the import sheet, never dropped). Batik times are local
+  and turned to UTC through the airport's zone (`rosterTime.js`, airports.json + iata.json). Real roster PDFs are never committed:
+  tests use anonymised pdf.js-item JSON in `utils/__fixtures__/`. Stored in IndexedDB `cb-rosters` (`rosters`: id `AIRLINE:staffNo:month`,
+  `{roster, pdf, v, addedAt}`; `meta`: `order` = strip order + master, `expiry`, `sync`). Day logic is in the owner's base-local zone
+  (`rosterCompare.js`: `dayCell`, `freeTogether`, `liveStatus`, `covers` — a date outside a roster's period is NOT counted free).
+  `rosterOverlap.js` (alerts: evening 14:00–20:30, same city, same hotel, both standby, just landed, crossing), `rosterStats.js`,
+  `rosterIcs.js` (master's flight / standby / training in UTC, leave all-day), `rosterWidget.js` (Home Next duty, loaded with dynamic
+  import so the main bundle stays light). UI: strip (master large, others small, tap = move to front and compare; phone compares 1, wide as
+  many as fit), tabs ROSTER / OVERLAPS / STATISTICS / EXPIRY via `ModeStrip`. Text uses the app's mono font at weight 500 and the 9px dim
+  uppercase labels; avatars are 16x16 pixel faces from a hash of the staff number (`pixelAvatar.js`, palette is artwork, not theme);
+  roster icons in all three sets (`public/icons/set-a|set-b/roster.svg`, emoji 👥). Reset All does NOT wipe rosters (user data).
+  **FTL (`rosterFtl.js`)** — per duty only, through `computeFTL`: acclimatised to base, two-pilot crew (cabin rank = cabin crew), report
+  time in base-local, preceding rest from the previous busy duty's release, planned FDP = report to last arrival; no weekly / monthly /
+  yearly limits. The detail sheet says so. 'tight' = within 30 minutes of the maximum. **Duty Log prefill (`rosterDutyLog.js`)** —
+  `+ DUTY LOG` on the master's flight duties makes a log with date, flight / ICAO from / to per flown sector, aircraft type (M738 →
+  B737-800, M7M8 → B737-8) and up to 6 crew; times stay blank; if a log with that date and first flight exists the button opens it.
+  **Backup (`services/rosterCloud.js`, `utils/rosterSync.js`, `api/dutylog-sync.js` `&kind=roster`)** — under the Duty Log's sync code, in
+  the same inbox handler (no new function; closed to the CVR site): each PDF as base64 (id = `syncId(rosterId)`, label name · month),
+  plus one `roster-settings` JSON entry (master, order, expiry, `removed` = { cloud id: time }). One pass (module open, every change,
+  app back on screen): merge settings (newer copy wins, deletions add up), drop what another device deleted, DELETE what this one
+  deleted, pull what is missing, push what the cloud lacks or has older (a pulled roster keeps the cloud's sent time as `addedAt`, so
+  it is never sent back). No sync code = device only. Anyone holding the code can read the rosters. Not tested against a live
+  Firestore, only the fake one (`api/_dutylog-sync.test.js`) and the pure `rosterSync` logic.
 - **Row SYNC buttons (Saved Briefings list, Duty Log list)** — each sends ONLY its own row. Taps join ONE app-wide
   line (`services/syncQueue.js`, read with `useSyncQueue()`; keys `b:<id>` / `l:<id>` / `all`), shared by both lists
   and Settings' SYNC (a job `all`), and the uploads go one at a time in the order tapped: the running row shows
