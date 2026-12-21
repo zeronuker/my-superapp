@@ -862,10 +862,11 @@ html[data-hico="true"] .cp-input:focus {
   .cp-mode-strip { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 100%; min-width: 0; overflow: visible !important; }
   /* Short labels (Calculator): all tabs stay in ONE row, however many there are. */
   .cp-mode-strip.cp-mode-strip-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-  /* One line each, so every tab is the same height; the label scales with the screen. */
+  /* One line each, so every tab is the same height; the label scales with the screen.
+     Divided by the text-size zoom so labels stay their 100% size: larger text cut off long ones (STATISTICS). */
   .cp-mode-btn {
     white-space: nowrap !important; justify-content: center; padding: 7px 4px !important;
-    font-size: clamp(8px, 2.6vw, 10px) !important; letter-spacing: 0 !important;
+    font-size: calc(clamp(8px, 2.6vw, 10px) / var(--cb-zoom, 1)) !important; letter-spacing: 0 !important;
   }
   /* Converter: FROM and TO stack, so each gets the full card width and long unit names fit. */
   .cp-conv-pair { flex-direction: column; align-items: stretch !important; }
