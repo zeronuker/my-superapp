@@ -3,6 +3,7 @@ import { ModuleHeader } from '../../components/ModuleChrome'
 import ModeStrip from '../../components/ModeStrip'
 import ConfirmDeleteModal from '../../components/ConfirmDeleteModal'
 import { useRosterStore, MAX_ROSTERS } from './store/rosterStore'
+import { syncRosters } from './services/rosterCloud'
 import { freeTogether, baseTzOf } from '../../utils/rosterCompare'
 import { msToLocal } from '../../utils/rosterTime'
 import { buildIcs, icsName } from '../../utils/rosterIcs'
@@ -62,6 +63,22 @@ export default function RosterModule() {
   const nowMs = useNow()
 
   useEffect(() => { if (!ready) load() }, [ready, load])
+
+  // Backup under the sync code: a pass when the module opens, after every change here, and when the app comes back to the screen.
+  const syncCode = useDutyLogStore(s => s.syncCode)
+  const [sync, setSync] = useState({ state: syncCode ? 'idle' : 'off', error: null })
+  const runSync = () => {
+    if (!useDutyLogStore.getState().syncCode) { setSync({ state: 'off', error: null }); return }
+    setSync({ state: 'busy', error: null })
+    syncRosters().then(() => setSync({ state: 'done', error: null }), e => setSync({ state: 'error', error: e.message }))
+  }
+  const changeKey = `${ready}|${Object.keys(records).join(',')}|${masterId}|${order.join(',')}|${expiry.map(e => e.id).join(',')}`
+  useEffect(() => { if (ready) runSync() }, [changeKey, syncCode]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const back = () => { if (document.visibilityState === 'visible' && ready) runSync() }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const master = masterId ? records[masterId] : null
   const others = order.map(id => records[id]).filter(Boolean)
@@ -140,6 +157,11 @@ export default function RosterModule() {
     } />
   )
 
+  const SYNC_TEXT = { off: 'DEVICE ONLY · SET A SYNC CODE IN SETTINGS TO BACK UP', idle: 'SYNC CODE SET', busy: 'SYNCING…', done: 'BACKED UP UNDER YOUR SYNC CODE', error: `SYNC FAILED · ${sync.error}` }
+  const syncLine = (
+    <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.16em', color: sync.state === 'error' ? 'var(--cp-red)' : 'var(--cp-dim)', marginTop: 16 }}>{SYNC_TEXT[sync.state]}</div>
+  )
+
   const input = <input ref={fileRef} type="file" accept="application/pdf,.pdf" multiple onChange={pick} aria-label="Import roster PDF" style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }} />
 
   if (!ready) return <div ref={rootRef} style={ROOT}>{header}<div style={{ fontFamily: mono, fontSize: 11, color: 'var(--cp-dim)' }}>OPENING…</div></div>
@@ -160,6 +182,7 @@ export default function RosterModule() {
             {busy ? 'READING…' : '+ IMPORT ROSTER PDF'}
           </button>
         </div>
+        {syncLine}
         <ImportSheet results={results} onClose={() => setResults(null)} />
       </div>
     )
@@ -184,6 +207,7 @@ export default function RosterModule() {
         {tab === 'stats' && <StatsTab recs={recs} others={others} todayIso={todayIso} />}
         {tab === 'expiry' && <ExpiryTab list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onRemove={confirmRemoveExpiry} />}
       </div>
+      {syncLine}
       <DutyDetail detail={detail} onClose={() => setDetail(null)} onOpenLog={openInDutyLog} />
       <ImportSheet results={results} onClose={() => setResults(null)} />
       <ConfirmDeleteModal open={!!removing} what="roster" name={removing ? records[removing]?.roster.person?.name : ''}

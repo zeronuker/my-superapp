@@ -367,3 +367,33 @@ describe('limits per code', () => {
   })
 })
 
+
+describe('Roster inbox (kind=roster)', () => {
+  const CVR = 'https://cvr.batikair.com.my'
+  const ros = (method, query = {}, extra = {}) => call(method, { query: { kind: 'roster', ...query }, ...extra })
+  beforeEach(() => { fb.docs.set(`dutylogs/${CODE}`, { logs: [], updatedAt: 1, ownerDeviceId: 'dev1' }) })
+
+  it('the app stores a roster PDF (base64) and its settings, lists, fetches and deletes them', async () => {
+    const pdf = Buffer.from('%PDF-1.4 fake roster').toString('base64')
+    expect((await ros('POST', { id: 'OD-5218-2026-12', label: 'AMIR RASHID · 2026-12' }, { body: pdf })).code).toBe(200)
+    expect((await ros('POST', { id: 'roster-settings' }, { body: JSON.stringify({ v: 1, at: 5 }) })).code).toBe(200)
+    expect((await ros('GET')).body.items.map(i => i.id).sort()).toEqual(['OD-5218-2026-12', 'roster-settings'])
+    expect((await ros('GET', { id: 'OD-5218-2026-12' })).body.text).toBe(pdf)
+    expect((await ros('DELETE', { id: 'OD-5218-2026-12' })).code).toBe(200)
+    expect((await ros('GET')).body.items.map(i => i.id)).toEqual(['roster-settings'])
+  })
+
+  it('is closed to the CVR site and stays apart from the OFP inbox', async () => {
+    const res = await ros('POST', { id: 'a' }, { body: 'x', origin: CVR })
+    expect(res.headers['Access-Control-Allow-Origin']).toBeUndefined()
+    expect((await call('GET', { query: { kind: 'ofp' } })).body.items).toEqual([])
+  })
+
+  it('holds at most 240 entries and refuses an unknown code', async () => {
+    for (let n = 0; n < 240; n++) fb.docs.set(`dutylogs/${CODE}/rosters/r${n}`, { gz: 'x', label: '', sentAt: n })
+    expect((await ros('POST', { id: 'one-more' }, { body: 'x' })).code).toBe(409)
+    expect((await ros('POST', { id: 'r5' }, { body: 'x' })).code).toBe(200)
+    fb.docs.clear()
+    expect((await ros('POST', { id: 'a' }, { body: 'x' })).code).toBe(404)
+  })
+})

@@ -56,6 +56,7 @@ const MAX_OFP_BYTES = 4_000_000   // an XmlOFP as sent (Vercel refuses bodies ov
 const MAX_BRIEFINGS = 100
 const MAX_OFPS = 500
 const MAX_ACTUALS = 108 // a reports export, and the duty times, a month: three years
+const MAX_ROSTERS = 240 // roster PDFs (as base64) plus one settings entry: 10 people for two years
 const BRIEFING_ID_RE = /^[A-Za-z0-9-]{1,64}$/
 // How many pieces each picture may have, by kind (a piece is up to 700 000 characters).
 const MAX_PIECES = { map: 50, sat: 10, wind: 10 }
@@ -64,9 +65,11 @@ const MAX_PIECES = { map: 50, sat: 10, wind: 10 }
 const CORS_ORIGINS = ['https://www.claudeborne.my', 'http://localhost:5173']
 // The CVR bookmark posts from the company site; it may use the two inboxes (OFPs, actual data) and nothing else.
 const CVR_ORIGIN = 'https://cvr.batikair.com.my'
+const CVR_KINDS = ['ofp', 'actual']
 const INBOXES = {
   ofp: { coll: 'ofps', noun: 'OFP', max: MAX_OFPS },
   actual: { coll: 'actuals', noun: 'export', max: MAX_ACTUALS },
+  roster: { coll: 'rosters', noun: 'roster', max: MAX_ROSTERS }, // the Roster tool's own backup: PDFs and its settings, from the app only
 }
 
 // The raw error can carry database paths and project details: log it, tell the client little.
@@ -239,7 +242,7 @@ async function handleInbox(req, res, ref, { coll, noun, max }) {
 
 export default async function handler(req, res) {
   const origin = req.headers.origin
-  if (origin === CVR_ORIGIN && Object.hasOwn(INBOXES, req.query.kind)) {
+  if (origin === CVR_ORIGIN && CVR_KINDS.includes(req.query.kind)) {
     res.setHeader('Access-Control-Allow-Origin', origin)
   } else if (CORS_ORIGINS.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin)
@@ -252,7 +255,7 @@ export default async function handler(req, res) {
   // The CVR bookmark sends a month of OFPs in one go (a list call, then one POST per flight).
   const isBriefing = req.query.kind === 'briefing'
   const kind = isBriefing ? 'briefing' : Object.hasOwn(INBOXES, req.query.kind) ? req.query.kind : 'logs'
-  const limit = { briefing: 150, ofp: 60, actual: 60, logs: 20 }[kind]
+  const limit = { briefing: 150, ofp: 60, actual: 60, roster: 60, logs: 20 }[kind]
   if (rateLimited(req, res, { limit, windowMs: 60_000, key: kind })) return
 
   const code = String(req.query.code || '').toUpperCase()

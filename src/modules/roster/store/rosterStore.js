@@ -1,13 +1,17 @@
 import { create } from 'zustand'
 import { rosterDb } from '../services/rosterStorage'
 import { readRosterPdf, PARSER_VERSION } from '../../../utils/rosterParse'
+import { syncId } from '../../../utils/rosterSync'
 
 export const MAX_ROSTERS = 10
 
 // One record per person-month: importing the same person's same month again replaces it.
 export const rosterId = r => `${r.airline}:${r.person?.staffNo || r.person?.name || '?'}:${r.month}`
 
+// Settings (master, order, expiry list) carry the time of their last change so a second device can tell which copy is newer;
+// `removed` = { cloud id: time }: rosters deleted here, so no device pulls them back.
 const saveOrder = (s) => rosterDb.putMeta('order', { ids: s.order, masterId: s.masterId }).catch(() => {})
+const saveSync = (s) => rosterDb.putMeta('sync', { at: s.settingsAt, removed: s.removed }).catch(() => {})
 
 export const useRosterStore = create((set, get) => ({
   ready: false,
@@ -15,11 +19,13 @@ export const useRosterStore = create((set, get) => ({
   order: [],        // ids of the rosters beside the master, first = nearest the master
   masterId: null,
   expiry: [],       // [{ id, text, date }] — the user's own list, typed by hand
+  settingsAt: 0,
+  removed: {},
   loadError: null,
 
   async load() {
     try {
-      const [all, order, expiry] = await Promise.all([rosterDb.getAll(), rosterDb.getMeta('order'), rosterDb.getMeta('expiry')])
+      const [all, order, expiry, sync] = await Promise.all([rosterDb.getAll(), rosterDb.getMeta('order'), rosterDb.getMeta('expiry'), rosterDb.getMeta('sync')])
       // a parser fix since this roster was stored: read its saved PDF again
       const fresh = await Promise.all(all.map(async rec => {
         if (rec.v === PARSER_VERSION || !rec.pdf) return rec
@@ -36,7 +42,7 @@ export const useRosterStore = create((set, get) => ({
       const masterId = order?.masterId && records[order.masterId] ? order.masterId : (ids[0] ?? null)
       const kept = (order?.ids ?? []).filter(id => records[id] && id !== masterId)
       const rest = ids.filter(id => id !== masterId && !kept.includes(id))
-      set({ ready: true, records, masterId, order: [...kept, ...rest], expiry: expiry?.list ?? [] })
+      set({ ready: true, records, masterId, order: [...kept, ...rest], expiry: expiry?.list ?? [], settingsAt: sync?.at ?? 0, removed: sync?.removed ?? {} })
     } catch (e) {
       set({ ready: true, loadError: e.message || 'Could not open the roster storage on this device.' })
     }
@@ -60,15 +66,7 @@ export const useRosterStore = create((set, get) => ({
           results.push({ name: file.name, error: `The app keeps up to ${MAX_ROSTERS} rosters. Remove one first.` })
           continue
         }
-        const rec = { id, roster, pdf, v: PARSER_VERSION, addedAt: Date.now() }
-        await rosterDb.put(rec)
-        set(st => {
-          const records = { ...st.records, [id]: rec }
-          const masterId = st.masterId ?? id
-          const order = st.order.includes(id) || id === masterId ? st.order : [...st.order, id]
-          return { records, masterId, order }
-        })
-        saveOrder(get())
+        await get().storeRecord({ id, roster, pdf, v: PARSER_VERSION, addedAt: Date.now() })
         results.push({ name: file.name, roster, id, replaced })
       } catch (e) {
         results.push({ name: file.name, error: `Could not read this file (${e.message || 'unknown error'}).` })
@@ -77,10 +75,35 @@ export const useRosterStore = create((set, get) => ({
     return results
   },
 
+  /** Keep a read roster: on disk, in the state, in the strip (after the others unless it is the first one). */
+  async storeRecord(rec) {
+    await rosterDb.put(rec)
+    set(st => {
+      const records = { ...st.records, [rec.id]: rec }
+      const masterId = st.masterId ?? rec.id
+      const order = st.order.includes(rec.id) || rec.id === masterId ? st.order : [...st.order, rec.id]
+      return { records, masterId, order }
+    })
+    saveOrder(get())
+  },
+
+  /** Another device changed the settings later than this one: take its master, order and expiry list. */
+  applySettings(remote) {
+    set(st => {
+      const masterId = remote.masterId && st.records[remote.masterId] ? remote.masterId : st.masterId
+      const wanted = (remote.order ?? []).filter(id => st.records[id] && id !== masterId)
+      const order = [...wanted, ...Object.keys(st.records).filter(id => id !== masterId && !wanted.includes(id))]
+      return { masterId, order, expiry: remote.expiry ?? st.expiry, settingsAt: remote.at ?? st.settingsAt, removed: remote.removed ?? st.removed }
+    })
+    const s = get()
+    saveOrder(s); saveSync(s)
+    rosterDb.putMeta('expiry', { list: s.expiry }).catch(() => {})
+  },
+
   /** Tap on a roster in the strip: it moves to the front of the others, so it is compared with the master. */
   bringToFront(id) {
-    set(st => ({ order: [id, ...st.order.filter(x => x !== id)] }))
-    saveOrder(get())
+    set(st => ({ order: [id, ...st.order.filter(x => x !== id)], settingsAt: Date.now() }))
+    saveOrder(get()); saveSync(get())
   },
 
   /** Make a roster the master ("you"); the old master takes its place beside the new one. */
@@ -88,31 +111,34 @@ export const useRosterStore = create((set, get) => ({
     set(st => {
       if (id === st.masterId) return {}
       const order = [st.masterId, ...st.order.filter(x => x !== id)].filter(Boolean)
-      return { masterId: id, order }
+      return { masterId: id, order, settingsAt: Date.now() }
     })
-    saveOrder(get())
+    saveOrder(get()); saveSync(get())
   },
 
   addExpiry(text, date) {
     const entry = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, text: text.trim(), date }
-    set(st => ({ expiry: [...st.expiry, entry] }))
+    set(st => ({ expiry: [...st.expiry, entry], settingsAt: Date.now() }))
     rosterDb.putMeta('expiry', { list: get().expiry }).catch(() => {})
+    saveSync(get())
   },
 
   removeExpiry(id) {
-    set(st => ({ expiry: st.expiry.filter(e => e.id !== id) }))
+    set(st => ({ expiry: st.expiry.filter(e => e.id !== id), settingsAt: Date.now() }))
     rosterDb.putMeta('expiry', { list: get().expiry }).catch(() => {})
+    saveSync(get())
   },
 
   async remove(id) {
     await rosterDb.remove(id)
+    const now = Date.now()
     set(st => {
       const { [id]: _gone, ...records } = st.records
       const order = st.order.filter(x => x !== id)
       let masterId = st.masterId
       if (id === masterId) masterId = order.shift() ?? null
-      return { records, order, masterId }
+      return { records, order, masterId, settingsAt: now, removed: { ...st.removed, [syncId(id)]: now } }
     })
-    saveOrder(get())
+    saveOrder(get()); saveSync(get())
   },
 }))
