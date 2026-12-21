@@ -58,7 +58,7 @@ export default function OverlayScroll({ className, style, scrollRef, insetRef, c
         {children}
       </div>
       {thumb && (
-        <div onPointerDown={onTrackDown} aria-hidden="true" style={{ position: 'absolute', right: 2, top: inset + 2, width: 10, height: track, background: 'color-mix(in srgb, var(--cp-border) 55%, transparent)', borderRadius: 2, touchAction: 'none', zIndex: 6 }}>
+        <div onPointerDown={onTrackDown} aria-hidden="true" className="cp-roster-fade" style={{ position: 'absolute', right: 2, top: inset + 2, width: 10, height: track, background: 'color-mix(in srgb, var(--cp-border) 55%, transparent)', borderRadius: 2, touchAction: 'none', zIndex: 6 }}>
           <div onPointerDown={onThumbDown} onPointerMove={onThumbMove} onPointerUp={onThumbUp} onPointerCancel={onThumbUp}
             style={{ position: 'absolute', left: 1, right: 1, top: thumb.offset, height: thumb.size, borderRadius: 2, cursor: 'grab', touchAction: 'none', background: dragging ? 'var(--cp-acc)' : 'var(--cp-border2)', transition: dragging ? 'none' : 'background var(--cp-dur) var(--cb-ease)' }} />
         </div>
@@ -66,5 +66,6 @@ export default function OverlayScroll({ className, style, scrollRef, insetRef, c
     </div>
   )
 }
+
 
 

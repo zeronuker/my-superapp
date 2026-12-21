@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ModuleHeader } from '../../components/ModuleChrome'
+import RollDigits from '../../RollDigits'
 import ModeStrip from '../../components/ModeStrip'
 import ConfirmDeleteModal from '../../components/ConfirmDeleteModal'
 import { useRosterStore, MAX_ROSTERS } from './store/rosterStore'
@@ -42,16 +43,18 @@ function useWidth(ref) {
   return w
 }
 
-// UTC over base-local time with seconds, in its own component: a clock ticking every second redraws only itself.
+// Base-local time then UTC on one row, seconds ticking, in its own component: a clock ticking every second redraws only itself.
 function Clock({ tz, base }) {
   const now = useNow(1000)
   const sec = String(Math.floor(now / 1000) % 60).padStart(2, '0')
-  const big = { fontFamily: mono, fontSize: 22, fontWeight: 500, letterSpacing: '0.04em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }
-  const tag = { fontSize: 10, letterSpacing: '0.14em', marginLeft: 6, opacity: 0.7 }
+  const local = msToLocal(now, tz).time
+  const utc = new Date(now).toISOString().slice(11, 16)
+  const big = { fontFamily: mono, fontSize: 'clamp(15px, 4.6vw, 22px)', fontWeight: 500, letterSpacing: '0.04em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }
+  const tag = { fontSize: 10, letterSpacing: '0.14em', marginLeft: 5, opacity: 0.7 }
   return (
-    <div style={{ textAlign: 'right' }} aria-label="Clock">
-      <div style={{ ...big, color: 'var(--cp-txt)' }}>{new Date(now).toISOString().slice(11, 19)}<span style={tag}>UTC</span></div>
-      <div style={{ ...big, color: 'var(--cp-acc)' }}>{msToLocal(now, tz).time}:{sec}<span style={tag}>{base}</span></div>
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, flexWrap: 'nowrap' }} aria-label="Clock">
+      <span style={{ ...big, color: 'var(--cp-acc)' }}>{local}:<RollDigits text={sec} /><span style={tag}>{base}</span></span>
+      <span style={{ ...big, color: 'var(--cp-txt)' }}>{utc}:<RollDigits text={sec} /><span style={tag}>UTC</span></span>
     </div>
   )
 }
@@ -163,14 +166,14 @@ export default function RosterModule() {
   }
 
   const header = (
-    <ModuleHeader title="ROSTER" subtitle="CREW SCHEDULES" action={
+    <ModuleHeader large title="ROSTER" subtitle="CREW SCHEDULES" action={
       <Clock tz={baseTz} base={master?.roster.person?.base ?? 'KUL'} />
     } />
   )
 
   const SYNC_TEXT = { off: 'DEVICE ONLY · SET A SYNC CODE IN SETTINGS TO BACK UP', idle: 'SYNC CODE SET', busy: 'SYNCING…', done: 'BACKED UP UNDER YOUR SYNC CODE', error: `SYNC FAILED · ${sync.error}` }
   const syncLine = (
-    <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.16em', color: sync.state === 'error' ? 'var(--cp-red)' : 'var(--cp-dim)', marginTop: 16 }}>{SYNC_TEXT[sync.state]}</div>
+    <div key={sync.state} className="cp-roster-fade" style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.16em', color: sync.state === 'error' ? 'var(--cp-red)' : 'var(--cp-dim)', marginTop: 16 }}>{SYNC_TEXT[sync.state]}</div>
   )
 
   const input = <input ref={fileRef} type="file" accept="application/pdf,.pdf" multiple onChange={pick} aria-label="Import roster PDF" style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }} />
@@ -226,3 +229,4 @@ export default function RosterModule() {
     </div>
   )
 }
+

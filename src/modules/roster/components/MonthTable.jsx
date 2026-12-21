@@ -63,18 +63,31 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
     const box = boxRef.current
     const el = box?.querySelector(`[data-date="${jumpTo}"]`)
     if (!el) return
-    box.scrollTo({ top: el.offsetTop - (headRef.current?.offsetHeight ?? 0) - 4, behavior: animDurationMs() ? 'smooth' : 'auto' })
+    const anim = animDurationMs()
+    box.scrollTo({ top: el.offsetTop - (headRef.current?.offsetHeight ?? 0) - 4, behavior: anim ? 'smooth' : 'auto' })
+    // once it has landed, yesterday and today blink twice (with animations off: no blink)
+    if (!anim) return
+    setTimeout(() => {
+      for (const d of [jumpTo, todayIso]) {
+        const row = box.querySelector(`[data-date="${d}"]`)
+        if (!row) continue
+        row.classList.remove('cp-link-flash', 'cp-roster-rise')
+        void row.offsetWidth
+        row.classList.add('cp-link-flash')
+        row.addEventListener('animationend', () => row.classList.remove('cp-link-flash'), { once: true })
+      }
+    }, 450)
   }
   const n = recs.length
   const grid = `52px repeat(${n}, minmax(0, 1fr))`
-  const row = date => {
+  const row = (date, at) => {
     const cells = recs.map(rec => dayCell(rec.roster, date))
     const allFree = n > 1 && cells.every((c, i) => !c.busy && covers(recs[i].roster, date))
     const today = date === todayIso
     const weekend = ['Sat', 'Sun'].includes(dowOf(date))
     return (
-      <div key={date} data-date={date} style={{
-        display: 'grid', gridTemplateColumns: allFree ? '52px minmax(0, 1fr)' : grid, gap: 6, alignItems: 'stretch',
+      <div key={date} data-date={date} className={at < 14 ? 'cp-roster-rise' : undefined} style={{
+        ...(at < 14 ? { '--rise-i': at } : {}), display: 'grid', gridTemplateColumns: allFree ? '52px minmax(0, 1fr)' : grid, gap: 6, alignItems: 'stretch',
         padding: today ? '6px 4px' : '2px 0', margin: today ? '4px 0' : 0, borderRadius: 4, background: today ? 'color-mix(in srgb, var(--cp-today) 12%, transparent)' : 'transparent',
         outline: today ? '2px solid var(--cp-today)' : 'none',
       }}>
@@ -95,7 +108,7 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
     <div>
       <OverlayScroll scrollRef={boxRef} insetRef={headRef} className="cp-roster-scroll" style={{ border: '1px solid var(--cp-border)', borderRadius: 4 }}>
         <div style={{ padding: '0 18px 0 8px' }}>
-        <div ref={headRef} style={{ display: 'grid', gridTemplateColumns: grid, gap: 0, position: 'sticky', top: 0, zIndex: 5, margin: '0 -18px 0 -8px', padding: '0 18px 0 8px', background: 'var(--cp-bg3)', borderBottom: '2px solid var(--cp-border2)' }}>
+        <div ref={headRef} style={{ display: 'grid', gridTemplateColumns: grid, gap: 0, position: 'sticky', top: 0, zIndex: 5, margin: '0 -18px 0 -8px', padding: '0 18px 0 8px' }}>
           <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {jumpTo && (
               <button onClick={jump} aria-label="Jump to yesterday and today" title="Jump to yesterday + today" className="cp-btn" style={{
@@ -114,8 +127,8 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
             return (
               <div key={rec.id} style={{
                 minWidth: 0, position: 'relative', padding: '10px 32px 9px 10px', minHeight: 92, boxSizing: 'border-box',
-                borderTop: `${master ? 6 : 3}px solid ${color}`, borderLeft: i === 0 ? 'none' : '1px solid var(--cp-border2)',
-                background: master ? `color-mix(in srgb, ${color} 14%, var(--cp-bg3))` : 'transparent',
+                borderTop: `${master ? 6 : 3}px solid ${color}`, borderLeft: i === 0 ? 'none' : '1px solid var(--cp-border2)', borderBottom: '2px solid var(--cp-border2)',
+                background: master ? `color-mix(in srgb, ${color} 14%, var(--cp-bg3))` : 'var(--cp-bg3)',
               }}>
                 <span style={{ display: 'block', position: 'relative', width: master ? 32 : 26, height: master ? 32 : 26, borderRadius: '50%', boxSizing: 'border-box', border: `2px solid ${color}`, background: `color-mix(in srgb, ${color} 22%, var(--cp-bg3))`, marginBottom: 6 }}>
                   <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', overflow: 'hidden' }}><PixelAvatar person={p} /></span>
@@ -150,7 +163,7 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
           })}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8, paddingBottom: 6 }}>
-          {dates.map(row)}
+          {dates.map((d, i) => row(d, i))}
         </div>
         {/* room under the last day, so the jump can put yesterday at the top whatever the date */}
         <div aria-hidden="true" className="cp-roster-scroll" />
@@ -159,6 +172,8 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
     </div>
   )
 }
+
+
 
 
 

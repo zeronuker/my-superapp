@@ -1017,6 +1017,8 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
   .cp-roster-pop { animation: cb-pop-in calc(var(--cp-dur) * 2) var(--cb-spring) backwards; }
   .cp-roster-pop.is-closing { animation: cb-pop-out var(--cp-dur) var(--cb-ease-in) forwards; }
   .cp-roster-fade { animation: cb-fade-in var(--cp-dur) var(--cb-ease) backwards; }
+  .cp-roster-rise { animation: cp-roster-rise calc(var(--cp-dur) * 1.5) var(--cb-ease) backwards; animation-delay: calc(var(--cp-dur) * 0.12 * var(--rise-i, 0)); }
+  @keyframes cp-roster-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 }
 
 /* Roster month table: its own scroll box, tall enough for 14 days (rows ~54px + the header), sized to the screen on a phone. */

@@ -57,7 +57,7 @@ export default function LiveStatus({ recs, colorOf, nowMs, freeNext }) {
                 </span>
               </span>
             </div>
-            <div style={{ fontFamily: mono, fontSize: c.isMaster ? 13 : 11, fontWeight: 500, letterSpacing: '0.08em', color: c.st.color }}>{c.st.icon} {c.st.text}</div>
+            <div key={c.st.text} className="cp-roster-fade" style={{ fontFamily: mono, fontSize: c.isMaster ? 13 : 11, fontWeight: 500, letterSpacing: '0.08em', color: c.st.color }}>{c.st.icon} {c.st.text}</div>
             {c.line2 && <div style={{ fontSize: 11, color: 'var(--cp-txt)', marginTop: 2 }}>{c.line2}</div>}
             <div style={{ fontSize: 10, color: 'var(--cp-dim)', marginTop: 6, lineHeight: 1.4 }}>Next: {c.nextText}</div>
           </div>
@@ -71,3 +71,4 @@ export default function LiveStatus({ recs, colorOf, nowMs, freeNext }) {
     </div>
   )
 }
+
