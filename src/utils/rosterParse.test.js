@@ -1,0 +1,156 @@
+import { describe, it, expect } from 'vitest'
+import grid from './__fixtures__/roster-batik-grid.json'
+import listA from './__fixtures__/roster-batik-list-a.json'
+import listB from './__fixtures__/roster-batik-list-b.json'
+import firefly from './__fixtures__/roster-firefly.json'
+import { detectRosterFormat, parseRoster } from './rosterParse.js'
+
+// Fixtures are the real December 2026 PDFs' text items with names and staff numbers replaced.
+const items = rows => rows.map(([str, x, y, w, page]) => ({ str, x, y, w, h: 8, page }))
+const duty = (r, date, kind = 'flight') => r.duties.find(d => d.date === date && d.kind === kind)
+const fmt = iso => iso.slice(0, 16).replace('T', ' ')
+
+describe('detectRosterFormat', () => {
+  it('tells the three layouts apart', () => {
+    expect(detectRosterFormat(items(grid))).toBe('batik-grid')
+    expect(detectRosterFormat(items(listA))).toBe('batik-list')
+    expect(detectRosterFormat(items(firefly))).toBe('firefly')
+  })
+  it('refuses a PDF it does not know', () => {
+    expect(parseRoster([{ str: 'Invoice', x: 0, y: 0, w: 10, h: 8, page: 1 }]).error).toMatch(/not a roster layout/)
+  })
+})
+
+describe('Batik calendar grid', () => {
+  const r = parseRoster(items(grid))
+  it('reads the person and the month', () => {
+    expect(r.person).toMatchObject({ staffNo: '1001', name: 'TEST PILOT ONE', rank: 'CPT', base: 'KUL' })
+    expect(r.period).toEqual({ from: '2026-12-01', to: '2026-12-31' })
+  })
+  it('has nothing to check and matches the printed totals', () => {
+    expect(r.issues).toEqual([])
+    expect(r.printed).toMatchObject({ blockMin: 4060, landings: 18, off: 9, standby: 5, flightDays: 12, training: 1 })
+  })
+  it('turns a two-sector duty into UTC instants', () => {
+    const d = duty(r, '2026-12-05')
+    expect(d.sectors.map(s => `${s.flt} ${s.from}-${s.to}`)).toEqual(['OD398 KUL-CGK', 'OD399 CGK-KUL'])
+    expect(fmt(d.report)).toBe('2026-12-04 21:30') // 05:30 at KUL
+    expect(fmt(d.release)).toBe('2026-12-05 04:30') // debrief 12:30 at KUL
+    expect(fmt(d.sectors[0].arr)).toBe('2026-12-05 01:00') // CGK is UTC+7
+  })
+  it('joins a night flight to the arrival printed in the next column', () => {
+    const d = duty(r, '2026-12-02')
+    expect(d.sectors[0]).toMatchObject({ flt: 'OD215', from: 'KUL', to: 'BOM' })
+    const back = duty(r, '2026-12-03')
+    expect(back.sectors[0]).toMatchObject({ flt: 'OD216', from: 'BOM', to: 'KUL' })
+    expect(fmt(back.release)).toBe('2026-12-03 23:10') // debrief 07:10 next morning at KUL
+  })
+  it('keeps the long-haul duty with its overnight', () => {
+    const d = duty(r, '2026-12-21')
+    expect(d.sectors.map(s => `${s.from}-${s.to}`)).toEqual(['KUL-DPS', 'DPS-SYD'])
+    expect(fmt(d.sectors[1].arr)).toBe('2026-12-21 19:30') // 06:30 on the 22nd in Sydney
+  })
+  it('reads RO, AWOL, standby and training as their own kinds', () => {
+    expect(r.duties.filter(d => d.kind === 'ro')).toHaveLength(4)
+    expect(r.duties.find(d => d.kind === 'awol').date).toBe('2026-12-18')
+    expect(duty(r, '2026-12-29', 'standby').code).toBe('SBD1')
+    expect(duty(r, '2026-12-01', 'training').code).toBe('CRM')
+  })
+  it('matches crew by flight and UTC date and finds the deadhead leg', () => {
+    const d = duty(r, '2026-12-05')
+    expect(d.sectors[0].crew.find(c => c.pic).id).toBe('1001')
+    expect(d.sectors[0].crew.length).toBeGreaterThanOrEqual(5)
+    const dh = duty(r, '2026-12-11')
+    expect(dh.sectors[0].dh).toBe(true)
+    expect(dh.sectors[1].dh).toBe(false)
+  })
+  it('reads the hotels', () => {
+    expect(r.hotels.map(h => h.port)).toEqual(['BOM', 'SYD', 'DPS', 'PER'])
+    expect(r.hotels[0]).toMatchObject({ name: 'Aurika Mumbai Sky City', from: '2026-12-02', to: '2026-12-03' })
+  })
+})
+
+describe('Batik list', () => {
+  const a = parseRoster(items(listA))
+  const b = parseRoster(items(listB))
+  it('reads both with nothing to check and matching totals', () => {
+    expect(a.issues).toEqual([])
+    expect(b.issues).toEqual([])
+    expect(a.person).toMatchObject({ staffNo: '1002', name: 'TEST PILOT TWO' })
+    expect(a.printed).toMatchObject({ blockMin: 4070, landings: 18 })
+    expect(b.printed).toMatchObject({ blockMin: 4865, landings: 22 })
+  })
+  it('puts flights above and below the date row into one duty', () => {
+    const d = duty(a, '2026-12-14')
+    expect(d.sectors.map(s => s.flt)).toEqual(['OD293', 'OD294'])
+    const three = duty(b, '2026-12-08')
+    expect(three.sectors.map(s => s.flt)).toEqual(['OD1900', 'OD1703', 'OD1005'])
+  })
+  it('does not list a day with no duty, and counts a layover as no duty', () => {
+    expect(a.duties.find(d => d.date === '2026-12-24')).toBeUndefined()
+    expect(a.duties.find(d => d.date === '2026-12-06')).toBeUndefined()
+  })
+  it('reads a flight that lands after midnight and one in January', () => {
+    const d = duty(a, '2026-12-05')
+    expect(d.sectors[0]).toMatchObject({ flt: 'OD206', from: 'DEL', to: 'KUL' })
+    expect(fmt(d.sectors[0].arr)).toBe('2026-12-05 22:00') // 06:00 next day at KUL
+    expect(a.duties.at(-1)).toMatchObject({ date: '2027-01-02', kind: 'flight' })
+    expect(a.duties.at(-1).sectors[0].from).toBe('TFU')
+  })
+  it('keeps each duty its own crew list, also across a page break', () => {
+    for (const r of [a, b]) {
+      const flying = r.duties.filter(d => d.sectors.length)
+      for (const d of flying) expect(d.crew.length, `${d.date} crew`).toBeGreaterThanOrEqual(2)
+      expect(flying.every(d => d.crew.filter(c => c.pic).length >= 1)).toBe(true)
+    }
+    expect(duty(b, '2026-12-08').crew.map(c => c.id)).toHaveLength(3)
+  })
+  it('marks a * leg as a deadhead', () => {
+    const d = duty(b, '2026-12-04')
+    expect(d.sectors.map(s => s.dh)).toEqual([false, true])
+  })
+  it('reads standby, leave and simulator days', () => {
+    expect(duty(a, '2026-12-10', 'standby').code).toBe('SBY3')
+    expect(fmt(duty(a, '2026-12-10', 'standby').release)).toBe('2026-12-10 19:00') // 03:00 next day at KUL
+    expect(duty(a, '2026-12-09', 'leave').code).toBe('LVE')
+    expect(duty(a, '2026-12-18', 'training').code).toBe('SIM')
+  })
+})
+
+describe('Firefly', () => {
+  const r = parseRoster(items(firefly))
+  it('reads the person, month and printed totals with nothing to check', () => {
+    expect(r.person).toMatchObject({ name: 'TEST CREW FOUR', rank: 'ICC', base: 'KUL' })
+    expect(r.issues).toEqual([])
+    expect(r.printed).toMatchObject({ flightMin: 4985, flightDuties: 19, off: 4, leave: 5, standby: 2 })
+  })
+  it('reads Z times and local times for each sector', () => {
+    const d = duty(r, '2026-12-03')
+    expect(d.sectors.map(s => s.flt)).toEqual(['FY2720', 'FY2721', 'MH2614'])
+    expect(d.sectors[0]).toMatchObject({ from: 'KUL', to: 'KBR', dep: '2026-12-02T22:45:00Z' })
+    expect(d.sectors[0].depLocal).toEqual({ date: '2026-12-03', time: '06:45' })
+    expect(d.sectors[2].dh).toBe(true)
+    expect(fmt(d.report)).toBe('2026-12-02 21:30')
+  })
+  it('keeps a night duty in one piece and a duty split over a page break', () => {
+    const night = duty(r, '2026-12-12')
+    expect(night.sectors.map(s => s.flt)).toEqual(['FY6896', 'FY6897'])
+    expect(night.sectors[1].depLocal.date).toBe('2026-12-13')
+    expect(duty(r, '2026-12-14').sectors).toHaveLength(4)
+  })
+  it('reads off, leave and standby days with their whole-day span', () => {
+    expect(duty(r, '2026-12-01', 'off').release).toBe('2026-12-01T15:59:00Z')
+    expect(r.duties.filter(d => d.kind === 'leave').map(d => d.date)).toEqual(['2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-24'])
+    expect(duty(r, '2026-12-22', 'standby').code).toMatch(/^STB/)
+  })
+  it('keeps a positioning flight on its own and a spill-over day in January', () => {
+    expect(duty(r, '2026-12-10').sectors.map(s => s.dh)).toEqual([true])
+    expect(r.duties.at(-1).date).toBe('2027-01-01')
+  })
+  it('matches each flight with its crew by position', () => {
+    const d = duty(r, '2026-12-26')
+    expect(d.crew.map(c => c.rank)).toContain('CAPT')
+    expect(d.crew.length).toBe(5)
+    expect(duty(r, '2026-12-25', 'off').crew).toEqual([])
+  })
+})

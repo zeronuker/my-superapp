@@ -30,12 +30,29 @@ export function itemsToLines(items) {
     .filter(Boolean)
 }
 
-/** @param {ArrayBuffer} buffer  the PDF file */
-export async function pdfToLines(buffer) {
+async function openPdf(buffer) {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.min.mjs')
   const { default: workerSrc } = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
   pdfjs.GlobalWorkerOptions.workerSrc = workerSrc
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise
+  return pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise
+}
+
+/** Every text item with its position, for table-shaped PDFs (rosters): [{ str, x, y, w, h, page }]. */
+export async function pdfToItems(buffer) {
+  const doc = await openPdf(buffer)
+  const out = []
+  for (let p = 1; p <= doc.numPages; p++) {
+    const page = await doc.getPage(p)
+    for (const it of (await page.getTextContent()).items) {
+      if (it.str) out.push({ str: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0, h: it.height || 0, page: p })
+    }
+  }
+  return out
+}
+
+/** @param {ArrayBuffer} buffer  the PDF file */
+export async function pdfToLines(buffer) {
+  const doc = await openPdf(buffer)
   const lines = []
   for (let p = 1; p <= doc.numPages; p++) {
     const page = await doc.getPage(p)

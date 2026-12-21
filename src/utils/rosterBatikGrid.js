@@ -1,0 +1,180 @@
+// Batik "Personal Crew Schedule Report", CALENDAR GRID layout: 31 day columns. Reading a
+// column top to bottom gives its tokens: the duty code (or a report time, or "↓" when the
+// flight from the day before is still going), then for each flight its number, departure
+// time, the two airports, the arrival time and aircraft type, and last the debrief time.
+// A night flight prints "→" where its arrival would be and the arrival sits in the next
+// column. Crew comes from the "Other Crew" table below, matched by flight and UTC date.
+import { groupRows, globalY } from './rosterItems.js'
+import { zoneOfIata, dateOfMs } from './rosterTime.js'
+import { readHeader, readStats, readHotels, parseCrewEntry, chainTimes, KIND_OF_CODE, wholeDay, dmyToIso } from './rosterBatik.js'
+
+const TIME = /^\d\d:\d\d$/
+const FLIGHT = /^[A-Z]{2}\d{1,4}$/
+const AIRPORT = /^\*?[A-Z]{3}$/
+const TYPE = /^\[[A-Z0-9]+\]$/
+const INDICATOR = /^[A-Za-z](,[A-Za-z])*$/
+const code3 = s => s.replace('*', '')
+const star = s => s.startsWith('*')
+
+export function parseBatikGrid(items) {
+  const rows = groupRows(items)
+  const issues = []
+  const { person, period, generated } = readHeader(rows)
+  const baseTz = zoneOfIata(person?.base) ?? 'Asia/Kuala_Lumpur'
+  const year = +(period?.from ?? '2026').slice(0, 4)
+
+  // day columns from the dd/mm header row
+  const headIdx = rows.findIndex(r => r.cells.filter(c => /^\d\d\/\d\d$/.test(c.str)).length >= 28)
+  if (headIdx < 0) return { format: 'batik-grid', airline: 'OD', person, period, days: [], duties: [], hotels: [], printed: {}, issues: [{ raw: '', reason: 'Day columns not found' }] }
+  const cols = rows[headIdx].cells.filter(c => /^\d\d\/\d\d$/.test(c.str)).map(c => {
+    const [d, m] = c.str.split('/').map(Number)
+    let y = year
+    if (period?.from && m < +period.from.slice(5, 7)) y += 1 // a January column in a December roster
+    return { cx: c.x + c.w / 2, date: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`, tokens: [], flags: [] }
+  })
+  const statsIdx = rows.findIndex(r => r.cells.some(c => c.str === 'Total Hours and Statistics'))
+  const gridRows = rows.slice(headIdx + 2, statsIdx < 0 ? rows.length : statsIdx)
+  for (const r of gridRows) {
+    for (const c of r.cells) {
+      const cx = c.x + c.w / 2
+      const col = cols.reduce((b, k) => (Math.abs(k.cx - cx) < Math.abs(b.cx - cx) ? k : b), cols[0])
+      if (Math.abs(col.cx - cx) > 14) continue
+      if (INDICATOR.test(c.str) && c.str.length <= 5 && !/^(OFF|RO)$/.test(c.str) && !TIME.test(c.str) && !AIRPORT.test(c.str)) col.flags.push(c.str)
+      else col.tokens.push({ s: c.str, y: r.y })
+    }
+  }
+
+  // other crew: one table row per flight (date is the UTC date), crew text centred on it
+  const crewHead = rows.findIndex(r => r.cells.some(c => c.str === 'Other Crew'))
+  const hotelHead = rows.findIndex(r => r.cells.some(c => c.str === 'Hotel Information'))
+  const crewRows = crewHead < 0 ? [] : rows.slice(crewHead + 1, hotelHead < 0 ? rows.length : hotelHead)
+    .filter(r => r.y < 520 && !r.cells.some(c => c.str === 'Details' || c.str === 'Date'))
+  const tableRows = []
+  const crewLines = []
+  for (const r of crewRows) {
+    const d = r.cells.find(c => c.x < 40 && /^\d\d\/\d\d\/\d{4}$/.test(c.str))
+    const f = r.cells.find(c => c.x >= 90 && c.x < 110 && FLIGHT.test(c.str))
+    if (d && f) tableRows.push({ y: globalY(r), date: dmyToIso(d.str), flt: f.str, lines: [] })
+    for (const c of r.cells) if (c.x >= 165 && c.x < 180 && c.str !== 'Details') crewLines.push({ y: globalY(r), text: c.str })
+  }
+  for (const l of crewLines) {
+    if (!tableRows.length) break
+    tableRows.reduce((b, t) => (Math.abs(t.y - l.y) < Math.abs(b.y - l.y) ? t : b), tableRows[0]).lines.push(l)
+  }
+  for (const t of tableRows) {
+    t.crew = t.lines.sort((a, b) => b.y - a.y).map(l => l.text).join(' ').split(' | ').map(parseCrewEntry).filter(Boolean)
+  }
+
+  // tokens -> duties
+  const isTime = t => t && TIME.test(t.s)
+  const duties = []
+  const open = [] // flights whose arrival is in the next column
+  let openStandby = null
+  cols.forEach((col, ci) => {
+    const t = col.tokens
+    if (!t.length) return // nothing printed: a rest day with no duty
+    const first = t[0].s
+    const flags = col.flags.join(',')
+    if (first === '↓') {
+      // the tail of a night flight (or a night standby)
+      if (openStandby && t.length === 2 && isTime(t[1])) { openStandby.endTime = t[1].s; openStandby = null; return }
+      const d = open.pop()
+      if (!d) { issues.push({ raw: col.date, reason: 'Continuation with nothing to continue' }); return }
+      const rest = t.slice(1)
+      const [a, at, ...tail] = rest
+      const ac = tail.find(x => TYPE.test(x.s))?.s ?? null
+      const deb = tail.filter(isTime).pop()
+      if (!a || !AIRPORT.test(a.s) || !isTime(at) || !deb) { issues.push({ raw: `${col.date} ${rest.map(x => x.s).join(' ')}`, reason: 'Arrival of a night flight not understood' }); return }
+      const s = d.sectors[d.sectors.length - 1]
+      s.to = code3(a.s); s.dh ||= star(a.s); s.arrT = at.s; if (ac) s.ac = ac.slice(1, -1)
+      d.debrief = deb.s
+      return
+    }
+    if (isTime({ s: first })) {
+      const d = { date: col.date, flags, report: first, sectors: [], debrief: null }
+      let i = 1
+      let cur = null
+      while (i < t.length) {
+        const k = t[i]
+        if (FLIGHT.test(k.s)) {
+          cur = { flt: k.s, from: null, to: null, depT: null, arrT: null, ac: null, dh: false }
+          d.sectors.push(cur)
+          if (isTime(t[i + 1]) && t[i + 2] && AIRPORT.test(t[i + 2].s)) { cur.depT = t[i + 1].s; cur.from = code3(t[i + 2].s); cur.dh ||= star(t[i + 2].s); i += 3 } else { i++; continue }
+          if (t[i]?.s === '→') { cur.open = true; i++ } else if (t[i] && AIRPORT.test(t[i].s) && isTime(t[i + 1])) { cur.to = code3(t[i].s); cur.dh ||= star(t[i].s); cur.arrT = t[i + 1].s; i += 2 }
+          continue
+        }
+        if (TYPE.test(k.s)) { if (cur) cur.ac = k.s.slice(1, -1); i++; continue }
+        if (isTime(k) && i === t.length - 1) { d.debrief = k.s; i++; continue }
+        issues.push({ raw: `${col.date} ${k.s}`, reason: 'Unexpected text in a day column' })
+        i++
+      }
+      const lastAc = [...d.sectors].reverse().find(s => s.ac)?.ac
+      for (const s of d.sectors) if (!s.ac) s.ac = lastAc ?? null
+      if (d.sectors.some(s => s.open)) open.push(d)
+      duties.push(d)
+      return
+    }
+    // a code day: OFF, RO, AWOL, SBY1, SBD1, CRM, ...
+    const times = t.slice(1).filter(isTime).map(x => x.s)
+    const d = { date: col.date, flags, code: first, times }
+    duties.push(d)
+    if (/^(SBY|SBD)/.test(first) && times.length === 1) openStandby = d
+  })
+
+  // crew -> sectors, by flight and UTC date
+  const unmatched = new Set(tableRows)
+  const findCrew = (flt, depDate) => {
+    const cands = [...unmatched].filter(t => t.flt === flt)
+    cands.sort((a, b) => Math.abs(Date.parse(a.date) - Date.parse(depDate)) - Math.abs(Date.parse(b.date) - Date.parse(depDate)))
+    const hit = cands[0]
+    if (hit && Math.abs(Date.parse(hit.date) - Date.parse(depDate)) <= 86400000) { unmatched.delete(hit); return hit.crew }
+    return null
+  }
+
+  const out = []
+  for (const d of duties) {
+    if (d.sectors) {
+      if (d.sectors.some(s => !s.from || !s.to || !s.depT || !s.arrT) || !d.debrief) {
+        issues.push({ raw: `${d.date} ${d.sectors.map(s => s.flt).join(' ')}`, reason: 'Flying duty is missing airports or times' })
+        continue
+      }
+      const evs = [{ iata: d.sectors[0].from, time: d.report }]
+      for (const s of d.sectors) { evs.push({ iata: s.from, time: s.depT }); evs.push({ iata: s.to, time: s.arrT }) }
+      evs.push({ iata: d.sectors[d.sectors.length - 1].to, time: d.debrief })
+      const tt = chainTimes(d.date, evs, baseTz, issues)
+      const sectors = d.sectors.map((s, i) => ({
+        flt: s.flt, from: s.from, to: s.to, ac: s.ac,
+        dep: tt[1 + i * 2].iso, arr: tt[2 + i * 2].iso, depLocal: tt[1 + i * 2].local, arrLocal: tt[2 + i * 2].local, dh: s.dh, crew: [],
+      }))
+      const crewAll = []
+      for (const s of sectors) {
+        s.crew = findCrew(s.flt, dateOfMs(Date.parse(s.dep))) ?? []
+        if (s.crew.some(c => c.id === person?.staffNo && c.dhc)) s.dh = true
+        for (const c of s.crew) if (!crewAll.some(k => k.id === c.id)) crewAll.push(c)
+      }
+      out.push({
+        date: d.date, kind: 'flight', code: sectors[0].flt, label: null, flags: d.flags,
+        report: tt[0].iso, reportLocal: tt[0].local.time, release: tt[tt.length - 1].iso, sectors, crew: crewAll,
+      })
+      continue
+    }
+    const kind = KIND_OF_CODE(d.code)
+    if (kind === 'other') issues.push({ raw: `${d.date} ${d.code}`, reason: `Duty code "${d.code}" is not known: shown as "to check"` })
+    let span
+    if (d.endTime) {
+      // a night standby: its end is printed in the next column
+      const e = chainTimes(d.date, [{ iata: person?.base, time: d.times[0] }, { iata: person?.base, time: d.endTime }], baseTz, issues)
+      span = { start: e[0].iso, end: e[1].iso }
+    } else if (d.times?.length === 2) span = wholeDay(d.date, baseTz, d.times[0], d.times[1])
+    else span = wholeDay(d.date, baseTz)
+    out.push({ date: d.date, kind, code: d.code, label: null, report: span.start, release: span.end, sectors: [], crew: [], flags: d.flags })
+  }
+  for (const t of unmatched) issues.push({ raw: `${t.date} ${t.flt}`, reason: 'Crew list not matched to a flight' })
+
+  return {
+    format: 'batik-grid', airline: 'OD',
+    person: person && { staffNo: person.staffNo, name: person.name, rank: person.rank, base: person.base, aircraft: person.aircraft },
+    period, month: period?.from?.slice(0, 7) ?? null, generated,
+    days: cols.map(c => ({ date: c.date })), duties: out, hotels: readHotels(rows), printed: readStats(rows), issues,
+  }
+}
