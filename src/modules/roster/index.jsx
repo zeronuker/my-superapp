@@ -42,6 +42,20 @@ function useWidth(ref) {
   return w
 }
 
+// UTC over base-local time with seconds, in its own component: a clock ticking every second redraws only itself.
+function Clock({ tz, base }) {
+  const now = useNow(1000)
+  const sec = String(Math.floor(now / 1000) % 60).padStart(2, '0')
+  const big = { fontFamily: mono, fontSize: 22, fontWeight: 500, letterSpacing: '0.04em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }
+  const tag = { fontSize: 10, letterSpacing: '0.14em', marginLeft: 6, opacity: 0.7 }
+  return (
+    <div style={{ textAlign: 'right' }} aria-label="Clock">
+      <div style={{ ...big, color: 'var(--cp-txt)' }}>{new Date(now).toISOString().slice(11, 19)}<span style={tag}>UTC</span></div>
+      <div style={{ ...big, color: 'var(--cp-acc)' }}>{msToLocal(now, tz).time}:{sec}<span style={tag}>{base}</span></div>
+    </div>
+  )
+}
+
 function useNow(ms = 15000) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t) }, [ms])
@@ -150,10 +164,7 @@ export default function RosterModule() {
 
   const header = (
     <ModuleHeader title="ROSTER" subtitle="CREW SCHEDULES" action={
-      <div style={{ textAlign: 'right', fontFamily: mono, fontSize: 10, letterSpacing: '0.08em', color: 'var(--cp-dim)', lineHeight: 1.5 }}>
-        <div>{new Date(nowMs).toISOString().slice(11, 16)}Z <span style={{ opacity: 0.6 }}>UTC</span></div>
-        <div style={{ color: 'var(--cp-acc)' }}>{msToLocal(nowMs, baseTz).time} <span style={{ opacity: 0.7 }}>{master?.roster.person?.base ?? 'KUL'}</span></div>
-      </div>
+      <Clock tz={baseTz} base={master?.roster.person?.base ?? 'KUL'} />
     } />
   )
 

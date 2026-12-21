@@ -25,6 +25,7 @@
   --cp-green:   #4ade80;
   --cp-actual:  #9be84f;   /* CVR's recorded (actual) figures on the Flight Details tab */
   --cp-yellow:  #fcd34d;
+  --cp-weekend: #ff8a65;   /* Roster: Saturday and Sunday in the date column */
   --cp-today:   #ff5ad9;   /* Roster: today. The kit has no magenta yet; move to the brand kit when it gets one. */
   --cp-orange:  #fdba74;
   --cp-red:     #f87171;
@@ -60,6 +61,7 @@
   --cp-green:   #14522a;
   --cp-actual:  #3f7d0f;
   --cp-yellow:  #6b3d00;
+  --cp-weekend: #b3320a;
   --cp-today:   #b0127f;
   --cp-orange:  #7c2a00;
   --cp-red:     #8b1212;
@@ -77,6 +79,7 @@
     --cp-green:   #14522a;
   --cp-actual:  #3f7d0f;
     --cp-yellow:  #6b3d00;
+  --cp-weekend: #b3320a;
   --cp-today:   #b0127f;
     --cp-orange:  #7c2a00;
     --cp-red:     #8b1212;
@@ -1021,3 +1024,5 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
 @media (max-width: 700px), (max-height: 500px) {
   .cp-roster-scroll { height: calc(100dvh - var(--cb-top-chrome, 0px) - 24px); }
 }
+.cp-noscrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.cp-noscrollbar::-webkit-scrollbar { display: none; }

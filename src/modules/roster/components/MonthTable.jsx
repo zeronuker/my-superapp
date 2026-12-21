@@ -1,4 +1,6 @@
 import { useRef } from 'react'
+import PixelAvatar from './PixelAvatar'
+import OverlayScroll from './OverlayScroll'
 import { animDurationMs } from '../../../useTransitionAnim'
 import { dayCell, periodDates, baseTzOf, routeShort, covers, jumpDate } from '../../../utils/rosterCompare'
 import { msToLocal } from '../../../utils/rosterTime'
@@ -64,20 +66,21 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
     box.scrollTo({ top: el.offsetTop - (headRef.current?.offsetHeight ?? 0) - 4, behavior: animDurationMs() ? 'smooth' : 'auto' })
   }
   const n = recs.length
-  const grid = `46px repeat(${n}, minmax(0, 1fr))`
+  const grid = `52px repeat(${n}, minmax(0, 1fr))`
   const row = date => {
     const cells = recs.map(rec => dayCell(rec.roster, date))
     const allFree = n > 1 && cells.every((c, i) => !c.busy && covers(recs[i].roster, date))
     const today = date === todayIso
+    const weekend = ['Sat', 'Sun'].includes(dowOf(date))
     return (
       <div key={date} data-date={date} style={{
-        display: 'grid', gridTemplateColumns: allFree ? '46px minmax(0, 1fr)' : grid, gap: 6, alignItems: 'stretch',
-        padding: today ? '6px 4px' : '2px 0', margin: today ? '4px -4px' : 0, borderRadius: 4, background: today ? 'color-mix(in srgb, var(--cp-today) 12%, transparent)' : 'transparent',
+        display: 'grid', gridTemplateColumns: allFree ? '52px minmax(0, 1fr)' : grid, gap: 6, alignItems: 'stretch',
+        padding: today ? '6px 4px' : '2px 0', margin: today ? '4px 0' : 0, borderRadius: 4, background: today ? 'color-mix(in srgb, var(--cp-today) 12%, transparent)' : 'transparent',
         outline: today ? '2px solid var(--cp-today)' : 'none',
       }}>
         <div style={{ fontFamily: mono, textAlign: 'center', paddingTop: today ? 8 : 5 }}>
-          <div style={{ fontSize: today ? 20 : 13, fontWeight: 500, color: today ? 'var(--cp-today)' : 'var(--cp-txt)' }}>{dayNum(date)}</div>
-          <div style={{ fontSize: 8, letterSpacing: '0.08em', color: 'var(--cp-dim)' }}>{dowOf(date).toUpperCase()}</div>
+          <div style={{ fontSize: today ? 22 : 16, fontWeight: 500, color: today ? 'var(--cp-today)' : weekend ? 'var(--cp-weekend)' : 'var(--cp-txt)' }}>{dayNum(date)}</div>
+          <div style={{ fontSize: 10, letterSpacing: '0.08em', color: weekend ? 'var(--cp-weekend)' : 'var(--cp-dim)' }}>{dowOf(date).toUpperCase()}</div>
           {today && <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--cp-today)', marginTop: 3 }}>TODAY</div>}
         </div>
         {allFree
@@ -90,62 +93,75 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
   }
   return (
     <div>
-      {jumpTo && (
-        <button onClick={jump} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', letterSpacing: '0.1em', fontSize: 10, color: 'var(--cp-today)', borderColor: 'var(--cp-today)', marginBottom: 8 }}>
-          ▾ JUMP TO YESTERDAY + TODAY
-        </button>
-      )}
-      <div ref={boxRef} className="cp-roster-scroll" style={{ position: 'relative', overflowY: 'auto', overflowX: 'hidden', padding: '0 4px', border: '1px solid var(--cp-border)', borderRadius: 4 }}>
-        <div ref={headRef} style={{ display: 'grid', gridTemplateColumns: grid, gap: 6, position: 'sticky', top: 0, zIndex: 5, background: 'var(--cp-bg)', padding: '6px 0', borderBottom: '1px solid var(--cp-border)' }}>
-        <span />
-        {recs.map((rec, i) => {
-          const master = i === 0
-          const color = colorOf(rec.id)
-          const p = rec.roster.person ?? {}
-          return (
-            <div key={rec.id} style={{
-              minWidth: 0, position: 'relative', padding: '8px 34px 8px 10px', minHeight: 78, borderRadius: 4, boxSizing: 'border-box',
-              background: master ? `color-mix(in srgb, ${color} 34%, var(--cp-bg2))` : 'transparent',
-              border: master ? `2px solid ${color}` : '1px solid var(--cp-border2)',
-            }}>
-              <div style={{ fontFamily: mono, fontSize: master ? 'clamp(11.5px, 3.3vw, 14px)' : 'clamp(10.5px, 2.9vw, 12px)', fontWeight: 500, letterSpacing: '0.02em', color: 'var(--cp-txt)', lineHeight: 1.25, overflowWrap: 'anywhere' }}>
-                {master ? '★ ' : ''}{p.name ?? 'UNKNOWN'}
+      <OverlayScroll scrollRef={boxRef} insetRef={headRef} className="cp-roster-scroll" style={{ border: '1px solid var(--cp-border)', borderRadius: 4 }}>
+        <div style={{ padding: '0 18px 0 8px' }}>
+        <div ref={headRef} style={{ display: 'grid', gridTemplateColumns: grid, gap: 0, position: 'sticky', top: 0, zIndex: 5, margin: '0 -18px 0 -8px', padding: '0 18px 0 8px', background: 'var(--cp-bg3)', borderBottom: '2px solid var(--cp-border2)' }}>
+          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {jumpTo && (
+              <button onClick={jump} aria-label="Jump to yesterday and today" title="Jump to yesterday + today" className="cp-btn" style={{
+                width: 28, height: 28, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', color: 'var(--cp-today)', borderColor: 'var(--cp-today)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="2" y="3" width="12" height="11" rx="1" /><path d="M2 6.5h12M5 1.5v3M11 1.5v3" /><rect x="6" y="8.5" width="4" height="3" fill="currentColor" stroke="none" />
+                </svg>
+              </button>
+            )}
+          </span>
+          {recs.map((rec, i) => {
+            const master = i === 0
+            const color = colorOf(rec.id)
+            const p = rec.roster.person ?? {}
+            return (
+              <div key={rec.id} style={{
+                minWidth: 0, position: 'relative', padding: '10px 32px 9px 10px', minHeight: 92, boxSizing: 'border-box',
+                borderTop: `${master ? 6 : 3}px solid ${color}`, borderLeft: i === 0 ? 'none' : '1px solid var(--cp-border2)',
+                background: master ? `color-mix(in srgb, ${color} 14%, var(--cp-bg3))` : 'transparent',
+              }}>
+                <span style={{ display: 'block', position: 'relative', width: master ? 32 : 26, height: master ? 32 : 26, borderRadius: '50%', boxSizing: 'border-box', border: `2px solid ${color}`, background: `color-mix(in srgb, ${color} 22%, var(--cp-bg3))`, marginBottom: 6 }}>
+                  <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', overflow: 'hidden' }}><PixelAvatar person={p} /></span>
+                </span>
+                <div style={{ fontFamily: mono, fontSize: master ? 'clamp(11.5px, 3.3vw, 14px)' : 'clamp(10.5px, 2.9vw, 12px)', fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--cp-txt)', lineHeight: 1.25, overflowWrap: 'anywhere' }}>
+                  {p.name ?? 'UNKNOWN'}
+                </div>
+                <div style={{ fontFamily: mono, fontSize: master ? 11 : 10.5, letterSpacing: '0.1em', color: 'var(--cp-dim)', marginTop: 3 }}>
+                  {[p.rank, p.staffNo].filter(Boolean).join(' · ')}
+                </div>
+                <div style={{ position: 'absolute', top: 6, right: 4, bottom: 4, width: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <button onClick={() => onRemove(rec.id)} aria-label={`Remove ${p.name}`} className="cp-btn" style={{
+                    width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', color: 'var(--cp-red)', fontSize: 11, lineHeight: 1,
+                  }}>✕</button>
+                  {master && (
+                    <button onClick={onIcs} aria-label="Download your roster as a calendar file" title="Download calendar (.ics)" className="cp-btn" style={{
+                      width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    }}>
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="2" y="3" width="12" height="11" rx="1" /><path d="M2 6.5h12M5 1.5v3M11 1.5v3M8 8.5v3.2M6.4 10.2L8 11.8l1.6-1.6" />
+                      </svg>
+                    </button>
+                  )}
+                  {!master && (
+                    <button onClick={() => onMakeMaster(rec.id)} aria-label={`Make ${p.name} the master roster`} title="Make master" className="cp-btn" style={{
+                      width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', fontSize: 13, lineHeight: 1,
+                    }}>★</button>
+                  )}
+                </div>
               </div>
-              <div style={{ fontFamily: mono, fontSize: master ? 11 : 10.5, letterSpacing: '0.06em', color: master ? 'var(--cp-txt)' : 'var(--cp-dim)', opacity: master ? 0.85 : 1, marginTop: 3 }}>
-                {[p.rank, p.staffNo].filter(Boolean).join(' · ')}
-              </div>
-              <div style={{ position: 'absolute', top: 2, right: 2, bottom: 4, width: 28, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between' }}>
-                <button onClick={() => onRemove(rec.id)} aria-label={`Remove ${p.name}`} className="cp-btn" style={{
-                  width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', color: 'var(--cp-red)', fontSize: 11, lineHeight: 1,
-                }}>✕</button>
-                {master && (
-                  <button onClick={onIcs} aria-label="Download your roster as a calendar file" title="Download calendar (.ics)" className="cp-btn" style={{
-                    width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}>
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <rect x="2" y="3" width="12" height="11" rx="1" /><path d="M2 6.5h12M5 1.5v3M11 1.5v3M8 8.5v3.2M6.4 10.2L8 11.8l1.6-1.6" />
-                    </svg>
-                  </button>
-                )}
-                {!master && (
-                  <button onClick={() => onMakeMaster(rec.id)} aria-label={`Make ${p.name} the master roster`} title="Make master" className="cp-btn" style={{
-                    width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', fontSize: 13, lineHeight: 1,
-                  }}>★</button>
-                )}
-              </div>
-            </div>
-          )
-        })}
+            )
+          })}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6, paddingBottom: 6 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8, paddingBottom: 6 }}>
           {dates.map(row)}
         </div>
         {/* room under the last day, so the jump can put yesterday at the top whatever the date */}
-        <div aria-hidden="true" style={{ height: '60%' }} />
-      </div>
+        <div aria-hidden="true" className="cp-roster-scroll" />
+        </div>
+      </OverlayScroll>
     </div>
   )
 }
+
+
+
 
 
 
