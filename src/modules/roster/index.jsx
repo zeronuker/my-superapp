@@ -198,12 +198,12 @@ export default function RosterModule() {
       <div key={tab} className="cp-roster-fade">
         {tab === 'roster' && (
           <div key={recs.map(r => r.id).join('|')} className="cp-roster-fade">
-            <LiveStatus recs={recs} colorOf={colorOf} nowMs={nowMs} freeNext={freeNext} onIcs={downloadIcs} />
+            <LiveStatus recs={recs} colorOf={colorOf} nowMs={nowMs} freeNext={freeNext} />
             <MonthTable recs={recs} colorOf={colorOf} todayIso={todayIso}
-              onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === masterId })} onMakeMaster={makeMaster} onRemove={setRemoving} />
+              onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === masterId })} onMakeMaster={makeMaster} onRemove={setRemoving} onIcs={downloadIcs} />
           </div>
         )}
-        {tab === 'overlaps' && <OverlapsTab master={master} others={others} colorOf={colorOf} />}
+        {tab === 'overlaps' && <OverlapsTab master={master} others={others} colorOf={colorOf} todayIso={todayIso} />}
         {tab === 'stats' && <StatsTab recs={recs} others={others} todayIso={todayIso} />}
         {tab === 'expiry' && <ExpiryTab list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onRemove={confirmRemoveExpiry} />}
       </div>

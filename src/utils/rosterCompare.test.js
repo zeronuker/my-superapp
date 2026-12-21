@@ -189,3 +189,20 @@ describe('dutyLogPrefill', () => {
     expect(logHasDuty({ date: '2000-01-01', sectors: [{ fltNo: p.sectors[0].fltNo }] }, p)).toBe(false)
   })
 })
+
+describe('overlap presentation', () => {
+  it('groups alerts by type in a fixed order, each by date', async () => {
+    const { groupAlerts, calendarWeeks } = await import('./rosterOverlap.js')
+    const g = groupAlerts([{ type: 'crossing', date: '2026-12-05' }, { type: 'evening', date: '2026-12-09' }, { type: 'evening', date: '2026-12-02' }])
+    expect(g.map(x => x.type)).toEqual(['evening', 'crossing'])
+    expect(g[0].items.map(a => a.date)).toEqual(['2026-12-02', '2026-12-09'])
+    expect(groupAlerts([])).toEqual([])
+    // 1 Dec 2026 is a Tuesday: one empty cell first, weeks of 7
+    const dates = Array.from({ length: 31 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`)
+    const w = calendarWeeks(dates)
+    expect(w[0][0]).toBeNull()
+    expect(w[0][1]).toBe('2026-12-01')
+    expect(w.every(x => x.length === 7)).toBe(true)
+    expect(w.flat().filter(Boolean)).toEqual(dates)
+  })
+})

@@ -108,3 +108,18 @@ export function alertLine(al, who) {
     default: return ''
   }
 }
+
+export const ALERT_ORDER = ['evening', 'sameCity', 'sameHotel', 'bothStandby', 'justLanded', 'crossing']
+
+/** Alerts grouped by type, in a fixed order, each group by date. [{ type, items }] — empty groups left out. */
+export const groupAlerts = alerts =>
+  ALERT_ORDER.map(type => ({ type, items: alerts.filter(a => a.type === type).sort((x, y) => x.date.localeCompare(y.date)) })).filter(g => g.items.length)
+
+/** Dates ('YYYY-MM-DD', in order) laid out as calendar weeks, Monday first: [[date | null × 7], …]. */
+export function calendarWeeks(dates) {
+  if (!dates.length) return []
+  const lead = (new Date(`${dates[0]}T00:00:00Z`).getUTCDay() + 6) % 7
+  const cells = [...Array(lead).fill(null), ...dates]
+  while (cells.length % 7) cells.push(null)
+  return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7))
+}

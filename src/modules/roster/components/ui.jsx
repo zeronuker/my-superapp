@@ -1,8 +1,8 @@
 // Small building blocks shared by the Roster tabs, in the app's own look (mono, dim 9px labels, 4px corners).
 const mono = 'var(--cb-font-mono)'
 
-export const Card = ({ children, style, accent }) => (
-  <div style={{ border: `1px solid ${accent ?? 'var(--cp-border)'}`, background: 'var(--cp-bg2)', borderRadius: 4, padding: 12, marginBottom: 12, ...style }}>{children}</div>
+export const Card = ({ children, style, accent, className }) => (
+  <div className={className} style={{ border: `1px solid ${accent ?? 'var(--cp-border)'}`, background: 'var(--cp-bg2)', borderRadius: 4, padding: 12, marginBottom: 12, ...style }}>{children}</div>
 )
 
 export const Label = ({ children, style }) => (

@@ -1,6 +1,8 @@
+import { useState } from 'react'
+import Collapse from '../../../components/Collapse'
 import { dayCell, periodDates, baseTzOf, routeShort, covers } from '../../../utils/rosterCompare'
 import { msToLocal } from '../../../utils/rosterTime'
-import { KIND_COLOR, KIND_LABEL, dowOf, dayNum, hm } from '../rosterUi'
+import { KIND_COLOR, KIND_LABEL, dowOf, dayNum, hm, shortDate } from '../rosterUi'
 
 const mono = 'var(--cb-font-mono)'
 
@@ -25,21 +27,21 @@ function blockText(rec, cell) {
   return { top: KIND_LABEL[cell.kind], bottom: cell.kind === 'ro' ? 'Request off' : '' }
 }
 
-function Block({ rec, cell, master, onOpen }) {
+function Block({ rec, cell, master, big, onOpen }) {
   const color = KIND_COLOR[cell.kind]
   const t = blockText(rec, cell)
   const tappable = cell.duties.length > 0
   const common = {
     display: 'block', width: '100%', textAlign: 'left', borderRadius: 4, fontFamily: mono, cursor: tappable ? 'pointer' : 'default', overflow: 'hidden',
-    padding: master ? '8px 10px' : '6px 8px', minHeight: master ? 46 : 38,
+    padding: big ? '12px 12px' : master ? '8px 10px' : '6px 8px', minHeight: big ? 74 : master ? 46 : 38,
   }
   const style = master
     ? { ...common, background: `color-mix(in srgb, ${color} ${cell.busy ? 42 : 28}%, var(--cp-bg2))`, border: '1px solid transparent', borderLeft: `5px solid ${color}`, color: 'var(--cp-txt)' }
     : { ...common, background: 'transparent', border: `1px solid ${cell.kind === 'none' ? 'var(--cp-border)' : `color-mix(in srgb, ${color} 45%, var(--cp-border))`}`, color: 'var(--cp-dim)' }
   const inner = (
     <>
-      <span style={{ display: 'block', fontSize: master ? 13 : 11, fontWeight: master ? 700 : 500, letterSpacing: '0.04em', color: master ? 'var(--cp-txt)' : undefined, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.top}</span>
-      {t.bottom && <span style={{ display: 'block', fontSize: master ? 11 : 10, marginTop: 1, color: master ? 'var(--cp-txt)' : 'var(--cp-dim)', opacity: master ? 0.8 : 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.bottom}</span>}
+      <span style={{ display: 'block', fontSize: big ? 15 : master ? 13 : 11, fontWeight: master ? 700 : 500, letterSpacing: '0.04em', color: master ? 'var(--cp-txt)' : undefined, ...(big ? { whiteSpace: 'normal', overflowWrap: 'anywhere' } : { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }) }}>{t.top}</span>
+      {t.bottom && <span style={{ display: 'block', fontSize: big ? 12 : master ? 11 : 10, marginTop: big ? 3 : 1, color: master ? 'var(--cp-txt)' : 'var(--cp-dim)', opacity: master ? 0.8 : 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.bottom}</span>}
     </>
   )
   return tappable
@@ -49,10 +51,37 @@ function Block({ rec, cell, master, onOpen }) {
 
 // The month: one row per date, the master's block wide and solid, the compared ones outlined and muted.
 // A date everyone is free becomes one full-width bar.
-export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMaster, onRemove }) {
+export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMaster, onRemove, onIcs }) {
   const dates = periodDates(recs[0].roster)
+  const [earlierOpen, setEarlierOpen] = useState(false)
+  // Opens at yesterday: the days before it sit behind one fold, so the live status stays in view above.
+  const todayAt = dates.indexOf(todayIso)
+  const firstShown = todayAt > 0 ? todayAt - 1 : 0
   const n = recs.length
   const grid = `46px repeat(${n}, minmax(0, 1fr))`
+  const row = date => {
+    const cells = recs.map(rec => dayCell(rec.roster, date))
+    const allFree = n > 1 && cells.every((c, i) => !c.busy && covers(recs[i].roster, date))
+    const today = date === todayIso
+    return (
+      <div key={date} style={{
+        display: 'grid', gridTemplateColumns: allFree ? '46px minmax(0, 1fr)' : grid, gap: 6, alignItems: 'stretch',
+        padding: today ? '6px 4px' : '2px 0', margin: today ? '4px -4px' : 0, borderRadius: 4, background: today ? 'color-mix(in srgb, var(--cp-acc) 10%, transparent)' : 'transparent',
+        outline: today ? '2px solid var(--cp-acc)' : 'none',
+      }}>
+        <div style={{ fontFamily: mono, textAlign: 'center', paddingTop: today ? 8 : 5 }}>
+          <div style={{ fontSize: today ? 20 : 13, fontWeight: 500, color: today ? 'var(--cp-acc)' : 'var(--cp-txt)' }}>{dayNum(date)}</div>
+          <div style={{ fontSize: 8, letterSpacing: '0.08em', color: 'var(--cp-dim)' }}>{dowOf(date).toUpperCase()}</div>
+          {today && <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--cp-acc)', marginTop: 3 }}>TODAY</div>}
+        </div>
+        {allFree
+          ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: mono, fontSize: today ? 14 : 12, fontWeight: 500, letterSpacing: '0.1em', color: 'var(--cp-green)', background: 'color-mix(in srgb, var(--cp-green) 14%, var(--cp-bg2))', border: '1px solid color-mix(in srgb, var(--cp-green) 55%, transparent)', borderRadius: 4, minHeight: today ? 74 : 46 }}>
+              ✦ {n === 2 ? 'BOTH FREE' : 'ALL FREE'}
+            </div>
+          : recs.map((rec, i) => <Block key={rec.id} rec={rec} cell={cells[i]} master={i === 0} big={today} onOpen={onOpen} />)}
+      </div>
+    )
+  }
   return (
     <div>
       <div style={{ display: 'grid', gridTemplateColumns: grid, gap: 6, position: 'sticky', top: 'var(--cb-top-chrome, 0px)', zIndex: 5, background: 'var(--cp-bg)', padding: '6px 0', borderBottom: '1px solid var(--cp-border)' }}>
@@ -74,9 +103,18 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
                 {[p.rank, p.staffNo].filter(Boolean).join(' · ')}
               </div>
               <div style={{ position: 'absolute', top: 2, right: 2, bottom: 4, width: 28, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between' }}>
-                <button onClick={() => onRemove(rec.id)} aria-label={`Remove ${p.name}`} style={{
-                  width: 28, height: 28, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--cp-dim)', fontSize: 18, lineHeight: 1, padding: 0,
-                }}>×</button>
+                <button onClick={() => onRemove(rec.id)} aria-label={`Remove ${p.name}`} className="cp-btn" style={{
+                  width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', color: 'var(--cp-red)', fontSize: 11, lineHeight: 1,
+                }}>✕</button>
+                {master && (
+                  <button onClick={onIcs} aria-label="Download your roster as a calendar file" title="Download calendar (.ics)" className="cp-btn" style={{
+                    width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="2" y="3" width="12" height="11" rx="1" /><path d="M2 6.5h12M5 1.5v3M11 1.5v3M8 8.5v3.2M6.4 10.2L8 11.8l1.6-1.6" />
+                    </svg>
+                  </button>
+                )}
                 {!master && (
                   <button onClick={() => onMakeMaster(rec.id)} aria-label={`Make ${p.name} the master roster`} title="Make master" className="cp-btn" style={{
                     width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', fontSize: 13, lineHeight: 1,
@@ -88,29 +126,20 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
         })}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6 }}>
-        {dates.map(date => {
-          const cells = recs.map(rec => dayCell(rec.roster, date))
-          const allFree = n > 1 && cells.every((c, i) => !c.busy && covers(recs[i].roster, date))
-          const today = date === todayIso
-          return (
-            <div key={date} style={{
-              display: 'grid', gridTemplateColumns: allFree ? '46px minmax(0, 1fr)' : grid, gap: 6, alignItems: 'stretch',
-              padding: '2px 0', borderRadius: 4, background: today ? 'color-mix(in srgb, var(--cp-acc) 8%, transparent)' : 'transparent',
-              outline: today ? '1px solid color-mix(in srgb, var(--cp-acc) 45%, transparent)' : 'none',
-            }}>
-              <div style={{ fontFamily: mono, textAlign: 'center', paddingTop: 5 }}>
-                <div style={{ fontSize: 13, fontWeight: 500, color: today ? 'var(--cp-acc)' : 'var(--cp-txt)' }}>{dayNum(date)}</div>
-                <div style={{ fontSize: 8, letterSpacing: '0.08em', color: 'var(--cp-dim)' }}>{dowOf(date).toUpperCase()}</div>
-              </div>
-              {allFree
-                ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: mono, fontSize: 12, fontWeight: 500, letterSpacing: '0.1em', color: 'var(--cp-green)', background: 'color-mix(in srgb, var(--cp-green) 14%, var(--cp-bg2))', border: '1px solid color-mix(in srgb, var(--cp-green) 55%, transparent)', borderRadius: 4, minHeight: 46 }}>
-                    ✦ {n === 2 ? 'BOTH FREE' : 'ALL FREE'}
-                  </div>
-                : recs.map((rec, i) => <Block key={rec.id} rec={rec} cell={cells[i]} master={i === 0} onOpen={onOpen} />)}
-            </div>
-          )
-        })}
+        {firstShown > 0 && (
+          <>
+            <button onClick={() => setEarlierOpen(o => !o)} aria-expanded={earlierOpen} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', letterSpacing: '0.1em', fontSize: 10, width: '100%' }}>
+              {earlierOpen ? '▴ HIDE' : '▾ SHOW'} EARLIER DAYS · {shortDate(dates[0])} – {shortDate(dates[firstShown - 1])}
+            </button>
+            <Collapse open={earlierOpen}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>{dates.slice(0, firstShown).map(row)}</div>
+            </Collapse>
+          </>
+        )}
+        {dates.slice(firstShown).map(row)}
       </div>
     </div>
   )
 }
+
+

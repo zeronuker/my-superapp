@@ -116,8 +116,8 @@ export const useRosterStore = create((set, get) => ({
     saveOrder(get()); saveSync(get())
   },
 
-  addExpiry(text, date) {
-    const entry = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, text: text.trim(), date }
+  addExpiry(text, date, item) {
+    const entry = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, text: text.trim(), date, ...(item ? { item } : {}) }
     set(st => ({ expiry: [...st.expiry, entry], settingsAt: Date.now() }))
     rosterDb.putMeta('expiry', { list: get().expiry }).catch(() => {})
     saveSync(get())
