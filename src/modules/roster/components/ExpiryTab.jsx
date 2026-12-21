@@ -49,7 +49,7 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onRemove }) {
         <Label>Add an expiry</Label>
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, marginBottom: 8 }}>
           <input className="cp-input" value={text} onChange={e => { setText(e.target.value); setError('') }} placeholder="Medical" aria-label="What expires" maxLength={60} style={{ minWidth: 0, fontSize: 11, padding: '6px 7px' }} />
-          <DatePicker className="cp-input" style={{ fontSize: 11, padding: '6px 7px' }} value={date} onChange={v => { setDate(v); setError('') }} aria-label="Expiry date" />
+          <DatePicker className="cp-input" style={{ fontSize: 11, paddingTop: 6, paddingBottom: 6, paddingLeft: 7 }} value={date} onChange={v => { setDate(v); setError('') }} aria-label="Expiry date" />
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <button onClick={add} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)', letterSpacing: '0.1em', flexShrink: 0, minWidth: 80 }}>+ ADD</button>

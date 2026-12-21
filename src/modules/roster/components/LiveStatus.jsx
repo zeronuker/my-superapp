@@ -33,7 +33,7 @@ function column(rec, nowMs, isMaster, color) {
 }
 
 // LIVE STATUS: the master and every compared roster side by side.
-export default function LiveStatus({ recs, colorOf, nowMs, freeNext }) {
+export default function LiveStatus({ recs, colorOf, nowMs, freeNext, onIcs }) {
   const cols = recs.map((rec, i) => column(rec, nowMs, i === 0, colorOf(rec.id)))
   return (
     <div style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg2)', borderRadius: 4, marginBottom: 14 }}>
@@ -63,11 +63,12 @@ export default function LiveStatus({ recs, colorOf, nowMs, freeNext }) {
           </div>
         ))}
       </div>
-      {cols.length > 1 && (
-        <div style={{ borderTop: '1px solid var(--cp-border)', padding: '8px 12px', fontFamily: mono, fontSize: 10, letterSpacing: '0.06em', color: 'var(--cp-dim)' }}>
-          ✦ FREE TOGETHER: {freeNext ? <span style={{ color: 'var(--cp-green)' }}>{freeNext}</span> : 'none left this month'}
-        </div>
-      )}
+      <div style={{ borderTop: '1px solid var(--cp-border)', padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, fontFamily: mono, fontSize: 10, letterSpacing: '0.06em', color: 'var(--cp-dim)' }}>
+        <span style={{ minWidth: 0 }}>
+          {cols.length > 1 && <>✦ FREE TOGETHER: {freeNext ? <span style={{ color: 'var(--cp-green)' }}>{freeNext}</span> : 'none left this month'}</>}
+        </span>
+        <button onClick={onIcs} className="cp-btn" aria-label="Download your roster as a calendar file" style={{ boxShadow: 'var(--cp-key)', fontSize: 9, padding: '4px 8px', flexShrink: 0, minWidth: 64, letterSpacing: '0.1em' }}>↓ .ICS</button>
+      </div>
     </div>
   )
 }

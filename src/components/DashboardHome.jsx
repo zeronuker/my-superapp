@@ -4,13 +4,24 @@ import { METAR_CACHE_KEY } from '../utils/moduleCacheKeys'
 import RollDigits from '../RollDigits'
 
 // ── Dashboard Home ──────────────────────────────────────────────────────────
-export default function DashboardHome({ onSelect, widgets = { utc: true, prayer: true, metar: true } }) {
+export default function DashboardHome({ onSelect, widgets = { utc: true, prayer: true, metar: true, roster: true } }) {
   const [now, setNow] = React.useState(Date.now())
   React.useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(t)
   }, [])
   const prayerTimes = usePrayerStore(s => s.prayerTimes)
+
+  // Next duty — the master roster, read from this device in its own small chunk (the Roster tool is not loaded for it)
+  const [roster, setRoster] = React.useState(null)
+  React.useEffect(() => {
+    let live = true
+    Promise.all([import('../modules/roster/services/masterRoster'), import('../utils/rosterWidget')])
+      .then(async ([a, b]) => { const r = await a.loadMasterRoster(); if (live) setRoster({ r, widgetInfo: b.widgetInfo }) })
+      .catch(() => {})
+    return () => { live = false }
+  }, [])
+  const rosterInfo = React.useMemo(() => (roster?.r ? roster.widgetInfo(roster.r, now) : null), [roster, now])
 
   const utcStr  = new Date(now).toISOString().slice(11, 19) + 'Z'
   const utcDate = new Date(now).toLocaleDateString('en-US', {
@@ -82,7 +93,8 @@ export default function DashboardHome({ onSelect, widgets = { utc: true, prayer:
   const showUtc    = widgets.utc !== false
   const showPrayer = widgets.prayer !== false && nextPrayer
   const showMetar  = widgets.metar !== false && metarAge
-  if (!showUtc && !showPrayer && !showMetar) return null
+  const showRoster = widgets.roster !== false && rosterInfo
+  if (!showUtc && !showPrayer && !showMetar && !showRoster) return null
 
   return (
     // cp-launcher = the same 720px centred column as the tool cards below
@@ -112,6 +124,21 @@ export default function DashboardHome({ onSelect, widgets = { utc: true, prayer:
               fontVariantNumeric: 'tabular-nums' }}><RollDigits text={nextPrayer.countdown} /></div>
             <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 9, color: 'var(--cp-dim)',
               letterSpacing: '0.1em', marginTop: 5 }}>{nextPrayer.label}</div>
+          </div>
+        )}
+
+        {/* Next duty */}
+        {showRoster && (
+          <div className="cp-launch-card" style={W} onClick={() => onSelect('roster')}>
+            <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 9, letterSpacing: '0.18em',
+              color: 'var(--cp-dim)', marginBottom: 6 }}>{rosterInfo.label}</div>
+            <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 'clamp(12px, 4vw, 22px)', fontWeight: 700,
+              color: rosterInfo.live ? 'var(--cp-green)' : 'var(--cp-acc)',
+              letterSpacing: '0.04em', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{rosterInfo.big}</div>
+            {rosterInfo.sub && (
+              <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 9, color: 'var(--cp-dim)',
+                letterSpacing: '0.1em', marginTop: 5 }}>{rosterInfo.sub}</div>
+            )}
           </div>
         )}
 

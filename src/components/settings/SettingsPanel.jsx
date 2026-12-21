@@ -139,6 +139,9 @@ export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClo
             <SettingsRow label="METAR status">
               <Switch label="METAR status" on={dash.metar !== false} onChange={v => setDash('metar', v)} />
             </SettingsRow>
+            <SettingsRow label="Next duty (Roster)">
+              <Switch label="Next duty" on={dash.roster !== false} onChange={v => setDash('roster', v)} />
+            </SettingsRow>
           </SettingsSection>
 
         </>

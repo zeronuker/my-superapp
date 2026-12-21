@@ -5,6 +5,7 @@ import ConfirmDeleteModal from '../../components/ConfirmDeleteModal'
 import { useRosterStore, MAX_ROSTERS } from './store/rosterStore'
 import { freeTogether, baseTzOf } from '../../utils/rosterCompare'
 import { msToLocal } from '../../utils/rosterTime'
+import { buildIcs, icsName } from '../../utils/rosterIcs'
 import { animDurationMs } from '../../useTransitionAnim'
 import { personColor, shortDate, untilText } from './rosterUi'
 import RosterStrip from './components/RosterStrip'
@@ -89,6 +90,15 @@ export default function RosterModule() {
     setTimeout(() => { removeExpiry(id); setLeavingExp(null) }, animDurationMs())
   }
 
+  const downloadIcs = () => {
+    const url = URL.createObjectURL(new Blob([buildIcs(master.roster)], { type: 'text/calendar' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = icsName(master.roster)
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
   const pick = async (e) => {
     const files = [...(e.target.files ?? [])]
     e.target.value = ''
@@ -142,7 +152,7 @@ export default function RosterModule() {
       <div key={tab} className="cp-roster-fade">
         {tab === 'roster' && (
           <div key={recs.map(r => r.id).join('|')} className="cp-roster-fade">
-            <LiveStatus recs={recs} colorOf={colorOf} nowMs={nowMs} freeNext={freeNext} />
+            <LiveStatus recs={recs} colorOf={colorOf} nowMs={nowMs} freeNext={freeNext} onIcs={downloadIcs} />
             <MonthTable recs={recs} colorOf={colorOf} todayIso={todayIso}
               onOpen={(rec, cell) => setDetail({ rec, cell })} onMakeMaster={makeMaster} onRemove={setRemoving} />
           </div>

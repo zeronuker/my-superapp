@@ -124,3 +124,30 @@ describe('overlaps', () => {
     for (const a of overlaps(AR, PWS).alerts) expect(alertLine(a, 'Pang')).not.toBe('')
   })
 })
+
+describe('buildIcs', () => {
+  it('writes one event per busy duty plus leave days, with folded lines', async () => {
+    const { buildIcs } = await import('./rosterIcs.js')
+    const ics = buildIcs(AS, '2026-12-21T00:00:00.000Z')
+    expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true)
+    expect(ics.trimEnd().endsWith('END:VCALENDAR')).toBe(true)
+    const events = ics.match(/BEGIN:VEVENT/g).length
+    expect(events).toBe(ics.match(/END:VEVENT/g).length)
+    const wanted = AS.duties.filter(d => ['flight', 'standby', 'training', 'leave'].includes(d.kind)).length
+    expect(events).toBe(wanted)
+    expect(ics.split('\r\n').every(l => l.length <= 75)).toBe(true)
+    expect(ics).toMatch(/DTSTART:2026\d{4}T\d{6}Z/)
+    expect(ics).toContain('DTSTAMP:20261221T000000Z')
+  })
+})
+
+describe('widgetInfo', () => {
+  it('counts down to the next duty and says what is on now', async () => {
+    const { widgetInfo, countdown } = await import('./rosterWidget.js')
+    const at = iso => Date.parse(iso)
+    expect(widgetInfo(AR, at('2026-12-21T04:00:00Z'))).toMatchObject({ label: 'NEXT DUTY', big: '4H 0M', live: false })
+    expect(widgetInfo(AR, at('2026-12-05T00:00:00Z'))).toMatchObject({ label: 'IN FLIGHT', big: 'OD398' })
+    expect(countdown(at('2026-12-23T10:00:00Z'), at('2026-12-21T04:00:00Z'))).toBe('2D 6H')
+    expect(countdown(at('2026-12-21T04:20:00Z'), at('2026-12-21T04:00:00Z'))).toBe('20M')
+  })
+})
