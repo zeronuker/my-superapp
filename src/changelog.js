@@ -421,6 +421,8 @@ export const CHANGELOG = [
       "IMP: Each roster duty type has its own colour; days off, RO and leave share grey, and all free stays green.",
       "IMP: New roster layout: a crew list (beside the month on an iPad held sideways or a computer, above it otherwise) with each person's status and next-duty countdown; ▾ opens the details, flight progress and a ⋮ menu (make master, calendar file, remove).",
       "IMP: HIDE CREW gives the month the whole width, with as many as all 10 rosters side by side and each status in its column heading.",
+      "IMP: Each person on the Roster keeps one colour, whatever their place in the list.",
+      "FIX: A duty that runs into the next month now shows in the roster table, with the days it reaches.",
       "FIX: Roster report and release times are the local station times printed on your roster.",
     ],
   },

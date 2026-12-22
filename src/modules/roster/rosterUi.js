@@ -9,9 +9,26 @@ export const KIND_COLOR = {
 }
 export const KIND_LABEL = { flight: 'FLIGHT', standby: 'STANDBY', training: 'TRAINING', off: 'OFF', ro: 'RO', leave: 'LEAVE', awol: 'AWOL', other: 'TO CHECK', none: '—' }
 
-const PEOPLE = ['var(--cp-acc)', 'var(--cp-purple)', 'var(--cp-orange)', 'var(--cp-yellow)', 'var(--cp-fir)', 'var(--cp-green)']
-/** A steady colour for a person, by their position among all stored rosters (master gets the accent). */
+const PEOPLE = ['var(--cp-acc)', 'var(--cp-purple)', 'var(--cp-orange)', 'var(--cp-yellow)', 'var(--cp-duty-ground)',
+  'var(--cp-green)', 'var(--cb-blue)', 'var(--cp-red)', 'var(--cp-duty-sim)', 'var(--cp-muted)']
+/** A person's colour, by the number stored on their record (giveColors). */
 export const personColor = (index) => PEOPLE[index % PEOPLE.length]
+const personOf = id => id.split(':').slice(0, 2).join(':') // the record id without its month
+/** The records, each with a fixed colour number: kept if it has one, shared by one person's months, else the lowest free one, in list order. */
+export function giveColors(recs) {
+  const taken = new Map(recs.filter(r => r.color !== undefined).map(r => [personOf(r.id), r.color]))
+  return recs.map(r => {
+    if (r.color !== undefined) return r
+    const who = personOf(r.id)
+    if (!taken.has(who)) {
+      const used = new Set(taken.values())
+      let n = 0
+      while (used.has(n)) n++
+      taken.set(who, n)
+    }
+    return { ...r, color: taken.get(who) }
+  })
+}
 
 export const AIRLINE = { OD: 'Batik', FY: 'Firefly' }
 export const FORMAT_LABEL = { 'batik-list': 'Batik · list', 'batik-grid': 'Batik · calendar', firefly: 'Firefly' }

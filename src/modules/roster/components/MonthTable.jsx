@@ -4,8 +4,8 @@ import PixelAvatar from './PixelAvatar'
 import Collapse from '../../../components/Collapse'
 import { liveColumn, ProgressBar } from './CrewList'
 import { animDurationMs } from '../../../useTransitionAnim'
-import { dayCell, periodDates, covers, jumpDate, cellColorKind, firstName } from '../../../utils/rosterCompare'
-import { KIND_COLOR, dowOf, dayNum, blockText } from '../rosterUi'
+import { dayCell, tableDates, covers, jumpDate, cellColorKind, firstName } from '../../../utils/rosterCompare'
+import { KIND_COLOR, dowOf, dayNum, blockText, shortDate } from '../rosterUi'
 
 const mono = 'var(--cb-font-mono)'
 
@@ -70,7 +70,8 @@ function Status({ rec, nowMs }) {
 // The month: one row per date, the master's block wide and solid, the compared ones outlined and muted.
 // A date everyone is free becomes one full-width bar.
 export default function MonthTable({ recs, colorOf, todayIso, nowMs, narrow, status, onOpen }) {
-  const dates = periodDates(recs[0].roster)
+  const dates = tableDates(recs.map(r => r.roster))
+  const month = dates[0]?.slice(0, 7)
   const boxRef = useRef(null)
   const headRef = useRef(null)
   const jumpTo = jumpDate(dates, todayIso)
@@ -151,7 +152,7 @@ export default function MonthTable({ recs, colorOf, todayIso, nowMs, narrow, sta
     const target = box.scrollTop
     box.scrollTop = start
     box.scrollTo({ top: target, behavior: 'smooth' })
-    // once it has stood still (or 1.5s), correct again and blink the days up to today twice
+    // once it has stood still (or 1.5s), correct again and blink today twice
     let last = start, still = 0, waited = 0
     const watch = () => {
       still = box.scrollTop === last ? still + 50 : 0
@@ -159,14 +160,11 @@ export default function MonthTable({ recs, colorOf, todayIso, nowMs, narrow, sta
       waited += 50
       if (still < 100 && waited < 1500) { timer.current = setTimeout(watch, 50); return }
       settle(box, headRef.current, el)
-      for (const d of dates.slice(dates.indexOf(jumpTo), dates.indexOf(todayIso) + 1)) {
-        const row = rowOf(d)
-        if (!row) continue
-        row.classList.remove('cp-link-flash')
-        void row.offsetWidth
-        row.classList.add('cp-link-flash')
-        row.addEventListener('animationend', () => row.classList.remove('cp-link-flash'), { once: true })
-      }
+      const row = rowOf(todayIso)
+      row.classList.remove('cp-link-flash')
+      void row.offsetWidth
+      row.classList.add('cp-link-flash')
+      row.addEventListener('animationend', () => row.classList.remove('cp-link-flash'), { once: true })
     }
     timer.current = setTimeout(watch, 50)
   }
@@ -190,6 +188,7 @@ export default function MonthTable({ recs, colorOf, todayIso, nowMs, narrow, sta
         <div style={{ fontFamily: mono, textAlign: 'center', paddingTop: today ? 8 : 5 }}>
           <div style={{ fontSize: today ? 22 : 16, fontWeight: 500, color: today ? 'var(--cp-today)' : weekend ? 'var(--cp-weekend)' : 'var(--cp-txt)' }}>{dayNum(date)}</div>
           <div style={{ fontSize: 10, letterSpacing: '0.08em', color: weekend ? 'var(--cp-weekend)' : 'var(--cp-dim)' }}>{dowOf(date).toUpperCase()}</div>
+          {!today && !date.startsWith(month) && <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--cp-dim)', marginTop: 1 }}>{shortDate(date).split(' ')[1].toUpperCase()}</div>}
           {today && <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--cp-today)', marginTop: 3 }}>TODAY</div>}
         </div>
         {allFree

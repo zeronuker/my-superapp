@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { rosterDb } from '../services/rosterStorage'
 import { readRosterPdf, PARSER_VERSION } from '../../../utils/rosterParse'
 import { syncId } from '../../../utils/rosterSync'
+import { giveColors } from '../rosterUi'
 
 export const MAX_ROSTERS = 10
 
@@ -42,6 +43,10 @@ export const useRosterStore = create((set, get) => ({
       const masterId = order?.masterId && records[order.masterId] ? order.masterId : (ids[0] ?? null)
       const kept = (order?.ids ?? []).filter(id => records[id] && id !== masterId)
       const rest = ids.filter(id => id !== masterId && !kept.includes(id))
+      // rosters stored before colours were fixed: each keeps the one it shows now
+      for (const rec of giveColors([masterId, ...kept, ...rest].filter(Boolean).map(id => records[id]))) {
+        if (rec !== records[rec.id]) { records[rec.id] = rec; await rosterDb.put(rec) }
+      }
       set({ ready: true, records, masterId, order: [...kept, ...rest], expiry: expiry?.list ?? [], settingsAt: sync?.at ?? 0, removed: sync?.removed ?? {} })
     } catch (e) {
       set({ ready: true, loadError: e.message || 'Could not open the roster storage on this device.' })
@@ -76,7 +81,11 @@ export const useRosterStore = create((set, get) => ({
   },
 
   /** Keep a read roster: on disk, in the state, in the strip (after the others unless it is the first one). */
-  async storeRecord(rec) {
+  async storeRecord(record) {
+    const others = { ...get().records }
+    const color = record.color ?? others[record.id]?.color
+    delete others[record.id]
+    const rec = giveColors([...Object.values(others), { ...record, color }]).at(-1)
     await rosterDb.put(rec)
     set(st => {
       const records = { ...st.records, [rec.id]: rec }

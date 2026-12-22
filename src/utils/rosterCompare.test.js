@@ -300,3 +300,29 @@ describe('month table columns', () => {
     expect(narrowColumns(340, 2)).toBe(false)
   })
 })
+
+describe('duties past the last day of the month', () => {
+  it('the table runs on to the last printed duty, of anyone shown', async () => {
+    const { tableDates } = await import('./rosterCompare.js')
+    expect(tableDates([NCK]).at(-1)).toBe('2027-01-02') // the flight home from TFU
+    expect(tableDates([AR]).at(-1)).toBe('2026-12-31')
+    expect(tableDates([AR, NCK]).at(-1)).toBe('2027-01-02')
+    expect(tableDates([AR, NCK])).toHaveLength(33)
+  })
+  it('a duty that ends after midnight on the last day brings the next day', async () => {
+    const { tableDates } = await import('./rosterCompare.js')
+    const r = { ...AR, duties: [{ date: '2026-12-31', kind: 'standby', code: 'SBY3', report: '2026-12-31T09:00:00Z', release: '2026-12-31T19:00:00Z', sectors: [] }] }
+    expect(tableDates([r]).at(-1)).toBe('2027-01-01')
+    expect(dayCell(r, '2027-01-01').carry).toHaveLength(1)
+  })
+  it('another month is not a spill-over', async () => {
+    const { tableDates } = await import('./rosterCompare.js')
+    const next = { ...AR, period: { from: '2027-01-01', to: '2027-01-31' }, duties: [{ date: '2027-01-20', kind: 'standby', code: 'SBY1', report: '2027-01-20T00:00:00Z', release: '2027-01-20T08:00:00Z', sectors: [] }] }
+    expect(tableDates([AR, next]).at(-1)).toBe('2026-12-31')
+  })
+  it('the live status still speaks until the flight home is done, then the roster is over', () => {
+    expect(liveStatus(NCK, Date.parse('2027-01-01T04:00:00Z'))).toMatchObject({ state: 'layover', where: 'TFU' })
+    expect(liveStatus(NCK, Date.parse('2027-01-02T05:00:00Z')).state).toBe('out')
+    expect(liveStatus(AR, Date.parse('2027-01-01T04:00:00Z')).state).toBe('out')
+  })
+})

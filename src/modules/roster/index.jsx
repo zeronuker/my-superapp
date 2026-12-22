@@ -138,8 +138,7 @@ export default function RosterModule() {
   const recs = master ? [master, ...compared] : []
   // Statistics keeps its own count: it does not follow the table to ten columns
   const statRecs = master ? [master, ...others.slice(0, compareCount(Math.min(width, STATS_MAX_PX), others.length, { phone: width < 600 }))] : []
-  const allIds = [masterId, ...order].filter(Boolean)
-  const colorOf = id => personColor(allIds.indexOf(id))
+  const colorOf = id => personColor(records[id]?.color ?? 0)
 
   const baseTz = master ? baseTzOf(master.roster) : 'Asia/Kuala_Lumpur'
   const todayIso = msToLocal(nowMs, baseTz).date

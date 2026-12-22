@@ -455,6 +455,10 @@ when asked. The service worker caches aggressively; users get an update prompt
   (and the side list) scroll inside (`.cp-roster-page` in index.css; a phone held sideways keeps a nearly full-screen table). `App.jsx` lets
   `<main>` grow to 1600px for this tool only. Text uses the app's mono font at weight 500 and the 9px dim
   uppercase labels; avatars are 16x16 pixel faces from a hash of the staff number (`pixelAvatar.js`, palette is artwork, not theme);
+  A person's colour is a number stored on the record (`color`, `giveColors` in `rosterUi.js`: kept for good, one person's months share it,
+  a new person takes the lowest free one; not synced, so another device may give another colour).
+  The table runs past the month's last day to the last printed duty of anyone shown (`tableDates`, small JAN under those dates);
+  statistics, overlaps and free-together days stay inside the roster's own period.
   The month table opens on today minus two
   (`jumpDate`), placed by a rect-measuring loop (`settle`, MonthTable) because iPad Safari scales `offsetTop` under the app's zoom; its sticky header is one open sheet with the rows (card colour, same column gap, a thin person-colour bar, soft fade; today's frame is drawn outside the row);
   roster icons in all three sets (`public/icons/set-a|set-b/roster.svg`, emoji 👥). Reset All does NOT wipe rosters (user data).

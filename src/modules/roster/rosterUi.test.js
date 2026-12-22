@@ -23,3 +23,13 @@ describe('blockText', () => {
     expect(blockText(rec, dayCell(rec.roster, '2026-12-25'))).toEqual(['—'])
   })
 })
+
+describe('giveColors', () => {
+  it('gives the lowest free number in list order, keeps the ones given, and one person one colour', async () => {
+    const { giveColors } = await import('./rosterUi.js')
+    const first = giveColors([{ id: 'OD:1:2026-12' }, { id: 'OD:2:2026-12' }, { id: 'FY:3:2026-12' }])
+    expect(first.map(r => r.color)).toEqual([0, 1, 2])
+    const swapped = giveColors([first[2], first[0], { id: 'OD:4:2026-12' }, { id: 'FY:3:2027-01' }])
+    expect(swapped.map(r => r.color)).toEqual([2, 0, 1, 2]) // 1 is free again, and FY:3 keeps 2 next month
+  })
+})

@@ -28,6 +28,25 @@ export function periodDates(r) {
   return out
 }
 
+/** The dates the month table shows for these rosters: the first one's period, then on to the last day anyone's printed duties
+ *  reach (a duty that runs past the last day of the month, or a flight home printed after it). */
+export function tableDates(rosters) {
+  const dates = periodDates(rosters[0])
+  if (!dates.length) return dates
+  let last = dates[dates.length - 1]
+  for (const r of rosters) {
+    // only a roster of the same month: another month's is not a spill-over
+    if (periodDates(r)[0] > last) continue
+    for (const d of r.duties) {
+      if (!BUSY_KINDS.has(d.kind)) continue
+      const end = msToLocal(endMs(d) - 1, baseTzOf(r)).date
+      if (end > last) last = end
+    }
+  }
+  for (let d = addDays(dates[dates.length - 1], 1); d <= last; d = addDays(d, 1)) dates.push(d)
+  return dates
+}
+
 /** 'KUL-CGK-KUL' for a duty's sectors. */
 export const routeOf = duty => duty.sectors.length
   ? [duty.sectors[0].from, ...duty.sectors.map(s => s.to)].join('-')
@@ -99,8 +118,9 @@ export function liveStatus(r, ms) {
   const next = nextDuty(r, ms)
   const dates = periodDates(r)
   const today = msToLocal(ms, tz).date
-  if (dates.length && (today < dates[0] || today > dates[dates.length - 1])) return { state: 'out', where, next, duty: null }
   const duty = r.duties.find(d => BUSY_KINDS.has(d.kind) && startMs(d) <= ms && endMs(d) >= ms)
+  // past the last day it still speaks for a duty that is running or a flight home that is printed
+  if (dates.length && (today < dates[0] || (today > dates[dates.length - 1] && !duty && !next))) return { state: 'out', where, next, duty: null }
   if (duty) {
     if (duty.kind === 'flight') {
       const sector = duty.sectors.find(s => Date.parse(s.dep) <= ms && Date.parse(s.arr) >= ms)
