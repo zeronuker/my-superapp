@@ -8,11 +8,14 @@ import { KIND_COLOR, KIND_LABEL, dowOf, dayNum, hm } from '../rosterUi'
 
 const mono = 'var(--cb-font-mono)'
 
-// Puts `el` 4px under the sticky header. A correction loop on measured rects: under the app's CSS zoom iPad Safari
+// height of the soft fade under the sticky header (.cp-roster-head::after), and the space above the first row
+const FADE = 8
+
+// Puts `el` FADE px under the sticky header, so the fade never covers it. A correction loop on measured rects: under the app's CSS zoom iPad Safari
 // scales offsetTop and scroll units, so no unit is trusted.
 function settle(box, head, el) {
   for (let i = 0; i < 6; i++) {
-    const gap = el.getBoundingClientRect().top - head.getBoundingClientRect().bottom - 4
+    const gap = el.getBoundingClientRect().top - head.getBoundingClientRect().bottom - FADE
     if (Math.abs(gap) < 1) return
     box.scrollTop += gap
   }
@@ -124,8 +127,11 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
     return (
       <div key={date} data-date={date} className={rises ? 'cp-roster-rise' : undefined} style={{
         ...(rises ? { '--rise-i': riseI } : {}), display: 'grid', gridTemplateColumns: allFree ? '52px minmax(0, 1fr)' : grid, gap: 6, alignItems: 'stretch',
-        padding: today ? '6px 4px' : '2px 0', margin: today ? '4px 0' : 0, borderRadius: 4, background: today ? 'color-mix(in srgb, var(--cp-today) 12%, transparent)' : 'transparent',
-        outline: today ? '2px solid var(--cp-today)' : 'none',
+        padding: today ? '3px 0' : '2px 0', margin: today ? '8px 0' : 0, borderRadius: 1, background: today ? 'color-mix(in srgb, var(--cp-today) 12%, transparent)' : 'transparent',
+        // the frame is drawn outside the row (3px of the same tint, then a 2px outline), so today's blocks line up with the others;
+        // the corners grow with that distance, so 1px here gives about 4px on the frame
+        boxShadow: today ? '0 0 0 3px color-mix(in srgb, var(--cp-today) 12%, transparent)' : 'none',
+        outline: today ? '2px solid var(--cp-today)' : 'none', outlineOffset: 3,
       }}>
         <div style={{ fontFamily: mono, textAlign: 'center', paddingTop: today ? 8 : 5 }}>
           <div style={{ fontSize: today ? 22 : 16, fontWeight: 500, color: today ? 'var(--cp-today)' : weekend ? 'var(--cp-weekend)' : 'var(--cp-txt)' }}>{dayNum(date)}</div>
@@ -144,8 +150,8 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
     <div>
       <div ref={boxRef} className="cp-roster-scroll" style={{ position: 'relative', overflowY: 'auto', overflowX: 'hidden', border: '1px solid var(--cp-border)', borderRadius: 4 }}>
         <div style={{ padding: '0 8px' }}>
-        <div ref={headRef} style={{ display: 'grid', gridTemplateColumns: grid, gap: 0, position: 'sticky', top: 0, zIndex: 5, margin: '0 -8px', padding: '0 8px', background: 'var(--cp-bg3)' }}>
-          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cp-bg3)', borderBottom: '2px solid var(--cp-border2)' }}>
+        <div ref={headRef} className="cp-roster-head" style={{ display: 'grid', gridTemplateColumns: grid, gap: 6, position: 'sticky', top: 0, zIndex: 5, margin: '0 -8px', padding: '0 8px', background: 'var(--cp-bg2)' }}>
+          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {jumpTo && (
               <button onClick={jump} aria-label="Jump to today and the two days before" title="Jump to today and the two days before" className="cp-btn" style={{
                 width: 28, height: 28, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', color: 'var(--cp-today)', borderColor: 'var(--cp-today)', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -162,9 +168,7 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
             const p = rec.roster.person ?? {}
             return (
               <div key={rec.id} style={{
-                minWidth: 0, position: 'relative', padding: '10px 32px 9px 10px', minHeight: 92, boxSizing: 'border-box',
-                borderTop: `${master ? 6 : 3}px solid ${color}`, borderLeft: i === 0 ? 'none' : '1px solid var(--cp-border2)', borderBottom: '2px solid var(--cp-border2)',
-                background: master ? `color-mix(in srgb, ${color} 14%, var(--cp-bg3))` : 'var(--cp-bg3)',
+                minWidth: 0, position: 'relative', padding: '14px 30px 11px 10px', minHeight: 92, boxSizing: 'border-box',
               }}>
                 <span style={{ display: 'block', position: 'relative', width: master ? 32 : 26, height: master ? 32 : 26, borderRadius: '50%', boxSizing: 'border-box', border: `2px solid ${color}`, background: `color-mix(in srgb, ${color} 22%, var(--cp-bg3))`, marginBottom: 6 }}>
                   <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', overflow: 'hidden' }}><PixelAvatar person={p} /></span>
@@ -175,7 +179,7 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
                 <div style={{ fontFamily: mono, fontSize: master ? 11 : 10.5, letterSpacing: '0.1em', color: 'var(--cp-dim)', marginTop: 3 }}>
                   {[p.rank, p.staffNo].filter(Boolean).join(' · ')}
                 </div>
-                <div style={{ position: 'absolute', top: 6, right: 4, bottom: 4, width: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ position: 'absolute', top: 8, right: 4, bottom: 7, width: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between' }}>
                   <button onClick={() => onRemove(rec.id)} aria-label={`Remove ${p.name}`} className="cp-btn" style={{
                     width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', border: '1px solid color-mix(in srgb, var(--cp-red) 40%, transparent)', background: 'color-mix(in srgb, var(--cp-red) 10%, var(--cb-surface-2))', color: 'var(--cp-red)', fontSize: 11, lineHeight: 1,
                   }}>✕</button>
@@ -194,11 +198,12 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
                     }}>★</button>
                   )}
                 </div>
+                <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: master ? 3 : 2, borderRadius: 1, background: `linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 15%, transparent))` }} />
               </div>
             )
           })}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8, paddingBottom: 6 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: FADE, paddingBottom: 6 }}>
           {dates.map((d, i) => row(d, i))}
         </div>
         {/* room under the last day, so the jump can put its day at the top whatever the date */}

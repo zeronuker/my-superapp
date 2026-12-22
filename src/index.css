@@ -1029,3 +1029,5 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
 @media (max-width: 700px), (max-height: 500px) {
   .cp-roster-scroll { height: calc(100dvh - var(--cb-top-chrome, 0px) - 24px); }
 }
+/* soft fade under the month table's sticky header, so rows slide out of sight instead of being cut by a line */
+.cp-roster-head::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 8px; pointer-events: none; background: linear-gradient(var(--cp-bg2), transparent); }
