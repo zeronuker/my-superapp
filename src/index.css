@@ -204,6 +204,11 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
 }
 .cp-btn:hover { border-color: var(--cp-acc2); color: var(--cp-muted); }
 
+/* Swap button (SwapButton.jsx): as tall as a .cp-input, taller where touch makes fields 16px. */
+.cp-swap-btn { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; min-width: 0; height: 35px; padding: 0; }
+@media (hover: none) and (pointer: coarse) { .cp-swap-btn { height: 39px; } }
+.cp-swap-ic { transition: rotate calc(var(--cp-dur) * 2) var(--cb-spring); }
+
 /* Settings button — box/glyph sizes matched to my-edoc's settings-toggle
    (App.css .icon-btn / .topbar .settings-toggle): 32x32 box with a 16px
    glyph above 880px width, 42x42 at or below it. */
@@ -426,9 +431,10 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
 .cp-switch-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cp-switch-menu {
   position: absolute; right: 0; top: 100%; z-index: 10; width: 340px; max-width: 100%; box-sizing: border-box;
-  max-height: calc((100dvh - var(--cb-chrome-px, 120px) - 16px) / var(--cb-zoom, 1)); overflow-y: auto;
+  max-height: calc((100dvh - var(--cb-chrome-px, 120px) - 16px) / var(--cb-zoom, 1)); overflow-y: auto; overscroll-behavior: contain;
   background: var(--cp-bg3); border: 1px solid var(--cp-border); border-radius: 4px; box-shadow: var(--cb-sh2); padding: 4px 10px 10px;
 }
+.cp-switch-scrim { position: fixed; inset: 0; z-index: 29; touch-action: none; cursor: pointer; } /* under .cb-top-chrome */
 .cp-switch-head { font-family: var(--cb-font-mono); font-size: 9px; letter-spacing: 0.14em; color: var(--cp-dim); margin: 10px 0 5px; }
 .cp-switch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .cp-switch-item {
@@ -870,7 +876,8 @@ html[data-hico="true"] .cp-input:focus {
   }
   /* Converter: FROM and TO stack, so each gets the full card width and long unit names fit. */
   .cp-conv-pair { flex-direction: column; align-items: stretch !important; }
-  .cp-conv-pair > button { align-self: center; transform: rotate(90deg); }
+  .cp-conv-pair > button { align-self: center; }
+  .cp-conv-pair .cp-swap-ic { transform: rotate(90deg); }
   /* Briefing's three tabs share the row (METAR/TAF, NOTAMs, SIGMETs) instead of
      scrolling sideways with the last one half hidden. */
   .cp-bf-tab {
@@ -896,7 +903,7 @@ html[data-hico="true"] .cp-input:focus {
 :root { --cb-top-chrome-base: var(--cb-chrome-h, 0px); --cb-top-chrome: var(--cb-top-chrome-base); }
 html { scroll-padding-top: var(--cb-chrome-px, 0px); }
 @media (orientation: landscape) and (max-height: 500px) {
-  .cb-top-chrome { position: static; }
+  .cb-top-chrome { position: relative; }
   :root { --cb-top-chrome-base: 0px; }
   html { scroll-padding-top: 0; }
 }

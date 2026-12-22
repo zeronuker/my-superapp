@@ -15,6 +15,7 @@ import Collapse from './Collapse'
 import SnapshotBanner from './SnapshotBanner'
 import { METAR_CACHE_KEY, NOTAM_CACHE_KEY, SIGMET_CACHE_KEY } from '../utils/moduleCacheKeys'
 import { showAlert } from '../alertBus'
+import SwapButton from './SwapButton'
 
 const CACHE_KEY = SIGMET_CACHE_KEY
 const monoInput = { fontFamily: 'var(--cb-font-mono)', letterSpacing: '0.12em' }
@@ -267,9 +268,7 @@ export default function SigmetViewer() {
           <input className="cp-input" style={monoInput}
             placeholder="e.g. WMKK" value={dep} maxLength={4} onChange={e => setDep(upper(e.target.value))} />
         </div>
-        <button onClick={() => { setDep(arr); setArr(dep) }} title="Swap" aria-label="Swap departure and arrival"
-          style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--cp-acc)',
-            fontSize: 20, paddingBottom: 9, flexShrink: 0, fontFamily: 'var(--cb-font-mono)', lineHeight: 1 }}>⇄</button>
+        <SwapButton onClick={() => { setDep(arr); setArr(dep) }} />
         <div style={{ flex: 1 }}>
           <div className="cp-label" style={{ marginBottom: 4 }}>ARRIVAL</div>
           <input className="cp-input" style={monoInput}

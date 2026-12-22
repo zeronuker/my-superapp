@@ -21,6 +21,7 @@ import LinkPicker from '../../../components/LinkPicker'
 import LinkKeepPrompt from '../../../components/LinkKeepPrompt'
 import { AddChip, MenuChip } from '../../../components/LinkChips'
 import { briefingItem, briefingName, linkedSectorName, crewItem } from '../../../components/linkItems'
+import { SwapIcon } from '../../../components/SwapButton'
 
 const mono = 'var(--cb-font-mono)'
 
@@ -318,7 +319,7 @@ function SectorEditor({ logId, sector, index, total, color, actions, onRemarks, 
               }}>
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#fff' }} />
               {(selAcft.reg || `ACFT ${selIndex + 1}`).toUpperCase()}
-              {canSwap && <span style={{ opacity: 0.6 }}>⇄</span>}
+              {canSwap && <span style={{ opacity: 0.6 }}><SwapIcon size={10} /></span>}
             </button>
           )}
           {link ? (

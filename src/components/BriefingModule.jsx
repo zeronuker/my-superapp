@@ -31,6 +31,7 @@ import { SyncStatus, SyncBar, rowSyncing } from './SyncStatus'
 import ConfirmDeleteModal from './ConfirmDeleteModal'
 import ExportBriefingButton from './ExportBriefingButton'
 import MonthBrowser from './MonthBrowser'
+import SwapButton from './SwapButton'
 
 // The front door for a flight: import the OFP (or type the flight in), check
 // the summary, open the Briefing. Opening it also fills the METAR/TAF, NOTAM
@@ -333,9 +334,7 @@ export default function BriefingModule() {
               <input className="cp-input" style={monoInput} placeholder="e.g. EGLL" value={dep} maxLength={4}
                 onChange={e => setDep(e.target.value.toUpperCase())} />
             </div>
-            <button onClick={() => { setDep(arr); setArr(dep) }} title="Swap departure and arrival" aria-label="Swap departure and arrival"
-              style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--cp-acc)', fontSize: 20,
-                paddingBottom: 9, flexShrink: 0, fontFamily: 'var(--cb-font-mono)', lineHeight: 1 }}>⇄</button>
+            <SwapButton onClick={() => { setDep(arr); setArr(dep) }} />
             <div style={{ flex: 1 }}>
               <div className="cp-label" style={{ marginBottom: 4 }}>ARRIVAL</div>
               <input className="cp-input" style={monoInput} placeholder="e.g. OMDB" value={arr} maxLength={4}

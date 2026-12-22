@@ -413,6 +413,10 @@ export const CHANGELOG = [
       "NEW: Master's flight duties show a CAAM CAD 1901 check for that duty (planned FDP against the maximum, preceding rest) and a + DUTY LOG button that fills a Duty Log entry with the date, flights, route, type and crew.",
       "NEW: Download the master's duties as a calendar (.ics) file. Home has a Next duty widget (Settings, Navigation).",
       "NEW: Rosters, the master and the expiry list are backed up under your sync code and appear on your other devices.",
+      "IMP: The roster opens on the day before yesterday, yesterday and today, and the today button returns there.",
+      "FIX: Roster rows and dates no longer slide behind the headers or the today button.",
+      "FIX: The page no longer scrolls behind the open tool menu, and a tap outside only closes it.",
+      "FIX: Swap buttons turn in place and are the same key-style button everywhere.",
     ],
   },
 ]

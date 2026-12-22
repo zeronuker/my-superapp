@@ -3,6 +3,7 @@ import { T } from '../components/tokens'
 import { useFlight, formatInTz, getUtcOffsetStr } from '../hooks/useFlight'
 import ResetButton from '../../../components/ResetButton'
 import { methodName } from '../services/methods'
+import SwapButton from '../../../components/SwapButton'
 
 // Vertical pixels per hour of flight time, for spacing timeline rows
 // proportionally to the real time gap between events (not just row count).
@@ -763,18 +764,8 @@ export default function FlightPage({ settings }) {
             <AirportTag airport={depAirport} icao={dep} />
           </div>
           {/* tabIndex -1 on the buttons between the fields: Tab goes field to field (a button in between took the
-              focus and closed the iPad keyboard). */}
-          <button
-            onClick={() => setInputs({ dep: dest, dest: dep })}
-            tabIndex={-1}
-            title="Swap departure and destination"
-            style={{
-              fontFamily: T.mono, fontSize: 14, color: T.dim,
-              paddingTop: 28, display: 'block', flexShrink: 0,
-              background: 'transparent', border: 'none', cursor: 'pointer',
-              padding: '28px 4px 0', lineHeight: 1,
-            }}
-          >⇄</button>
+              focus and closed the iPad keyboard). marginTop = the field's label. */}
+          <SwapButton onClick={() => setInputs({ dep: dest, dest: dep })} label="Swap departure and destination" style={{ marginTop: 16 }} />
           <div style={{ minWidth: 0 }}>
             <Field
               label="DESTINATION (ICAO)"

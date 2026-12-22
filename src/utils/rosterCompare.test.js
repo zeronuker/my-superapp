@@ -208,10 +208,11 @@ describe('overlap presentation', () => {
 })
 
 describe('jumpDate', () => {
-  it('is yesterday, today on the first day, null outside the period', async () => {
+  it('is two days before today, stopping at the first day, null outside the period', async () => {
     const { jumpDate } = await import('./rosterCompare.js')
     const d = ['2026-12-01', '2026-12-02', '2026-12-03']
-    expect(jumpDate(d, '2026-12-03')).toBe('2026-12-02')
+    expect(jumpDate(d, '2026-12-03')).toBe('2026-12-01')
+    expect(jumpDate(d, '2026-12-02')).toBe('2026-12-01')
     expect(jumpDate(d, '2026-12-01')).toBe('2026-12-01')
     expect(jumpDate(d, '2027-01-05')).toBeNull()
   })

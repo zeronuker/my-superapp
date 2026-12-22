@@ -102,7 +102,7 @@ button[style*="var(--cp-key)"]:disabled { --cp-key: 0 0 0 transparent; }
   .cp-chip-in { animation: oxy-chip-in calc(var(--oxy-d) * 2) var(--oxy-spring) backwards; }
 }
 
-/* ── 5. Inputs: soft glow ring on focus; ⇄ swap spins (see liveEffects.js) ── */
+/* ── 5. Inputs: soft glow ring on focus; swap icon spins (see liveEffects.js) ── */
 .cp-input, .cp-value-box { transition: border-color .15s, box-shadow calc(var(--oxy-d) * 1.4) var(--oxy-ease); }
 .cp-input:focus,
 .cp-value-box:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cp-acc) 22%, transparent); }

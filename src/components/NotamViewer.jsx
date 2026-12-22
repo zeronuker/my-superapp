@@ -16,6 +16,7 @@ import { loadWithExpiry, useExpiry } from '../utils/cacheExpiry'
 import { getRoleStyle } from '../utils/metarSeverity'
 import { METAR_CACHE_KEY, NOTAM_CACHE_KEY, SIGMET_CACHE_KEY } from '../utils/moduleCacheKeys'
 import { showAlert } from '../alertBus'
+import SwapButton from './SwapButton'
 
 // ── Tokens ────────────────────────────────────────────────────────────────────
 const T = {
@@ -384,16 +385,7 @@ export default function NotamViewer() {
             onChange={e => setDep(upper(e.target.value))}
             onKeyDown={e => e.key === 'Enter' && handleFetch()} />
         </div>
-        <button
-          onClick={() => { setDep(arr); setArr(dep) }}
-          title="Swap departure and arrival"
-          aria-label="Swap departure and arrival"
-          style={{
-            background: 'transparent', border: 'none', cursor: 'pointer',
-            color: 'var(--cp-acc)', fontSize: 20, paddingBottom: 9, flexShrink: 0,
-            fontFamily: T.mono, lineHeight: 1,
-          }}
-        >⇄</button>
+        <SwapButton onClick={() => { setDep(arr); setArr(dep) }} />
         <div style={{ flex: 1 }}>
           <div className="cp-label" style={{ marginBottom: 4 }}>ARRIVAL</div>
           <input className="cp-input" style={monoInput} placeholder="e.g. RJBB" value={arr} maxLength={4}

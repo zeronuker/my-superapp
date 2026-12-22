@@ -5,11 +5,13 @@
  */
 
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import BrandBanner from '@brand/BrandBanner'
 import SettingsIcon from '@brand/SettingsIcon'
 import { TabIcon } from './TabIcon'
 import { usePresence, animDurationMs } from '../useTransitionAnim'
 import { showAlert } from '../alertBus'
+import { useScrollLock } from '../useScrollLock'
 import { toggleFavourite, MAX_FAVOURITES } from '../utils/favourites'
 
 // Category map for the launcher and the tool switcher. New modules must be added to a group here
@@ -132,13 +134,16 @@ export function LauncherBar({ calc, calcs, onHome, onSelect, onShowBar, onSettin
   const presence = usePresence(open)
   const btnRef = useRef(null)
   const menuRef = useRef(null)
-  // Esc, or a tap anywhere outside the menu and its button, closes it. A document listener (not a full-screen
-  // overlay) so it works wherever the tap lands, whatever the zoom or stacking; the tap still reaches what was tapped.
+  const scrimRef = useRef(null)
+  useScrollLock(presence.mounted)
+  // Esc, or a tap anywhere outside the menu and its button, closes it. On the page the tap lands on the scrim,
+  // which swallows it and closes on click (closing on pointerdown would remove it before the click); the scrim is
+  // in <body> because the header's backdrop-filter would trap a fixed element. Taps in the top bar still go through.
   useEffect(() => {
     if (!open) return undefined
     const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
     const onDown = (e) => {
-      if (menuRef.current?.contains(e.target) || btnRef.current?.contains(e.target)) return
+      if (e.target === scrimRef.current || menuRef.current?.contains(e.target) || btnRef.current?.contains(e.target)) return
       setOpen(false)
     }
     window.addEventListener('keydown', onKey)
@@ -193,6 +198,7 @@ export function LauncherBar({ calc, calcs, onHome, onSelect, onShowBar, onSettin
         )}
         {presence.mounted && (
           <>
+            {createPortal(<div ref={scrimRef} className="cp-switch-scrim" aria-hidden="true" onClick={() => setOpen(false)} />, document.body)}
             <div role="menu" ref={menuRef} className={`cp-switch-menu cp-drop-in${presence.closing ? ' is-closing' : ''}`}>
               {groupsOf(calcs).map(group => (
                 <div key={group.id}>

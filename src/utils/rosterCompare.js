@@ -120,8 +120,8 @@ export const firstName = name => {
   return w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : '?'
 }
 
-/** The date the roster table's jump button scrolls to: yesterday (today itself on the first day), or null when today is outside the roster. */
+/** The date the roster table's jump button puts on top: two days before today (stopping at the first day), or null when today is outside the roster. */
 export function jumpDate(dates, todayIso) {
   const at = dates.indexOf(todayIso)
-  return at < 0 ? null : dates[Math.max(0, at - 1)]
+  return at < 0 ? null : dates[Math.max(0, at - 2)]
 }

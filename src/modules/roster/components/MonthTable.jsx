@@ -1,4 +1,5 @@
-import { useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import PixelAvatar from './PixelAvatar'
 import { animDurationMs } from '../../../useTransitionAnim'
 import { dayCell, periodDates, baseTzOf, routeShort, covers, jumpDate } from '../../../utils/rosterCompare'
@@ -6,6 +7,16 @@ import { msToLocal } from '../../../utils/rosterTime'
 import { KIND_COLOR, KIND_LABEL, dowOf, dayNum, hm } from '../rosterUi'
 
 const mono = 'var(--cb-font-mono)'
+
+// Puts `el` 4px under the sticky header. A correction loop on measured rects: under the app's CSS zoom iPad Safari
+// scales offsetTop and scroll units, so no unit is trusted.
+function settle(box, head, el) {
+  for (let i = 0; i < 6; i++) {
+    const gap = el.getBoundingClientRect().top - head.getBoundingClientRect().bottom - 4
+    if (Math.abs(gap) < 1) return
+    box.scrollTop += gap
+  }
+}
 
 // What one block says, in the owner's base time.
 function blockText(rec, cell) {
@@ -57,25 +68,49 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
   const boxRef = useRef(null)
   const headRef = useRef(null)
   const jumpTo = jumpDate(dates, todayIso)
-  // Scroll the box (not the page) so yesterday is the first row under the headers and today follows it.
+  const rowOf = date => boxRef.current?.querySelector(`[data-date="${date}"]`)
+  // First row of the entrance animation (null: none). Set only after positioning: the rise moves rows with a
+  // transform, which would spoil the measuring.
+  const [riseFrom, setRiseFrom] = useState(null)
+  const timer = useRef(0)
+  // Opens on jumpTo. Once per mount: the caller remounts it (key) when the compared people change.
+  useLayoutEffect(() => {
+    const el = jumpTo && rowOf(jumpTo)
+    if (el) settle(boxRef.current, headRef.current, el)
+    setRiseFrom(Math.max(0, dates.indexOf(jumpTo)))
+  }, [])
+  useEffect(() => () => clearTimeout(timer.current), [])
+  // Scroll the box (not the page) back to the opening position.
   const jump = () => {
     const box = boxRef.current
-    const el = box?.querySelector(`[data-date="${jumpTo}"]`)
+    const el = rowOf(jumpTo)
     if (!el) return
-    const anim = animDurationMs()
-    box.scrollTo({ top: el.offsetTop - (headRef.current?.offsetHeight ?? 0) - 4, behavior: anim ? 'smooth' : 'auto' })
-    // once it has landed, yesterday and today blink twice (with animations off: no blink)
-    if (!anim) return
-    setTimeout(() => {
-      for (const d of [jumpTo, todayIso]) {
-        const row = box.querySelector(`[data-date="${d}"]`)
+    clearTimeout(timer.current)
+    flushSync(() => setRiseFrom(null))
+    const start = box.scrollTop
+    settle(box, headRef.current, el)
+    if (!animDurationMs()) return
+    const target = box.scrollTop
+    box.scrollTop = start
+    box.scrollTo({ top: target, behavior: 'smooth' })
+    // once it has stood still (or 1.5s), correct again and blink the days up to today twice
+    let last = start, still = 0, waited = 0
+    const watch = () => {
+      still = box.scrollTop === last ? still + 50 : 0
+      last = box.scrollTop
+      waited += 50
+      if (still < 100 && waited < 1500) { timer.current = setTimeout(watch, 50); return }
+      settle(box, headRef.current, el)
+      for (const d of dates.slice(dates.indexOf(jumpTo), dates.indexOf(todayIso) + 1)) {
+        const row = rowOf(d)
         if (!row) continue
-        row.classList.remove('cp-link-flash', 'cp-roster-rise')
+        row.classList.remove('cp-link-flash')
         void row.offsetWidth
         row.classList.add('cp-link-flash')
         row.addEventListener('animationend', () => row.classList.remove('cp-link-flash'), { once: true })
       }
-    }, 450)
+    }
+    timer.current = setTimeout(watch, 50)
   }
   const n = recs.length
   const grid = `52px repeat(${n}, minmax(0, 1fr))`
@@ -84,9 +119,11 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
     const allFree = n > 1 && cells.every((c, i) => !c.busy && covers(recs[i].roster, date))
     const today = date === todayIso
     const weekend = ['Sat', 'Sun'].includes(dowOf(date))
+    const riseI = riseFrom === null ? -1 : at - riseFrom
+    const rises = riseI >= 0 && riseI < 14
     return (
-      <div key={date} data-date={date} className={at < 14 ? 'cp-roster-rise' : undefined} style={{
-        ...(at < 14 ? { '--rise-i': at } : {}), display: 'grid', gridTemplateColumns: allFree ? '52px minmax(0, 1fr)' : grid, gap: 6, alignItems: 'stretch',
+      <div key={date} data-date={date} className={rises ? 'cp-roster-rise' : undefined} style={{
+        ...(rises ? { '--rise-i': riseI } : {}), display: 'grid', gridTemplateColumns: allFree ? '52px minmax(0, 1fr)' : grid, gap: 6, alignItems: 'stretch',
         padding: today ? '6px 4px' : '2px 0', margin: today ? '4px 0' : 0, borderRadius: 4, background: today ? 'color-mix(in srgb, var(--cp-today) 12%, transparent)' : 'transparent',
         outline: today ? '2px solid var(--cp-today)' : 'none',
       }}>
@@ -107,10 +144,10 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
     <div>
       <div ref={boxRef} className="cp-roster-scroll" style={{ position: 'relative', overflowY: 'auto', overflowX: 'hidden', border: '1px solid var(--cp-border)', borderRadius: 4 }}>
         <div style={{ padding: '0 8px' }}>
-        <div ref={headRef} style={{ display: 'grid', gridTemplateColumns: grid, gap: 0, position: 'sticky', top: 0, zIndex: 5, margin: '0 -8px', padding: '0 8px' }}>
-          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div ref={headRef} style={{ display: 'grid', gridTemplateColumns: grid, gap: 0, position: 'sticky', top: 0, zIndex: 5, margin: '0 -8px', padding: '0 8px', background: 'var(--cp-bg3)' }}>
+          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--cp-bg3)', borderBottom: '2px solid var(--cp-border2)' }}>
             {jumpTo && (
-              <button onClick={jump} aria-label="Jump to yesterday and today" title="Jump to yesterday + today" className="cp-btn" style={{
+              <button onClick={jump} aria-label="Jump to today and the two days before" title="Jump to today and the two days before" className="cp-btn" style={{
                 width: 28, height: 28, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', color: 'var(--cp-today)', borderColor: 'var(--cp-today)', display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -164,7 +201,7 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8, paddingBottom: 6 }}>
           {dates.map((d, i) => row(d, i))}
         </div>
-        {/* room under the last day, so the jump can put yesterday at the top whatever the date */}
+        {/* room under the last day, so the jump can put its day at the top whatever the date */}
         <div aria-hidden="true" className="cp-roster-scroll" />
         </div>
       </div>

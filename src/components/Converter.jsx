@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import Collapse from './Collapse'
 import { convert, UNIT_CATEGORIES, convertFuel, FUEL_MASS_UNITS, FUEL_VOLUME_UNITS, UNIT_NAMES } from '../utils/units'
+import SwapButton from './SwapButton'
 
 const FUEL_UNITS = { ...FUEL_MASS_UNITS, ...FUEL_VOLUME_UNITS }
 
@@ -180,8 +181,7 @@ export default function Converter() {
       {/* bidirectional from/to */}
       <div className="cp-conv-pair" style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
         <div style={{ flex: 1, minWidth: 0 }}>{twinCard('from')}</div>
-        <button onClick={swap} style={{ boxShadow: 'var(--cp-key)', flexShrink: 0, background: 'var(--cp-bg2)', border: '1px solid var(--cp-border)',
-          borderRadius: 4, color: 'var(--cp-acc)', fontSize: 16, cursor: 'pointer', padding: '10px 12px' }}>⇄</button>
+        <SwapButton onClick={swap} label="Swap units" />
         <div style={{ flex: 1, minWidth: 0 }}>{twinCard('to')}</div>
       </div>
     </div>

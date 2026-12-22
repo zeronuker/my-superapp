@@ -1,4 +1,4 @@
-// Document-level touches for the OxygenOS feel layer (oxygen.css): tap ripple, ⇄ spin,
+// Document-level touches for the OxygenOS feel layer (oxygen.css): tap ripple, swap-icon spin,
 // and a count-up + glow on calculator result values. Installed once from main.jsx.
 
 const animOn = () => {
@@ -24,16 +24,15 @@ function installRipple() {
   }, { passive: true })
 }
 
-// The ⇄ swap buttons spin half a turn each tap (uses the `rotate` property so it
-// never fights a button's own transform).
+// A swap button's icon turns half a turn each tap (the `rotate` property, so it never fights a transform;
+// the transition is on .cp-swap-ic in index.css).
 function installSwapSpin() {
   document.addEventListener('click', (e) => {
-    const btn = e.target.closest('button')
-    if (!btn || btn.textContent.trim() !== '⇄' || !animOn()) return
-    const turns = (Number(btn.dataset.spin) || 0) + 180
-    btn.dataset.spin = turns
-    btn.style.rotate = `${turns}deg`
-    btn.style.transition = 'rotate 0.55s cubic-bezier(.34,1.56,.64,1)'
+    const icon = e.target.closest('button')?.querySelector('.cp-swap-ic')
+    if (!icon || !animOn()) return
+    const turns = (Number(icon.dataset.spin) || 0) + 180
+    icon.dataset.spin = turns
+    icon.style.rotate = `${turns}deg`
   })
 }
 

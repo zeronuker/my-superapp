@@ -127,12 +127,15 @@ Every UI change (new screen, feature, fix, dialog, toast, animation) follows `br
   it goes through `handleSelectCalculator`, so the Duty Log's leave guard still asks first. Tool slide direction follows
   the `CALCULATORS` order. `scripts/check-fit.mjs` counts tools with `.cp-launcher-grid .cp-launch-card` (favourites
   copies live in `.cp-fav-grid`, so they are not counted twice).
+  The open tool menu locks page scroll (`useScrollLock`) over a `.cp-switch-scrim` portalled into `<body>` (z 29, under
+  `.cb-top-chrome`, which therefore stays positioned even on a sideways phone).
 - **Settings** (`components/settings/SettingsPanel.jsx`) is the brand kit's shared `SettingsWindow`
   (`@brand/SettingsWindow`, same in every ClaudeBorne app): tabs Appearance / Navigation / Modules (id `tools`;
   incl. Prayer) / About, built from `SettingsSection` / `SettingsRow` / `Seg` / `Switch` / `Reveal`. Its colours
   come from the `--cp-*` tokens via the `.cbs` block at the end of `index.css`. Navigation now holds only the
   dashboard widget switches. The tab icons live in the
   brand kit's `SettingsWindow.jsx`, so an icon fix is pushed to the brand-kit repo and the pointer bumped here.
+- **Swap buttons** — `components/SwapButton.jsx` is the one swap (⇄) button; only its `.cp-swap-ic` icon spins (`liveEffects.js`).
 - **Mode strip (`components/ModeStrip.jsx`)** — the Calculator-style boxed tab strip, left-aligned, one even row on a phone
   (`cp-mode-*` rules in `index.css`). Used by Prayer (SOLAT/QIBLAT/FLIGHT), Satellite (CLOUD/WINDS/STORMS) and Aerodromes
   (Departure/Arrival); use it for any new sub-tabs. The Calculator and B737 Performance still carry their own copy of the markup.
@@ -444,6 +447,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   import so the main bundle stays light). UI: strip (master large, others small, tap = move to front and compare; phone compares 1, wide as
   many as fit), tabs ROSTER / OVERLAPS / STATISTICS / EXPIRY via `ModeStrip`. Text uses the app's mono font at weight 500 and the 9px dim
   uppercase labels; avatars are 16x16 pixel faces from a hash of the staff number (`pixelAvatar.js`, palette is artwork, not theme);
+  The month table opens on today minus two
+  (`jumpDate`), placed by a rect-measuring loop (`settle`, MonthTable) because iPad Safari scales `offsetTop` under the app's zoom;
   roster icons in all three sets (`public/icons/set-a|set-b/roster.svg`, emoji 👥). Reset All does NOT wipe rosters (user data).
   **FTL (`rosterFtl.js`)** — per duty only, through `computeFTL`: acclimatised to base, two-pilot crew (cabin rank = cabin crew), report
   time in base-local, preceding rest from the previous busy duty's release, planned FDP = report to last arrival; no weekly / monthly /
