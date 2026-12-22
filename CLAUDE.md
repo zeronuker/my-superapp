@@ -442,6 +442,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   tests use anonymised pdf.js-item JSON in `utils/__fixtures__/`. Stored in IndexedDB `cb-rosters` (`rosters`: id `AIRLINE:staffNo:month`,
   `{roster, pdf, v, addedAt}`; `meta`: `order` = strip order + master, `expiry`, `sync`). Day logic is in the owner's base-local zone
   (`rosterCompare.js`: `dayCell`, `freeTogether`, `liveStatus`, `covers` — a date outside a roster's period is NOT counted free).
+  Day rows stay base-local, but a duty's report / release TIMES are shown in local station time as the PDF prints them (`reportTz` / `releaseTz`).
+  `liveStatus` 'layover' = off duty with the last landing away from base; the live card's flight progress bar follows rostered times only.
   `rosterOverlap.js` (alerts: evening 14:00–20:30, same city, same hotel, both standby, just landed, crossing), `rosterStats.js`,
   `rosterIcs.js` (master's flight / standby / training in UTC, leave all-day), `rosterWidget.js` (Home Next duty, loaded with dynamic
   import so the main bundle stays light). UI: strip (master large, others small, tap = move to front and compare; phone compares 1, wide as

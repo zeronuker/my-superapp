@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import PixelAvatar from './PixelAvatar'
 import { animDurationMs } from '../../../useTransitionAnim'
-import { dayCell, periodDates, baseTzOf, routeShort, covers, jumpDate, cellColorKind } from '../../../utils/rosterCompare'
+import { dayCell, periodDates, routeShort, covers, jumpDate, cellColorKind, reportTz, releaseTz } from '../../../utils/rosterCompare'
 import { msToLocal } from '../../../utils/rosterTime'
 import { KIND_COLOR, KIND_LABEL, dowOf, dayNum, hm } from '../rosterUi'
 
@@ -21,23 +21,24 @@ function settle(box, head, el) {
   }
 }
 
-// What one block says, in the owner's base time.
+// What one block says. Times are local station times, as the roster prints them.
 function blockText(rec, cell) {
   const r = rec.roster
-  const tz = baseTzOf(r)
   const lead = cell.own[0] ?? cell.carry[0]
   if (cell.kind === 'none') return { top: '—', bottom: '' }
   if (!lead) return { top: KIND_LABEL[cell.kind], bottom: cell.kind === 'ro' ? 'Request off' : '' }
+  const start = reportTz(r, lead)
+  const end = releaseTz(r, lead)
   if (lead.kind === 'flight') {
-    const fin = cell.own.length ? '' : `↓ until ${hm(lead.release, tz)}`
-    const carryAfter = cell.own[0] && msToLocal(Date.parse(lead.release), tz).date > cell.date
+    const fin = cell.own.length ? '' : `↓ until ${hm(lead.release, end)}`
+    const carryAfter = cell.own[0] && msToLocal(Date.parse(lead.release), end).date > cell.date
     return {
       top: `${lead.code} ${routeShort(lead)}`,
-      bottom: fin || `${hm(lead.report, tz)}–${hm(lead.release, tz)}${carryAfter ? ' ⁺¹' : ''}`,
+      bottom: fin || `${hm(lead.report, start)}–${hm(lead.release, end)}${carryAfter ? ' ⁺¹' : ''}`,
     }
   }
-  if (lead.kind === 'standby') return { top: lead.code.split(' ')[0], bottom: cell.own.length ? `${hm(lead.report, tz)}–${hm(lead.release, tz)}` : `↓ until ${hm(lead.release, tz)}` }
-  if (lead.kind === 'training') return { top: lead.code, bottom: `${hm(lead.report, tz)}–${hm(lead.release, tz)}` }
+  if (lead.kind === 'standby') return { top: lead.code.split(' ')[0], bottom: cell.own.length ? `${hm(lead.report, start)}–${hm(lead.release, end)}` : `↓ until ${hm(lead.release, end)}` }
+  if (lead.kind === 'training') return { top: lead.code, bottom: `${hm(lead.report, start)}–${hm(lead.release, end)}` }
   if (lead.kind === 'awol' || lead.kind === 'other') return { top: lead.code, bottom: 'to check' }
   return { top: KIND_LABEL[cell.kind], bottom: cell.kind === 'ro' ? 'Request off' : '' }
 }

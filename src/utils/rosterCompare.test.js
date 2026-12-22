@@ -4,7 +4,8 @@ import listA from './__fixtures__/roster-batik-list-a.json'
 import listB from './__fixtures__/roster-batik-list-b.json'
 import firefly from './__fixtures__/roster-firefly.json'
 import { parseRoster } from './rosterParse.js'
-import { dayCell, freeTogether, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, colorKind } from './rosterCompare.js'
+import { dayCell, freeTogether, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, colorKind, flightProgress, reportTz, releaseTz } from './rosterCompare.js'
+import { msToLocal, zoneOfIata } from './rosterTime.js'
 
 const items = rows => rows.map(([str, x, y, w, page]) => ({ str, x, y, w, h: 8, page }))
 const AR = parseRoster(items(grid))
@@ -65,8 +66,51 @@ describe('liveStatus', () => {
     expect(whereAt(AR, at('2026-12-21T22:00:00Z'))).toBe('SYD')
     expect(nextDuty(AR, at('2026-12-21T22:00:00Z')).code).toBe('OD172')
   })
+  it('is on layover when off duty away from base', () => {
+    const s = liveStatus(AR, at('2026-12-21T22:00:00Z'))
+    expect(s.state).toBe('layover')
+    expect(s.where).toBe('SYD')
+  })
+  it('stays on leave away from base', () => {
+    const sector = { from: 'KUL', to: 'SYD', dep: '2026-12-01T00:00:00Z', arr: '2026-12-01T08:00:00Z' }
+    const duty = (date, kind, sectors) => ({ kind, code: kind, date, report: `${date}T00:00:00Z`, release: `${date}T09:00:00Z`, sectors })
+    const r = { person: { base: 'KUL' }, period: { from: '2026-12-01', to: '2026-12-02' }, duties: [duty('2026-12-01', 'flight', [sector]), duty('2026-12-02', 'leave', [])] }
+    expect(liveStatus(r, at('2026-12-02T12:00:00Z'))).toMatchObject({ state: 'leave', where: 'SYD' })
+  })
   it('says out when the roster does not cover the day', () => {
     expect(liveStatus(AR, at('2027-02-01T00:00:00Z')).state).toBe('out')
+  })
+})
+
+describe('flightProgress', () => {
+  const sector = { dep: '2026-12-05T00:00:00Z', arr: '2026-12-05T02:00:00Z' }
+  const at = iso => flightProgress(sector, Date.parse(iso))
+  it('runs from 0 to 100 over the rostered time, clamped', () => {
+    expect(at('2026-12-05T00:00:00Z')).toBe(0)
+    expect(at('2026-12-05T01:00:00Z')).toBe(50)
+    expect(at('2026-12-05T02:00:00Z')).toBe(100)
+    expect(at('2026-12-04T23:00:00Z')).toBe(0)
+    expect(at('2026-12-05T03:00:00Z')).toBe(100)
+  })
+})
+
+describe('local station times', () => {
+  const local = (iso, tz) => msToLocal(Date.parse(iso), tz).time
+  it('shows Sydney report and release as printed, not in base time', () => {
+    const duty = flt => AR.duties.find(d => d.kind === 'flight' && d.code === flt)
+    expect(local(duty('OD172').report, reportTz(AR, duty('OD172')))).toBe('06:55')
+    expect(local(duty('OD171').release, releaseTz(AR, duty('OD171')))).toBe('06:45')
+  })
+  it.each([['AR grid', AR], ['NCK list', NCK], ['PWS list', PWS], ['AS firefly', AS]])('match the printed times (%s)', (_, r) => {
+    const flights = r.duties.filter(d => d.kind === 'flight')
+    expect(flights.length).toBeGreaterThan(0)
+    for (const d of flights) {
+      expect(local(d.report, reportTz(r, d))).toBe(d.reportLocal)
+      for (const s of d.sectors) {
+        expect(local(s.dep, zoneOfIata(s.from))).toBe(s.depLocal.time)
+        expect(local(s.arr, zoneOfIata(s.to))).toBe(s.arrLocal.time)
+      }
+    }
   })
 })
 
@@ -229,5 +273,15 @@ describe('jumpDate', () => {
     expect(jumpDate(d, '2026-12-02')).toBe('2026-12-01')
     expect(jumpDate(d, '2026-12-01')).toBe('2026-12-01')
     expect(jumpDate(d, '2027-01-05')).toBeNull()
+  })
+})
+
+describe('reportTz for a duty without flights', () => {
+  it('follows the station the roster names, else the base', async () => {
+    const { reportTz, reportPort } = await import('./rosterCompare.js')
+    const r = { person: { base: 'KUL' } }
+    expect(reportTz(r, { sectors: [], label: 'STANDBY - PER' })).toBe('Australia/Perth')
+    expect(reportPort({ sectors: [], label: 'STANDBY - PER' })).toBe('PER')
+    expect(reportTz(r, { sectors: [], label: null })).toBe('Asia/Kuala_Lumpur')
   })
 })

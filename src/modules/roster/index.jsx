@@ -227,7 +227,7 @@ export default function RosterModule() {
       <div key={tab} className={tabAnim.className} style={tabAnim.style}>
         {tab === 'roster' && (
           <div key={recs.map(r => r.id).join('|')} className="cp-roster-fade">
-            <LiveStatus recs={recs} colorOf={colorOf} nowMs={nowMs} freeNext={freeNext} />
+            <LiveStatus recs={recs} colorOf={colorOf} nowMs={nowMs} freeNext={freeNext} width={width} />
             <MonthTable recs={recs} colorOf={colorOf} todayIso={todayIso}
               onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === masterId })} onMakeMaster={makeMaster} onRemove={setRemoving} onIcs={downloadIcs} />
           </div>

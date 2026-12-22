@@ -419,6 +419,8 @@ export const CHANGELOG = [
       "FIX: Swap buttons turn in place and are the same key-style button everywhere.",
       "IMP: Roster table: names and duties now read as one sheet, with matching column edges and a thin line in each person's colour.",
       "IMP: Each roster duty type has its own colour; days off, RO and leave share grey, and all free stays green.",
+      "IMP: New live status card: one open column per person, with layover, flight progress and a large next-duty countdown.",
+      "FIX: Roster report and release times are the local station times printed on your roster.",
     ],
   },
 ]

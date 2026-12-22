@@ -63,6 +63,15 @@ export function dutyTimes(r, duty) {
   return { report: timeOf(duty.report, tz), release: timeOf(duty.release, tz) }
 }
 
+// a standby or ground duty names its station at the end of its printed text ("... - PER")
+const labelPort = duty => /- ([A-Z]{3})$/.exec(duty.label ?? '')?.[1]
+/** Stations a duty starts and ends at: first departure and last arrival, else the one it names (undefined: base). */
+export const reportPort = duty => duty.sectors[0]?.from ?? labelPort(duty)
+export const releasePort = duty => duty.sectors[duty.sectors.length - 1]?.to ?? labelPort(duty)
+/** The zones the roster prints its report and release in (local station), else base. */
+export const reportTz = (r, duty) => zoneOfIata(reportPort(duty)) ?? baseTzOf(r)
+export const releaseTz = (r, duty) => zoneOfIata(releasePort(duty)) ?? baseTzOf(r)
+
 /** Where the person is at instant ms: the last place they landed, else their base. */
 export function whereAt(r, ms) {
   let at = r.person?.base ?? null
@@ -81,8 +90,8 @@ export function nextDuty(r, ms) {
 
 /**
  * Live status at instant ms.
- * state: 'flying' | 'duty' | 'standby' | 'training' | 'off' | 'leave' | 'check' | 'out'
- * ('out' = the instant is outside this roster's period)
+ * state: 'flying' | 'duty' | 'standby' | 'training' | 'off' | 'layover' | 'leave' | 'check' | 'out'
+ * ('layover' = off duty while the last landing was not at base; 'out' = the instant is outside this roster's period)
  */
 export function liveStatus(r, ms) {
   const tz = baseTzOf(r)
@@ -101,7 +110,15 @@ export function liveStatus(r, ms) {
     return { state: duty.kind === 'standby' ? 'standby' : duty.kind === 'training' ? 'training' : 'check', where, duty, next }
   }
   const cell = dayCell(r, today)
-  return { state: cell.kind === 'leave' ? 'leave' : 'off', where, duty: null, next, cell }
+  const base = r.person?.base
+  const state = cell.kind === 'leave' ? 'leave' : where && base && where !== base ? 'layover' : 'off'
+  return { state, where, duty: null, next, cell }
+}
+
+/** How far through a sector's rostered time the instant is, 0..100. */
+export const flightProgress = (sector, ms) => {
+  const from = Date.parse(sector.dep)
+  return Math.min(100, Math.max(0, Math.round((ms - from) / (Date.parse(sector.arr) - from) * 100)))
 }
 
 /** True when the date lies inside the roster's own period (outside it the roster says nothing about the day). */
