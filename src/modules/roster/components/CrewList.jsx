@@ -110,7 +110,7 @@ function Row({ rec, color, nowMs, master, compared, wide, open, onToggle, onPick
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <Head {...(master ? {} : { type: 'button', onClick: () => onPick(rec.id), 'aria-label': `Compare with ${p.name}` })} style={{
           flex: 1, minWidth: 0, display: 'grid', alignItems: 'center', gap: 9, padding: '7px 0', minHeight: 46,
-          gridTemplateColumns: wide ? '30px minmax(0, 0.8fr) minmax(0, 1.2fr) auto' : '30px minmax(0, 1fr) auto',
+          gridTemplateColumns: wide ? '30px minmax(0, 1.05fr) minmax(0, 1.3fr) minmax(0, 1.9fr)' : '30px minmax(0, 1fr) auto',
           background: 'none', border: 'none', textAlign: 'left', fontFamily: mono, color: 'var(--cp-txt)', cursor: master ? 'default' : 'pointer',
         }}>
           <span style={{ position: 'relative', width: 30, height: 30, borderRadius: '50%', boxSizing: 'border-box', border: `2px solid ${color}`, background: `color-mix(in srgb, ${color} 22%, var(--cp-bg3))` }}>
