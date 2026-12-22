@@ -3,9 +3,9 @@ import { nameWords, baseTzOf } from '../../utils/rosterCompare'
 import { msToLocal } from '../../utils/rosterTime'
 
 export const KIND_COLOR = {
-  flight: 'var(--cp-acc)', standby: 'var(--cp-orange)', training: 'var(--cp-purple)',
-  off: 'var(--cp-green)', ro: 'var(--cp-green)', leave: 'var(--cp-yellow)',
-  awol: 'var(--cp-red)', other: 'var(--cp-orange)', none: 'var(--cp-border2)',
+  flight: 'var(--cb-blue)', standby: 'var(--cp-orange)', sim: 'var(--cp-duty-sim)', training: 'var(--cp-duty-ground)',
+  off: 'var(--cb-ink-dim)', ro: 'var(--cb-ink-dim)', leave: 'var(--cb-ink-dim)',
+  awol: 'var(--cb-danger)', other: 'var(--cb-danger)', none: 'var(--cp-border2)',
 }
 export const KIND_LABEL = { flight: 'FLIGHT', standby: 'STANDBY', training: 'TRAINING', off: 'OFF', ro: 'RO', leave: 'LEAVE', awol: 'AWOL', other: 'TO CHECK', none: '—' }
 

@@ -2,7 +2,7 @@ import Sheet from './Sheet'
 import { dutyFtl } from '../../../utils/rosterFtl'
 import useDutyLogStore from '../../dutylog/store/dutylogStore'
 import { dutyLogPrefill, logHasDuty } from '../../../utils/rosterDutyLog'
-import { baseTzOf, routeOf } from '../../../utils/rosterCompare'
+import { baseTzOf, routeOf, colorKind } from '../../../utils/rosterCompare'
 import { zoneOfIata, msToLocal } from '../../../utils/rosterTime'
 import { KIND_COLOR, KIND_LABEL, hm, utcHm, shortDate, dowOf } from '../rosterUi'
 import { minToHm } from '../../../utils/rosterTime'
@@ -49,7 +49,7 @@ export default function DutyDetail({ detail, onClose, onOpenLog }) {
       {cell && cell.duties.length === 0 && <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-dim)' }}>No duty on this day.</div>}
       {cell && cell.duties.map((d, i) => (
         <div key={i} style={{ marginBottom: 14 }}>
-          <div style={{ fontFamily: mono, fontSize: 12, fontWeight: 500, color: KIND_COLOR[d.kind], marginBottom: 4 }}>
+          <div style={{ fontFamily: mono, fontSize: 12, fontWeight: 500, color: KIND_COLOR[colorKind(d.kind, d.code)], marginBottom: 4 }}>
             {d.code}{d.kind === 'flight' ? ` · ${routeOf(d)}` : ''}{d.label ? ` · ${d.label}` : ''}
           </div>
           {(d.kind === 'awol' || d.kind === 'other') && (

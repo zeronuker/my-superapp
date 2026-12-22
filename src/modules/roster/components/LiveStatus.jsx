@@ -1,17 +1,18 @@
-import { liveStatus, baseTzOf, routeOf, firstName } from '../../../utils/rosterCompare'
+import { liveStatus, baseTzOf, routeOf, firstName, colorKind } from '../../../utils/rosterCompare'
 import PixelAvatar from './PixelAvatar'
 import { KIND_COLOR, AIRLINE, hm, untilText, shortDate } from '../rosterUi'
 
 const mono = 'var(--cb-font-mono)'
 
+// off / leave: the lighter grey, the duty grey is too dim as text on the master's tinted panel
 const STATE = {
-  flying: { text: 'IN FLIGHT', color: 'var(--cp-acc)', icon: '✈' },
-  duty: { text: 'ON DUTY', color: 'var(--cp-acc)', icon: '●' },
+  flying: { text: 'IN FLIGHT', color: KIND_COLOR.flight, icon: '✈' },
+  duty: { text: 'ON DUTY', color: KIND_COLOR.flight, icon: '●' },
   standby: { text: 'STANDBY', color: KIND_COLOR.standby, icon: '◔' },
   training: { text: 'TRAINING', color: KIND_COLOR.training, icon: '▣' },
-  off: { text: 'OFF DUTY', color: 'var(--cp-green)', icon: '✓' },
-  leave: { text: 'ON LEAVE', color: KIND_COLOR.leave, icon: '☀' },
-  check: { text: 'TO CHECK', color: 'var(--cp-red)', icon: '!' },
+  off: { text: 'OFF DUTY', color: 'var(--cp-muted)', icon: '✓' },
+  leave: { text: 'ON LEAVE', color: 'var(--cp-muted)', icon: '☀' },
+  check: { text: 'TO CHECK', color: KIND_COLOR.awol, icon: '!' },
   out: { text: 'NO ROSTER', color: 'var(--cp-dim)', icon: '–' },
 }
 
@@ -19,7 +20,9 @@ function column(rec, nowMs, isMaster, color) {
   const r = rec.roster
   const tz = baseTzOf(r)
   const s = liveStatus(r, nowMs)
-  const st = STATE[s.state]
+  const st = s.state === 'training'
+    ? { ...STATE.training, color: KIND_COLOR[colorKind('training', s.duty.code)] }
+    : STATE[s.state]
   let line2 = ''
   if (s.state === 'flying') line2 = `${s.sector.flt} ${s.sector.from}-${s.sector.to} · lands ${hm(s.sector.arr, tz)}`
   else if (s.state === 'duty') line2 = `${s.duty.code} · in ${s.where}`

@@ -1,13 +1,13 @@
 import { useMemo } from 'react'
 import { rosterStats, sharedFlights } from '../../../utils/rosterStats'
-import { dayCell, periodDates, firstName } from '../../../utils/rosterCompare'
+import { dayCell, periodDates, firstName, cellColorKind } from '../../../utils/rosterCompare'
 import { minToHm } from '../../../utils/rosterTime'
 import { KIND_COLOR, dayNum } from '../rosterUi'
 import { Card, Label, Tile, Bar, Chip } from './ui'
 
 const mono = 'var(--cb-font-mono)'
 const SPREAD = ['00–06', '06–12', '12–18', '18–24']
-const DAY_ROWS = [['Flying', 'flying', KIND_COLOR.flight], ['Off', 'off', KIND_COLOR.off], ['Leave', 'leave', KIND_COLOR.leave], ['Standby', 'standby', KIND_COLOR.standby], ['Training', 'training', KIND_COLOR.training], ['Rest / none', 'rest', 'var(--cp-dim)'], ['To check', 'check', KIND_COLOR.awol]]
+const DAY_ROWS = [['Flying', 'flying', KIND_COLOR.flight], ['Off', 'off', KIND_COLOR.off], ['Leave', 'leave', KIND_COLOR.leave], ['Standby', 'standby', KIND_COLOR.standby], ['Simulator', 'sim', KIND_COLOR.sim], ['Ground', 'training', KIND_COLOR.training], ['Rest / none', 'rest', KIND_COLOR.none], ['To check', 'check', KIND_COLOR.awol]]
 const hm = m => minToHm(m)
 
 function Strip({ roster, todayIso }) {
@@ -15,8 +15,9 @@ function Strip({ roster, todayIso }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: `repeat(${dates.length}, minmax(0, 1fr))`, gap: 2, marginBottom: 12 }}>
       {dates.map(d => {
-        const k = dayCell(roster, d).kind
-        return <span key={d} title={`${dayNum(d)}: ${k}`} style={{ height: 22, borderRadius: 2, background: KIND_COLOR[k], opacity: k === 'none' ? 0.35 : 1, outline: d === todayIso ? '2px solid var(--cp-txt)' : 'none', outlineOffset: 1 }} />
+        const cell = dayCell(roster, d)
+        const k = cell.kind
+        return <span key={d} title={`${dayNum(d)}: ${k}`} style={{ height: 22, borderRadius: 2, background: KIND_COLOR[cellColorKind(cell)], opacity: k === 'none' ? 0.35 : 1, outline: d === todayIso ? '2px solid var(--cp-txt)' : 'none', outlineOffset: 1 }} />
       })}
     </div>
   )

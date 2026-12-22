@@ -4,7 +4,7 @@ import listA from './__fixtures__/roster-batik-list-a.json'
 import listB from './__fixtures__/roster-batik-list-b.json'
 import firefly from './__fixtures__/roster-firefly.json'
 import { parseRoster } from './rosterParse.js'
-import { dayCell, freeTogether, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName } from './rosterCompare.js'
+import { dayCell, freeTogether, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, colorKind } from './rosterCompare.js'
 
 const items = rows => rows.map(([str, x, y, w, page]) => ({ str, x, y, w, h: 8, page }))
 const AR = parseRoster(items(grid))
@@ -82,7 +82,21 @@ describe('helpers', () => {
   })
 })
 
+describe('colorKind', () => {
+  it('splits simulator from ground training and leaves other kinds alone', () => {
+    expect(colorKind('training', 'SIM1')).toBe('sim')
+    expect(colorKind('training', 'CRM')).toBe('training')
+    expect(colorKind('other', 'SIMX')).toBe('other')
+  })
+})
+
 describe('rosterStats', () => {
+  it('counts simulator days apart from ground training', async () => {
+    const { rosterStats } = await import('./rosterStats.js')
+    const training = (date, code) => ({ kind: 'training', code, date, report: `${date}T01:00:00Z`, release: `${date}T09:00:00Z`, sectors: [], crew: [] })
+    const s = rosterStats({ person: { base: 'KUL' }, period: { from: '2026-12-01', to: '2026-12-02' }, issues: [], duties: [training('2026-12-01', 'SIM1'), training('2026-12-02', 'CRM')] })
+    expect(s.days).toMatchObject({ sim: 1, training: 1 })
+  })
   it('matches the printed block time and landings for Amir', async () => {
     const { rosterStats } = await import('./rosterStats.js')
     const s = rosterStats(AR)

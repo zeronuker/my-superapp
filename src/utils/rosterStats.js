@@ -1,6 +1,6 @@
 // Numbers for one roster (pure): hours, days, report-time spread, airports, crew. Only things inside the roster's own
 // period count, like the totals the airline prints. A leg marked deadhead is not flown, so it is left out of the hours.
-import { baseTzOf, dayCell, periodDates } from './rosterCompare.js'
+import { baseTzOf, dayCell, periodDates, cellColorKind } from './rosterCompare.js'
 import { localToMs, msToLocal, addDays } from './rosterTime.js'
 
 const min = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 60000)
@@ -24,13 +24,14 @@ export function rosterStats(r) {
   const dates = periodDates(r)
   const inPeriod = date => date >= dates[0] && date <= dates[dates.length - 1]
 
-  const days = { flying: 0, off: 0, leave: 0, standby: 0, training: 0, rest: 0, check: 0 }
+  const days = { flying: 0, off: 0, leave: 0, standby: 0, sim: 0, training: 0, rest: 0, check: 0 }
   for (const date of dates) {
-    const k = dayCell(r, date).kind
+    const k = cellColorKind(dayCell(r, date))
     if (k === 'flight') days.flying++
     else if (k === 'off' || k === 'ro') days.off++
     else if (k === 'leave') days.leave++
     else if (k === 'standby') days.standby++
+    else if (k === 'sim') days.sim++
     else if (k === 'training') days.training++
     else if (k === 'none') days.rest++
     else days.check++

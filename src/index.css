@@ -30,6 +30,9 @@
   --cp-orange:  #fdba74;
   --cp-red:     #f87171;
   --cp-purple:  var(--cb-violet);
+  /* Roster duty colours that have no brand token: simulator, ground training */
+  --cp-duty-sim:    #b58cff;
+  --cp-duty-ground: #ff7ac6;
   /* FIR chip amber (NotamViewer) — no weather-role equivalent, its own
      fixed color. Tokenized like the other status colors above so it gets
      a light-mode-safe value too, not for cross-file reuse (nothing else
@@ -64,6 +67,8 @@
   --cp-orange:  #7c2a00;
   --cp-red:     #8b1212;
   --cp-fir:     #906800;
+  --cp-duty-sim:    #6a35c9;
+  --cp-duty-ground: #b81d7f;
 }
 
 @media (prefers-color-scheme: light) {
@@ -79,6 +84,8 @@
     --cp-yellow:  #6b3d00;
     --cp-orange:  #7c2a00;
     --cp-red:     #8b1212;
+    --cp-duty-sim:    #6a35c9;
+    --cp-duty-ground: #b81d7f;
   }
 }
 

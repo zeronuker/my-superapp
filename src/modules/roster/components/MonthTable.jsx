@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import PixelAvatar from './PixelAvatar'
 import { animDurationMs } from '../../../useTransitionAnim'
-import { dayCell, periodDates, baseTzOf, routeShort, covers, jumpDate } from '../../../utils/rosterCompare'
+import { dayCell, periodDates, baseTzOf, routeShort, covers, jumpDate, cellColorKind } from '../../../utils/rosterCompare'
 import { msToLocal } from '../../../utils/rosterTime'
 import { KIND_COLOR, KIND_LABEL, dowOf, dayNum, hm } from '../rosterUi'
 
@@ -43,7 +43,7 @@ function blockText(rec, cell) {
 }
 
 function Block({ rec, cell, master, big, onOpen }) {
-  const color = KIND_COLOR[cell.kind]
+  const color = KIND_COLOR[cellColorKind(cell)]
   const t = blockText(rec, cell)
   const tappable = cell.duties.length > 0
   const common = {

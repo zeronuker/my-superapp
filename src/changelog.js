@@ -418,6 +418,7 @@ export const CHANGELOG = [
       "FIX: The page no longer scrolls behind the open tool menu, and a tap outside only closes it.",
       "FIX: Swap buttons turn in place and are the same key-style button everywhere.",
       "IMP: Roster table: names and duties now read as one sheet, with matching column edges and a thin line in each person's colour.",
+      "IMP: Each roster duty type has its own colour; days off, RO and leave share grey, and all free stays green.",
     ],
   },
 ]

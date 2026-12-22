@@ -450,6 +450,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   The month table opens on today minus two
   (`jumpDate`), placed by a rect-measuring loop (`settle`, MonthTable) because iPad Safari scales `offsetTop` under the app's zoom; its sticky header is one open sheet with the rows (card colour, same column gap, a thin person-colour bar, soft fade; today's frame is drawn outside the row);
   roster icons in all three sets (`public/icons/set-a|set-b/roster.svg`, emoji 👥). Reset All does NOT wipe rosters (user data).
+  Duty colours are fixed per duty type (`KIND_COLOR` + `colorKind`): non-duty days (off, RO, leave) share grey, green is only for
+  "all free", and flights do not follow the accent.
   **FTL (`rosterFtl.js`)** — per duty only, through `computeFTL`: acclimatised to base, two-pilot crew (cabin rank = cabin crew), report
   time in base-local, preceding rest from the previous busy duty's release, planned FDP = report to last arrival; no weekly / monthly /
   yearly limits. The detail sheet says so. 'tight' = within 30 minutes of the maximum. **Duty Log prefill (`rosterDutyLog.js`)** —

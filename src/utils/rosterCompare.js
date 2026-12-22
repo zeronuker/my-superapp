@@ -8,6 +8,11 @@ export const BUSY_KINDS = new Set(['flight', 'standby', 'training', 'awol', 'oth
 /** Kinds that count as free: day off, annual leave, Request Off. */
 export const FREE_KINDS = new Set(['off', 'leave', 'ro'])
 
+/** The kind a duty is coloured as: a simulator is stored as 'training' with a SIM code. */
+export const colorKind = (kind, code) => kind === 'training' && /^SIM/.test(code) ? 'sim' : kind
+/** colorKind of a dayCell, by the duty that gave the cell its kind. */
+export const cellColorKind = cell => colorKind(cell.kind, cell.duties.find(d => d.kind === cell.kind)?.code)
+
 export const baseTzOf = r => zoneOfIata(r?.person?.base) ?? 'Asia/Kuala_Lumpur'
 const startMs = d => Date.parse(d.report)
 const endMs = d => Date.parse(d.release)
