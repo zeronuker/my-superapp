@@ -4,7 +4,7 @@ import listA from './__fixtures__/roster-batik-list-a.json'
 import listB from './__fixtures__/roster-batik-list-b.json'
 import firefly from './__fixtures__/roster-firefly.json'
 import { parseRoster } from './rosterParse.js'
-import { dayCell, freeTogether, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, colorKind, flightProgress, reportTz, releaseTz } from './rosterCompare.js'
+import { dayCell, freeTogether, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, colorKind, flightProgress, reportTz, releaseTz, compareCount, narrowColumns } from './rosterCompare.js'
 import { msToLocal, zoneOfIata } from './rosterTime.js'
 
 const items = rows => rows.map(([str, x, y, w, page]) => ({ str, x, y, w, h: 8, page }))
@@ -283,5 +283,20 @@ describe('reportTz for a duty without flights', () => {
     expect(reportTz(r, { sectors: [], label: 'STANDBY - PER' })).toBe('Australia/Perth')
     expect(reportPort({ sectors: [], label: 'STANDBY - PER' })).toBe('PER')
     expect(reportTz(r, { sectors: [], label: null })).toBe('Asia/Kuala_Lumpur')
+  })
+})
+
+describe('month table columns', () => {
+  it('shows one other on a phone, comfortable columns with the list open, all that fit without it', () => {
+    expect(compareCount(340, 3, { phone: true })).toBe(1)
+    expect(compareCount(738, 9)).toBe(3)
+    expect(compareCount(1082, 9, { full: true })).toBe(9)
+    expect(compareCount(928, 3, { full: true })).toBe(3)
+    expect(compareCount(600, 9, { full: true })).toBe(5)
+    expect(compareCount(800, 0)).toBe(0)
+  })
+  it('calls columns under 130px narrow', () => {
+    expect(narrowColumns(1082, 10)).toBe(true)
+    expect(narrowColumns(340, 2)).toBe(false)
   })
 })

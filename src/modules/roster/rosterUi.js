@@ -1,5 +1,5 @@
 // Small shared bits for the Roster screens: colours per kind, per person, and time/date wording.
-import { nameWords, baseTzOf } from '../../utils/rosterCompare'
+import { nameWords, baseTzOf, routeShort, reportTz, releaseTz } from '../../utils/rosterCompare'
 import { msToLocal } from '../../utils/rosterTime'
 
 export const KIND_COLOR = {
@@ -32,6 +32,29 @@ export function untilText(ms, nowMs) {
   if (m < 60) return `${m} min`
   if (m < 48 * 60) return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`
   return `${Math.floor(m / 1440)} days`
+}
+
+/** What one month-table block says, as lines. Times are local station times, as the roster prints them.
+ *  `narrow`: a flight's route gets a line of its own and "↓ until" loses its word. */
+export function blockText(rec, cell, narrow = false) {
+  const r = rec.roster
+  const lead = cell.own[0] ?? cell.carry[0]
+  const plain = [KIND_LABEL[cell.kind], cell.kind === 'ro' ? 'Request off' : '']
+  const lines = (...l) => l.filter(Boolean)
+  if (cell.kind === 'none' || !lead) return lines(...plain)
+  const start = reportTz(r, lead)
+  const end = releaseTz(r, lead)
+  const until = `${narrow ? '↓' : '↓ until'} ${hm(lead.release, end)}`
+  const span = `${hm(lead.report, start)}–${hm(lead.release, end)}`
+  if (lead.kind === 'flight') {
+    const carryAfter = cell.own[0] && msToLocal(Date.parse(lead.release), end).date > cell.date
+    const times = cell.own.length ? `${span}${carryAfter ? ' ⁺¹' : ''}` : until
+    return narrow ? lines(lead.code, routeShort(lead), times) : [`${lead.code} ${routeShort(lead)}`, times]
+  }
+  if (lead.kind === 'standby') return [lead.code.split(' ')[0], cell.own.length ? span : until]
+  if (lead.kind === 'training') return [lead.code, span]
+  if (lead.kind === 'awol' || lead.kind === 'other') return [lead.code, 'to check']
+  return lines(...plain)
 }
 
 export { nameWords, baseTzOf }

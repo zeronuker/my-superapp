@@ -408,7 +408,7 @@ export const CHANGELOG = [
     title: "Roster: compare crew schedules",
     notes: [
       "NEW: Roster tool in Flight Operations. Import your own roster PDF (it becomes the master) and rosters other crew sent you, up to 10. Batik Air (list and calendar layouts) and Firefly are read on the device; every row it could not read is listed, never skipped quietly.",
-      "NEW: ROSTER tab: who is free, on duty, in flight or on standby right now, side by side, then the month with the master in solid blocks and the others outlined. A day everyone is free becomes one green bar. Tap a block for the full duty, hotel and crew.",
+      "NEW: ROSTER tab: who is free, on duty, in flight or on standby right now, and the month with the master in solid blocks and the others outlined. A day everyone is free becomes one green bar. Tap a block for the full duty, hotel and crew.",
       "NEW: OVERLAPS tab: days off together, evenings free in the same city, same hotel nights, both on standby, just landed, and crossings at an outstation. STATISTICS tab: block and duty hours, sectors, nights away, night duties, report times, airports, who you flew with, checked against the roster's printed totals. EXPIRY tab: your own dates with days left.",
       "NEW: Master's flight duties show a CAAM CAD 1901 check for that duty (planned FDP against the maximum, preceding rest) and a + DUTY LOG button that fills a Duty Log entry with the date, flights, route, type and crew.",
       "NEW: Download the master's duties as a calendar (.ics) file. Home has a Next duty widget (Settings, Navigation).",
@@ -419,7 +419,8 @@ export const CHANGELOG = [
       "FIX: Swap buttons turn in place and are the same key-style button everywhere.",
       "IMP: Roster table: names and duties now read as one sheet, with matching column edges and a thin line in each person's colour.",
       "IMP: Each roster duty type has its own colour; days off, RO and leave share grey, and all free stays green.",
-      "IMP: New live status card: one open column per person, with layover, flight progress and a large next-duty countdown.",
+      "IMP: New roster layout: a crew list (beside the month on an iPad held sideways or a computer, above it otherwise) with each person's status and next-duty countdown; ▾ opens the details, flight progress and a ⋮ menu (make master, calendar file, remove).",
+      "IMP: HIDE CREW gives the month the whole width, with as many as all 10 rosters side by side and each status in its column heading.",
       "FIX: Roster report and release times are the local station times printed on your roster.",
     ],
   },

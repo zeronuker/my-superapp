@@ -15,11 +15,15 @@ export function zoneOfIata(iata) {
   return (icao && AIRPORTS[icao]?.tz) || EXTRA_ZONES[code] || null
 }
 
+// One formatter per zone: building one is slow, and the month table asks for hundreds of times at once.
+const formatters = {}
+const formatterOf = tz => (formatters[tz] ??= new Intl.DateTimeFormat('en-GB', {
+  timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+}))
+
 function offsetMinutes(ms, tz) {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
-    timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric',
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).formatToParts(new Date(ms)).map(p => [p.type, p.value]))
+  const parts = Object.fromEntries(formatterOf(tz).formatToParts(new Date(ms)).map(p => [p.type, p.value]))
   const asUtc = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute)
   return Math.round((asUtc - Math.floor(ms / 60000) * 60000) / 60000)
 }

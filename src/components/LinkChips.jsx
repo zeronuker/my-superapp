@@ -19,18 +19,19 @@ export function AddChip({ label, onClick, disabled, set }) {
 
 // items: [{ label, onClick, color?, disabled? } | { heading }]. `align` is the side of the chip the menu lines up with.
 // `empty` = nothing attached yet (the menu offers ways to add it): dashed like AddChip instead of solid.
-export function MenuChip({ label, items, disabled, align = 'right', empty }) {
+// `trigger` replaces the chip with a small keycap button (its content; `ariaLabel` names it); `beside` opens the menu to its left, bottoms level.
+export function MenuChip({ label, items, disabled, align = 'right', empty, trigger, ariaLabel, beside }) {
   const [open, setOpen] = useState(false)
   const presence = usePresence(open)
   return (
     <div style={{ position: 'relative' }}>
-      <button className="oxy-chip" onClick={() => !disabled && setOpen(o => !o)} disabled={disabled} aria-haspopup="menu" aria-expanded={open}
-        style={{ ...chipBase, ...(empty ? CHIP_OFF : CHIP_ON), ...(disabled ? CHIP_DISABLED : {}) }}>{label} ▾</button>
+      <button className={trigger ? 'cp-btn' : 'oxy-chip'} onClick={() => !disabled && setOpen(o => !o)} disabled={disabled} aria-haspopup="menu" aria-expanded={open} aria-label={ariaLabel}
+        style={trigger ? { boxShadow: 'var(--cp-key)', width: 30, height: 30, minWidth: 0, padding: 0 } : { ...chipBase, ...(empty ? CHIP_OFF : CHIP_ON), ...(disabled ? CHIP_DISABLED : {}) }}>{trigger ?? `${label} ▾`}</button>
       {presence.mounted && (
         <>
           {open && <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 9 }} />}
           <div role="menu" className={`cp-drop-in${presence.closing ? ' is-closing' : ''}`} style={{
-            position: 'absolute', [align]: 0, top: 'calc(100% + 4px)', zIndex: 10, minWidth: 180,
+            position: 'absolute', ...(beside ? { right: 'calc(100% + 6px)', bottom: 0 } : { [align]: 0, top: 'calc(100% + 4px)' }), zIndex: 10, minWidth: beside ? 200 : 180,
             background: 'var(--cp-bg3)', border: '1px solid var(--cp-border)', borderRadius: 4, boxShadow: '0 6px 20px rgba(0,0,0,0.4)', overflow: 'hidden',
           }}>
             {items.map(it => it.heading ? (

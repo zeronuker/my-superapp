@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import PixelAvatar from './PixelAvatar'
+import Collapse from '../../../components/Collapse'
+import { liveColumn, ProgressBar } from './CrewList'
 import { animDurationMs } from '../../../useTransitionAnim'
-import { dayCell, periodDates, routeShort, covers, jumpDate, cellColorKind, reportTz, releaseTz } from '../../../utils/rosterCompare'
-import { msToLocal } from '../../../utils/rosterTime'
-import { KIND_COLOR, KIND_LABEL, dowOf, dayNum, hm } from '../rosterUi'
+import { dayCell, periodDates, covers, jumpDate, cellColorKind, firstName } from '../../../utils/rosterCompare'
+import { KIND_COLOR, dowOf, dayNum, blockText } from '../rosterUi'
 
 const mono = 'var(--cb-font-mono)'
 
@@ -21,53 +22,54 @@ function settle(box, head, el) {
   }
 }
 
-// What one block says. Times are local station times, as the roster prints them.
-function blockText(rec, cell) {
-  const r = rec.roster
-  const lead = cell.own[0] ?? cell.carry[0]
-  if (cell.kind === 'none') return { top: '—', bottom: '' }
-  if (!lead) return { top: KIND_LABEL[cell.kind], bottom: cell.kind === 'ro' ? 'Request off' : '' }
-  const start = reportTz(r, lead)
-  const end = releaseTz(r, lead)
-  if (lead.kind === 'flight') {
-    const fin = cell.own.length ? '' : `↓ until ${hm(lead.release, end)}`
-    const carryAfter = cell.own[0] && msToLocal(Date.parse(lead.release), end).date > cell.date
-    return {
-      top: `${lead.code} ${routeShort(lead)}`,
-      bottom: fin || `${hm(lead.report, start)}–${hm(lead.release, end)}${carryAfter ? ' ⁺¹' : ''}`,
-    }
-  }
-  if (lead.kind === 'standby') return { top: lead.code.split(' ')[0], bottom: cell.own.length ? `${hm(lead.report, start)}–${hm(lead.release, end)}` : `↓ until ${hm(lead.release, end)}` }
-  if (lead.kind === 'training') return { top: lead.code, bottom: `${hm(lead.report, start)}–${hm(lead.release, end)}` }
-  if (lead.kind === 'awol' || lead.kind === 'other') return { top: lead.code, bottom: 'to check' }
-  return { top: KIND_LABEL[cell.kind], bottom: cell.kind === 'ro' ? 'Request off' : '' }
-}
-
-function Block({ rec, cell, master, big, onOpen }) {
+// `narrow`: three short lines in small type, nothing wrapping.
+function Block({ rec, cell, master, big, narrow, onOpen }) {
   const color = KIND_COLOR[cellColorKind(cell)]
-  const t = blockText(rec, cell)
+  const [top, ...rest] = blockText(rec, cell, narrow)
   const tappable = cell.duties.length > 0
   const common = {
-    display: 'block', width: '100%', textAlign: 'left', borderRadius: 4, fontFamily: mono, cursor: tappable ? 'pointer' : 'default', overflow: 'hidden',
-    padding: big ? '12px 12px' : master ? '8px 10px' : '6px 8px', minHeight: big ? 74 : master ? 46 : 38,
+    display: 'block', width: '100%', minWidth: 0, textAlign: 'left', borderRadius: 4, fontFamily: mono, cursor: tappable ? 'pointer' : 'default', overflow: 'hidden',
+    padding: narrow ? (big ? '10px 3px 10px 5px' : '5px 3px 5px 5px') : big ? '12px 12px' : master ? '8px 10px' : '6px 8px',
+    minHeight: big ? 74 : narrow ? 56 : master ? 46 : 38,
   }
   const style = master
-    ? { ...common, background: `color-mix(in srgb, ${color} ${cell.busy ? 42 : 28}%, var(--cp-bg2))`, border: '1px solid transparent', borderLeft: `5px solid ${color}`, color: 'var(--cp-txt)' }
+    ? { ...common, background: `color-mix(in srgb, ${color} ${cell.busy ? 42 : 28}%, var(--cp-bg2))`, border: '1px solid transparent', borderLeft: `${narrow ? 4 : 5}px solid ${color}`, color: 'var(--cp-txt)' }
     : { ...common, background: 'transparent', border: `1px solid ${cell.kind === 'none' ? 'var(--cp-border)' : `color-mix(in srgb, ${color} 45%, var(--cp-border))`}`, color: 'var(--cp-dim)' }
+  const cut = { display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
+  const wrap = big && !narrow
   const inner = (
     <>
-      <span style={{ display: 'block', fontSize: big ? 15 : master ? 13 : 11, fontWeight: master ? 700 : 500, letterSpacing: '0.04em', color: master ? 'var(--cp-txt)' : undefined, ...(big ? { whiteSpace: 'normal', overflowWrap: 'anywhere' } : { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }) }}>{t.top}</span>
-      {t.bottom && <span style={{ display: 'block', fontSize: big ? 12 : master ? 11 : 10, marginTop: big ? 3 : 1, color: master ? 'var(--cp-txt)' : 'var(--cp-dim)', opacity: master ? 0.8 : 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.bottom}</span>}
+      <span style={{ ...cut, fontSize: narrow ? 11 : big ? 15 : master ? 13 : 11, fontWeight: master ? 700 : 500, letterSpacing: narrow ? 0 : '0.04em', color: master ? 'var(--cp-txt)' : undefined, ...(wrap ? { whiteSpace: 'normal', overflowWrap: 'anywhere' } : {}) }}>{top}</span>
+      {rest.map((line, i) => (
+        <span key={i} style={{ ...cut, fontSize: narrow ? 9.5 : big ? 12 : master ? 11 : 10, letterSpacing: narrow ? '-0.045em' : undefined, marginTop: wrap ? 3 : 1, color: master ? 'var(--cp-txt)' : 'var(--cp-dim)', opacity: master ? 0.8 : 1 }}>{line}</span>
+      ))}
     </>
   )
   return tappable
-    ? <button onClick={() => onOpen(rec, cell)} className="cp-roster-block" style={style}>{inner}</button>
-    : <div style={style}>{inner}</div>
+    ? <button data-col={rec.id} onClick={() => onOpen(rec, cell)} className="cp-roster-block" style={style}>{inner}</button>
+    : <div data-col={rec.id} style={style}>{inner}</div>
+}
+
+// A column's heading while the crew list is hidden: the status, flight progress and countdown the list would show.
+function Status({ rec, nowMs }) {
+  const c = liveColumn(rec, nowMs)
+  const line = { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
+  const part = { ...line, display: 'inline-block', maxWidth: '100%', verticalAlign: 'top' }
+  return (
+    <div style={{ paddingTop: 6 }}>
+      {/* one line where it fits, else the second part goes under the first */}
+      <span style={{ display: 'block', minHeight: '2.6em', fontSize: 10.5, lineHeight: 1.3, color: c.st.color }}>
+        <span style={part}>{c.head}{c.tail && !c.flight ? ' ·' : ''}</span> {c.tail && <span style={part}>{c.tail}</span>}
+      </span>
+      {c.flight && <ProgressBar f={c.flight} style={{ marginTop: 3 }} />}
+      {c.next && <span style={{ ...line, marginTop: 3, fontSize: 13, fontWeight: 700, color: 'var(--cp-txt)', fontVariantNumeric: 'tabular-nums' }}>{c.next.in}</span>}
+    </div>
+  )
 }
 
 // The month: one row per date, the master's block wide and solid, the compared ones outlined and muted.
 // A date everyone is free becomes one full-width bar.
-export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMaster, onRemove, onIcs }) {
+export default function MonthTable({ recs, colorOf, todayIso, nowMs, narrow, status, onOpen }) {
   const dates = periodDates(recs[0].roster)
   const boxRef = useRef(null)
   const headRef = useRef(null)
@@ -77,13 +79,65 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
   // transform, which would spoil the measuring.
   const [riseFrom, setRiseFrom] = useState(null)
   const timer = useRef(0)
-  // Opens on jumpTo. Once per mount: the caller remounts it (key) when the compared people change.
+  const firstRef = useRef(jumpTo ?? dates[0]) // the date at the top of the box
+  const locked = useRef(false) // while columns are re-arranging, scrolling is the table's own doing
+  const relay = useRef(0)
+  // Opens on jumpTo.
   useLayoutEffect(() => {
     const el = jumpTo && rowOf(jumpTo)
     if (el) settle(boxRef.current, headRef.current, el)
     setRiseFrom(Math.max(0, dates.indexOf(jumpTo)))
   }, [])
-  useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => () => { clearTimeout(timer.current); clearTimeout(relay.current) }, [])
+  const onScroll = () => {
+    if (locked.current) return
+    const under = headRef.current.getBoundingClientRect().bottom + FADE + 1
+    for (const d of dates) {
+      if (rowOf(d)?.getBoundingClientRect().bottom > under) { firstRef.current = d; return }
+    }
+  }
+
+  const n = recs.length
+  const gap = narrow || status ? 4 : 6
+  const ids = recs.map(r => r.id).join('|')
+
+  // Other columns or row heights: the same date goes back to the top, again once everything has stopped moving.
+  const shape = `${ids}|${narrow}|${status}`
+  const lastShape = useRef(shape)
+  useLayoutEffect(() => {
+    if (lastShape.current === shape) return
+    lastShape.current = shape
+    const el = rowOf(firstRef.current)
+    if (!el) return
+    const again = () => settle(boxRef.current, headRef.current, el)
+    again()
+    locked.current = true
+    clearTimeout(relay.current)
+    relay.current = setTimeout(() => { again(); locked.current = false }, animDurationMs() + 60)
+  }, [shape])
+
+  // Columns that changed places glide there (heading and the blocks on screen); newly shown ones fade in.
+  const lastIds = useRef(ids)
+  useLayoutEffect(() => {
+    const was = lastIds.current.split('|')
+    const changed = lastIds.current !== ids
+    lastIds.current = ids
+    const ms = animDurationMs()
+    if (!changed || !ms) return
+    const view = boxRef.current.getBoundingClientRect()
+    const onScreen = [...boxRef.current.querySelectorAll('[data-date]')].filter(row => {
+      const r = row.getBoundingClientRect()
+      return r.bottom > view.top && r.top < view.bottom
+    })
+    const spring = getComputedStyle(document.documentElement).getPropertyValue('--cb-spring').trim() || 'ease'
+    for (const el of [headRef.current, ...onScreen].flatMap(row => [...row.querySelectorAll('[data-col]')])) {
+      el.getAnimations().forEach(a => a.cancel())
+      const from = was.indexOf(el.dataset.col)
+      const d = from - recs.findIndex(r => r.id === el.dataset.col) // columns are equal, so their width says how far
+      if (from < 0) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease' })
+      else if (d) el.animate([{ transform: `translateX(calc(${d * 100}% + ${d * gap}px))` }, { transform: 'none' }], { duration: ms * 2.2, easing: spring })
+    }
+  }, [ids])
   // Scroll the box (not the page) back to the opening position.
   const jump = () => {
     const box = boxRef.current
@@ -116,7 +170,6 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
     }
     timer.current = setTimeout(watch, 50)
   }
-  const n = recs.length
   const grid = `52px repeat(${n}, minmax(0, 1fr))`
   const row = (date, at) => {
     const cells = recs.map(rec => dayCell(rec.roster, date))
@@ -127,7 +180,7 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
     const rises = riseI >= 0 && riseI < 14
     return (
       <div key={date} data-date={date} className={rises ? 'cp-roster-rise' : undefined} style={{
-        ...(rises ? { '--rise-i': riseI } : {}), display: 'grid', gridTemplateColumns: allFree ? '52px minmax(0, 1fr)' : grid, gap: 6, alignItems: 'stretch',
+        ...(rises ? { '--rise-i': riseI } : {}), display: 'grid', gridTemplateColumns: allFree ? '52px minmax(0, 1fr)' : grid, gap, alignItems: 'stretch',
         padding: today ? '3px 0' : '2px 0', margin: today ? '8px 0' : 0, borderRadius: 1, background: today ? 'color-mix(in srgb, var(--cp-today) 12%, transparent)' : 'transparent',
         // the frame is drawn outside the row (3px of the same tint, then a 2px outline), so today's blocks line up with the others;
         // the corners grow with that distance, so 1px here gives about 4px on the frame
@@ -143,15 +196,14 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
           ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: mono, fontSize: today ? 14 : 12, fontWeight: 500, letterSpacing: '0.1em', color: 'var(--cp-green)', background: 'color-mix(in srgb, var(--cp-green) 14%, var(--cp-bg2))', border: '1px solid color-mix(in srgb, var(--cp-green) 55%, transparent)', borderRadius: 4, minHeight: today ? 74 : 46 }}>
               ✦ {n === 2 ? 'BOTH FREE' : 'ALL FREE'}
             </div>
-          : recs.map((rec, i) => <Block key={rec.id} rec={rec} cell={cells[i]} master={i === 0} big={today} onOpen={onOpen} />)}
+          : recs.map((rec, i) => <Block key={rec.id} rec={rec} cell={cells[i]} master={i === 0} big={today} narrow={narrow} onOpen={onOpen} />)}
       </div>
     )
   }
   return (
-    <div>
-      <div ref={boxRef} className="cp-roster-scroll" style={{ position: 'relative', overflowY: 'auto', overflowX: 'hidden', border: '1px solid var(--cp-border)', borderRadius: 4 }}>
+      <div ref={boxRef} onScroll={onScroll} className="cp-roster-scroll" style={{ overflowY: 'auto', overflowX: 'hidden', border: '1px solid var(--cp-border)', borderRadius: 4 }}>
         <div style={{ padding: '0 8px' }}>
-        <div ref={headRef} className="cp-roster-head" style={{ display: 'grid', gridTemplateColumns: grid, gap: 6, position: 'sticky', top: 0, zIndex: 5, margin: '0 -8px', padding: '0 8px', background: 'var(--cp-bg2)' }}>
+        <div ref={headRef} className="cp-roster-head" style={{ display: 'grid', gridTemplateColumns: grid, gap, position: 'sticky', top: 0, zIndex: 5, margin: '0 -8px', padding: '0 8px', background: 'var(--cp-bg2)' }}>
           <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {jumpTo && (
               <button onClick={jump} aria-label="Jump to today and the two days before" title="Jump to today and the two days before" className="cp-btn" style={{
@@ -168,37 +220,16 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
             const color = colorOf(rec.id)
             const p = rec.roster.person ?? {}
             return (
-              <div key={rec.id} style={{
-                minWidth: 0, position: 'relative', padding: '14px 30px 11px 10px', minHeight: 92, boxSizing: 'border-box',
-              }}>
-                <span style={{ display: 'block', position: 'relative', width: master ? 32 : 26, height: master ? 32 : 26, borderRadius: '50%', boxSizing: 'border-box', border: `2px solid ${color}`, background: `color-mix(in srgb, ${color} 22%, var(--cp-bg3))`, marginBottom: 6 }}>
-                  <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', overflow: 'hidden' }}><PixelAvatar person={p} /></span>
-                </span>
-                <div style={{ fontFamily: mono, fontSize: master ? 'clamp(11.5px, 3.3vw, 14px)' : 'clamp(10.5px, 2.9vw, 12px)', fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--cp-txt)', lineHeight: 1.25, overflowWrap: 'anywhere' }}>
-                  {p.name ?? 'UNKNOWN'}
+              <div key={rec.id} data-col={rec.id} style={{ minWidth: 0, position: 'relative', padding: `10px ${narrow ? 2 : 6}px 11px`, fontFamily: mono }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: narrow ? 4 : 7 }}>
+                  <span style={{ position: 'relative', flexShrink: 0, width: narrow ? 20 : 24, height: narrow ? 20 : 24, borderRadius: '50%', boxSizing: 'border-box', border: `2px solid ${color}`, background: `color-mix(in srgb, ${color} 22%, var(--cp-bg3))` }}>
+                    <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', overflow: 'hidden' }}><PixelAvatar person={p} /></span>
+                  </span>
+                  <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: narrow ? 10.5 : 12, fontWeight: 500, letterSpacing: '0.04em', color: 'var(--cp-txt)' }}>
+                    {master ? '★ ' : ''}{firstName(p.name).toUpperCase()}
+                  </span>
                 </div>
-                <div style={{ fontFamily: mono, fontSize: master ? 11 : 10.5, letterSpacing: '0.1em', color: 'var(--cp-dim)', marginTop: 3 }}>
-                  {[p.rank, p.staffNo].filter(Boolean).join(' · ')}
-                </div>
-                <div style={{ position: 'absolute', top: 8, right: 4, bottom: 7, width: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <button onClick={() => onRemove(rec.id)} aria-label={`Remove ${p.name}`} className="cp-btn" style={{
-                    width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', border: '1px solid color-mix(in srgb, var(--cp-red) 40%, transparent)', background: 'color-mix(in srgb, var(--cp-red) 10%, var(--cb-surface-2))', color: 'var(--cp-red)', fontSize: 11, lineHeight: 1,
-                  }}>✕</button>
-                  {master && (
-                    <button onClick={onIcs} aria-label="Download your roster as a calendar file" title="Download calendar (.ics)" className="cp-btn" style={{
-                      width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    }}>
-                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <rect x="2" y="3" width="12" height="11" rx="1" /><path d="M2 6.5h12M5 1.5v3M11 1.5v3M8 8.5v3.2M6.4 10.2L8 11.8l1.6-1.6" />
-                      </svg>
-                    </button>
-                  )}
-                  {!master && (
-                    <button onClick={() => onMakeMaster(rec.id)} aria-label={`Make ${p.name} the master roster`} title="Make master" className="cp-btn" style={{
-                      width: 24, height: 24, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', fontSize: 13, lineHeight: 1,
-                    }}>★</button>
-                  )}
-                </div>
+                <Collapse open={status}><Status rec={rec} nowMs={nowMs} /></Collapse>
                 <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: master ? 3 : 2, borderRadius: 1, background: `linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 15%, transparent))` }} />
               </div>
             )
@@ -211,17 +242,5 @@ export default function MonthTable({ recs, colorOf, todayIso, onOpen, onMakeMast
         <div aria-hidden="true" className="cp-roster-scroll" />
         </div>
       </div>
-    </div>
   )
 }
-
-
-
-
-
-
-
-
-
-
-

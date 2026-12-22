@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ModuleHeader } from '../../components/ModuleChrome'
 import RollDigits from '../../RollDigits'
 import ModeStrip from '../../components/ModeStrip'
 import ConfirmDeleteModal from '../../components/ConfirmDeleteModal'
+import Collapse from '../../components/Collapse'
 import { useRosterStore, MAX_ROSTERS } from './store/rosterStore'
 import { syncRosters } from './services/rosterCloud'
-import { freeTogether, baseTzOf } from '../../utils/rosterCompare'
+import { freeTogether, baseTzOf, compareCount, narrowColumns } from '../../utils/rosterCompare'
 import { msToLocal } from '../../utils/rosterTime'
 import { buildIcs, icsName } from '../../utils/rosterIcs'
 import { dutyLogPrefill } from '../../utils/rosterDutyLog'
@@ -14,8 +15,7 @@ import { useCalculatorStore } from '../../store/calculatorStore'
 import { animDurationMs, useTransitionAnim } from '../../useTransitionAnim'
 import TabLoading from '../../components/TabLoading'
 import { personColor, shortDate, untilText } from './rosterUi'
-import RosterStrip from './components/RosterStrip'
-import LiveStatus from './components/LiveStatus'
+import CrewList from './components/CrewList'
 import MonthTable from './components/MonthTable'
 import DutyDetail from './components/DutyDetail'
 import ImportSheet from './components/ImportSheet'
@@ -27,22 +27,35 @@ const mono = 'var(--cb-font-mono)'
 const body = 'var(--cb-font-body)'
 const ROOT = { fontFamily: mono, letterSpacing: '0.04em' }
 const TABS = [{ id: 'roster', label: 'ROSTER' }, { id: 'overlaps', label: 'OVERLAPS' }, { id: 'stats', label: 'STATISTICS' }, { id: 'expiry', label: 'EXPIRY' }]
-const MASTER_PX = 46 + 190 // date column + the master's column
-const OTHER_PX = 130
+const HIDDEN_KEY = 'cp_roster_crew_hidden'
+const LIST_PX = 344 // the crew list beside the month, with its gap
+const STATS_MAX_PX = 1078 // Statistics' columns are counted as for the widest page it had before (960px)
 
-// How many rosters sit beside the master: one in a narrow (phone) window, otherwise as many as fit without sideways scroll.
-const compareCount = (width, available) => (width < 600 ? Math.min(1, available) : Math.max(1, Math.min(available, Math.floor((width - MASTER_PX) / OTHER_PX))))
-
+// The module's own width in app px; null until it has been measured (before the first paint).
 function useWidth(ref) {
-  const [w, setW] = useState(typeof window === 'undefined' ? 800 : window.innerWidth)
-  useEffect(() => {
+  const [w, setW] = useState(null)
+  useLayoutEffect(() => {
     const el = ref.current
-    if (!el || typeof ResizeObserver === 'undefined') return undefined
+    if (!el) return undefined
+    setW(el.clientWidth)
+    if (typeof ResizeObserver === 'undefined') return undefined
     const ro = new ResizeObserver(([e]) => setW(e.contentRect.width))
     ro.observe(el)
     return () => ro.disconnect()
   }, [ref])
   return w
+}
+
+function useMedia(query) {
+  const [on, setOn] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const m = window.matchMedia(query)
+    const change = () => setOn(m.matches)
+    change()
+    m.addEventListener('change', change)
+    return () => m.removeEventListener('change', change)
+  }, [query])
+  return on
 }
 
 // Base-local time then UTC on one row, seconds ticking, in its own component: a clock ticking every second redraws only itself.
@@ -51,10 +64,11 @@ function Clock({ tz, base }) {
   const sec = String(Math.floor(now / 1000) % 60).padStart(2, '0')
   const local = msToLocal(now, tz).time
   const utc = new Date(now).toISOString().slice(11, 16)
-  const big = { fontFamily: mono, fontSize: 'clamp(15px, 4.6vw, 22px)', fontWeight: 500, letterSpacing: '0.04em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }
-  const tag = { fontSize: 10, letterSpacing: '0.14em', marginLeft: 5, opacity: 0.7 }
+  // small enough on a phone to share the title's line (vw is not zoomed with the text size, so divide it)
+  const big = { fontFamily: mono, fontSize: 'clamp(12px, calc(3.6vw / var(--cb-zoom, 1)), 22px)', fontWeight: 500, letterSpacing: '0.04em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }
+  const tag = { fontSize: 9, letterSpacing: '0.1em', marginLeft: 4, opacity: 0.7 }
   return (
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, flexWrap: 'nowrap' }} aria-label="Clock">
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 'clamp(8px, 2.4vw, 14px)', flexWrap: 'nowrap' }} aria-label="Clock">
       <span style={{ ...big, color: 'var(--cp-acc)' }}>{local}:<RollDigits text={sec} /><span style={tag}>{base}</span></span>
       <span style={{ ...big, color: 'var(--cp-txt)' }}>{utc}:<RollDigits text={sec} /><span style={tag}>UTC</span></span>
     </div>
@@ -92,6 +106,10 @@ export default function RosterModule() {
   const rootRef = useRef(null)
   const width = useWidth(rootRef)
   const nowMs = useNow()
+  const landscape = useMedia('(orientation: landscape) and (min-height: 501px)')
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(HIDDEN_KEY) === '1' } catch (_) { return false } })
+  const [openRows, setOpenRows] = useState({}) // record id -> details open
+  const [all, setAll] = useState(false)
 
   useEffect(() => { if (!ready) load() }, [ready, load])
 
@@ -113,9 +131,13 @@ export default function RosterModule() {
 
   const master = masterId ? records[masterId] : null
   const others = order.map(id => records[id]).filter(Boolean)
-  const compareN = compareCount(width, others.length)
-  const compared = others.slice(0, compareN)
+  const side = landscape && width >= 820 // the crew list beside the month
+  const full = side && hidden
+  const tableWidth = side && !hidden ? width - LIST_PX : width
+  const compared = others.slice(0, compareCount(tableWidth, others.length, { phone: !side && width < 600, full }))
   const recs = master ? [master, ...compared] : []
+  // Statistics keeps its own count: it does not follow the table to ten columns
+  const statRecs = master ? [master, ...others.slice(0, compareCount(Math.min(width, STATS_MAX_PX), others.length, { phone: width < 600 }))] : []
   const allIds = [masterId, ...order].filter(Boolean)
   const colorOf = id => personColor(allIds.indexOf(id))
 
@@ -129,7 +151,12 @@ export default function RosterModule() {
     return `${shortDate(next)} (${days === 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`})`
   }, [recs.map(r => r.id).join('|'), todayIso]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // the avatar pops out first (1x), then the roster goes
+  const toggleCrew = () => {
+    setHidden(!hidden)
+    try { localStorage.setItem(HIDDEN_KEY, hidden ? '0' : '1') } catch (_) { /* private mode: for this visit only */ }
+  }
+
+  // the row pops out first (1x), then the roster goes
   const confirmRemove = (id) => {
     setRemoving(null)
     setLeavingId(id)
@@ -217,24 +244,46 @@ export default function RosterModule() {
     )
   }
 
+  const free = recs.length > 1 && (
+    <span key={freeNext ?? ''} className="cp-roster-fade">✦ FREE TOGETHER: {freeNext ? <span style={{ color: 'var(--cp-green)' }}>{freeNext}</span> : 'none left this month'}</span>
+  )
+  const list = (
+    <CrewList people={[master, ...others]} comparedIds={recs.map(r => r.id)} colorOf={colorOf} nowMs={nowMs} side={side} wide={!side && width >= 600}
+      openRows={openRows} onToggle={(id, open) => setOpenRows(o => ({ ...o, [id]: open }))} all={all} onAll={() => setAll(a => !a)}
+      leavingId={leavingId} onPick={bringToFront} onMakeMaster={makeMaster} onRemove={setRemoving} onIcs={downloadIcs}
+      onImport={() => fileRef.current?.click()} importDisabled={busy || Object.keys(records).length >= MAX_ROSTERS} free={free} />
+  )
+
   return (
     <div ref={rootRef} style={ROOT}>
-      {header}
-      {input}
-      <RosterStrip master={master} others={others} colorOf={colorOf} compareN={compareN} leavingId={leavingId}
-        onPick={bringToFront} onImport={() => fileRef.current?.click()} importDisabled={busy || Object.keys(records).length >= MAX_ROSTERS} />
-      <ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={14} />
-      <div key={tab} className={tabAnim.className} style={tabAnim.style}>
-        {tab === 'roster' && (
-          <div key={recs.map(r => r.id).join('|')} className="cp-roster-fade">
-            <LiveStatus recs={recs} colorOf={colorOf} nowMs={nowMs} freeNext={freeNext} width={width} />
-            <MonthTable recs={recs} colorOf={colorOf} todayIso={todayIso}
-              onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === masterId })} onMakeMaster={makeMaster} onRemove={setRemoving} onIcs={downloadIcs} />
-          </div>
-        )}
-        {tab === 'overlaps' && <OverlapsTab master={master} others={others} colorOf={colorOf} todayIso={todayIso} />}
-        {tab === 'stats' && <StatsTab recs={recs} others={others} todayIso={todayIso} />}
-        {tab === 'expiry' && <ExpiryTab list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onRemove={confirmRemoveExpiry} />}
+      <div className={tab === 'roster' ? 'cp-roster-page' : undefined}>
+        {header}
+        {input}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+          <div style={{ flex: side ? 'none' : 1, minWidth: 0 }}><ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={0} /></div>
+          {side && tab === 'roster' && (
+            <>
+              <div style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 10, letterSpacing: '0.04em', color: 'var(--cp-dim)' }}>{hidden && free}</div>
+              <button type="button" onClick={toggleCrew} aria-expanded={!hidden} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                <span key={String(hidden)} className="cp-roster-fade" style={{ display: 'inline-block' }}>{hidden ? '▸ SHOW CREW' : '◂ HIDE CREW'}</span>
+              </button>
+            </>
+          )}
+        </div>
+        <div key={tab} className={`cp-roster-tab ${tabAnim.className ?? ''}`} style={tabAnim.style}>
+          {tab === 'roster' && width !== null && (
+            <div className={`cp-roster-body${side ? ' is-side' : ''}`}>
+              {side ? <Collapse horizontal open={!hidden} style={{ flexShrink: 0 }}><div className="cp-roster-side">{list}</div></Collapse> : list}
+              <div className="cp-roster-month">
+                <MonthTable recs={recs} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(tableWidth, recs.length)} status={full}
+                  onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === masterId })} />
+              </div>
+            </div>
+          )}
+          {tab === 'overlaps' && <OverlapsTab master={master} others={others} colorOf={colorOf} todayIso={todayIso} />}
+          {tab === 'stats' && <StatsTab recs={statRecs} others={others} todayIso={todayIso} />}
+          {tab === 'expiry' && <ExpiryTab list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onRemove={confirmRemoveExpiry} />}
+        </div>
       </div>
       {syncLine}
       <DutyDetail detail={detail} onClose={() => setDetail(null)} onOpenLog={openInDutyLog} />

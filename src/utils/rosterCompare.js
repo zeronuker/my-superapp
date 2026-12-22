@@ -147,3 +147,20 @@ export function jumpDate(dates, todayIso) {
   const at = dates.indexOf(todayIso)
   return at < 0 ? null : dates[Math.max(0, at - 2)]
 }
+
+// Month table widths in app px: the date column plus its own padding, the narrowest column (with its gap) when every
+// roster is shown, and the widths the list-open rule gives the master and each other roster.
+const DATE_PX = 70
+const MIN_COL_PX = 84
+const MASTER_PX = 46 + 190
+const OTHER_PX = 130
+
+/** How many rosters sit beside the master. `full` (crew list hidden): all that fit. Else one on a phone, otherwise as many as fit comfortably. */
+export function compareCount(width, others, { phone = false, full = false } = {}) {
+  if (full) return Math.max(0, Math.min(others, Math.floor((width - DATE_PX) / MIN_COL_PX) - 1))
+  if (phone) return Math.min(1, others)
+  return Math.max(0, Math.min(others, Math.max(1, Math.floor((width - MASTER_PX) / OTHER_PX))))
+}
+
+/** Columns this narrow (under 130px) show three short lines a block. */
+export const narrowColumns = (width, columns) => (width - DATE_PX) / columns - 4 < 130

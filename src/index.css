@@ -1023,18 +1023,41 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
 }
 
 
-/* Roster: avatars pop in, pop out at 1x when removed, and the compare card + month fade when the compared set changes */
+/* Roster: things pop in, pop out at 1x when removed, and lines fade when they change */
 @media (prefers-reduced-motion: no-preference) {
   .cp-roster-pop { animation: cb-pop-in calc(var(--cp-dur) * 2) var(--cb-spring) backwards; }
   .cp-roster-pop.is-closing { animation: cb-pop-out var(--cp-dur) var(--cb-ease-in) forwards; }
   .cp-roster-fade { animation: cb-fade-in var(--cp-dur) var(--cb-ease) backwards; }
+  .cp-roster-fade.is-closing { animation: cb-fade-out var(--cp-dur) var(--cb-ease-in) forwards; }
   .cp-roster-rise { animation: cb-rise var(--cp-dur) var(--cb-ease) backwards; animation-delay: calc(var(--rise-i, 0) * 45ms); }
+  .cp-roster-row::before, .cp-roster-chev { transition: opacity var(--cp-dur) var(--cb-ease), transform var(--cp-dur) var(--cb-ease); }
 }
 
-/* Roster month table: its own scroll box, tall enough for 14 days (rows ~54px + the header), sized to the screen on a phone. */
-.cp-roster-scroll { height: 830px; }
-@media (max-width: 700px), (max-height: 500px) {
-  .cp-roster-scroll { height: calc(100dvh - var(--cb-top-chrome, 0px) - 24px); }
+/* Roster page: at least as tall as the screen under the header, so the month box (and the crew list beside it) fill what
+   is left and scroll inside. Taken off: the page's top padding, the tool card's padding and border (App.jsx sets these
+   for a shrunk landscape card). */
+.cp-roster-page { display: flex; flex-direction: column; min-height: calc((100dvh / var(--cb-zoom, 1) - var(--cb-chrome-h, 0px) - var(--cb-main-top, 24px)) / var(--cb-card-zoom, 1) - var(--cb-card-pad, 24px) * 2 - 2px); }
+.cp-roster-tab, .cp-roster-body { flex: 1 0 auto; display: flex; flex-direction: column; }
+.cp-roster-body.is-side { flex-direction: row; }
+.cp-roster-month { position: relative; flex: 1 0 auto; min-width: 0; min-height: 360px; }
+.is-side > .cp-roster-month { flex: 1 1 0; }
+.cp-roster-side { position: relative; width: 344px; height: 100%; }
+.cp-roster-side > .cp-roster-list { position: absolute; inset: 0; padding-right: 14px; overflow-y: auto; scrollbar-width: none; }
+.cp-roster-side > .cp-roster-list::-webkit-scrollbar, .cp-roster-scroll::-webkit-scrollbar { display: none; }
+.cp-roster-scroll { position: absolute; inset: 0; container-type: size; overflow-anchor: none; scrollbar-width: none; }
+/* the spacer under the last day: one box tall */
+.cp-roster-scroll .cp-roster-scroll { position: static; height: 100cqh; container-type: normal; }
+/* a phone held sideways: the month box is nearly the whole screen and the page scrolls to it */
+@media (max-height: 500px) {
+  .cp-roster-page { min-height: 0; }
+  .cp-roster-month { flex: none; height: calc(100dvh - var(--cb-top-chrome, 0px) - 24px); }
 }
+
+/* Crew list rows: a bar in the person's colour marks the ones in the table. The row menu may stick out of the open details. */
+.cp-roster-row { position: relative; border-bottom: 1px solid var(--cp-border2); padding-left: 9px; }
+.cp-roster-row::before { content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 1px; background: var(--p); opacity: 0; }
+.cp-roster-row[data-compared="true"]::before { opacity: 1; }
+.cp-roster-list .cp-collapse-inner:has([role="menu"]) { overflow: visible; }
+.cp-roster-chev { display: inline-block; }
 /* soft fade under the month table's sticky header, so rows slide out of sight instead of being cut by a line */
 .cp-roster-head::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 8px; pointer-events: none; background: linear-gradient(var(--cp-bg2), transparent); }
