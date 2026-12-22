@@ -78,6 +78,14 @@ api/
   notam.js                    # Vercel serverless proxy → autorouter.aero (OAuth)
 ```
 
+## Brand rulebook: before and after every change (mandatory)
+
+- Before any change that touches the screen, read `brand-kit/DESIGN.md` in full. If the folder is empty, run
+  `git submodule update --init brand-kit`. If it still cannot be read, stop and tell the user.
+- Before saying the work is done, run `npm run check:brand` and report DESIGN.md section 10 as a short table:
+  pass / fail / not tested for each line, in plain English. List each thing that appears or closes and how it
+  animates in, out, and with animations off. Never mark something passed that was not checked.
+
 ## Design language (mandatory)
 
 Every UI change (new screen, feature, fix, dialog, toast, animation) follows `brand-kit/DESIGN.md`:
