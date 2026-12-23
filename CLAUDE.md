@@ -474,7 +474,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   (`MonthArrows`) on ROSTER and STATISTICS pick a month the master has; it opens on the current one. The crew list and the Home
   widget use `mergeMonths`. REMOVE removes every month of a person.
   **STATISTICS (`StatsTab.jsx`, `monthStory` in `rosterStats.js`)** — the master only: calendar (duty day = `DutyDetail`, day off =
-  length of that stretch off), then fold-open headline cards (All the numbers, open; Your month = ring; Done and to go = dial;
+  that stretch off lights up, no text; early starts 0500-0659 and night duties 0200-0459 go by the printed station times, flight duties only), then fold-open headline cards (All the numbers, open; Your month = ring; Done and to go = dial;
   Layovers = a flag card a country, nights counted by `layovers`); two columns from 640px. "Busy" is 65+ block hours, "steady" 40+.
   Duty colours are fixed per duty type (`KIND_COLOR` + `colorKind`): non-duty days (off, RO, leave) share grey, green is only for
   "all free", and flights do not follow the accent.

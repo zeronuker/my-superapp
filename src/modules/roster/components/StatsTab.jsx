@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { rosterStats, monthStory, calendarCells, runLength, layoverCountries } from '../../../utils/rosterStats'
+import { rosterStats, monthStory, calendarCells, layoverCountries } from '../../../utils/rosterStats'
 import { dayCell, periodDates, cellColorKind, FREE_KINDS } from '../../../utils/rosterCompare'
 import { minToHm } from '../../../utils/rosterTime'
 import { flagOf } from '../../../utils/countryFlag'
@@ -13,7 +13,6 @@ const STEADY_HOURS = 40
 
 const text = { fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-dim)', lineHeight: 1.6 }
 const Hi = ({ children }) => <span style={{ color: 'var(--cp-acc)' }}>{children}</span>
-const span = ([from, to]) => from === to ? shortDate(from) : `${dayNum(from)} to ${shortDate(to)}`
 const days = n => `${n} ${n === 1 ? 'day' : 'days'}`
 
 // A headline; a tap opens what is behind it.
@@ -33,12 +32,12 @@ function Fold({ label, title, startOpen = false, children }) {
   )
 }
 
-// The month as a calendar. A day with a duty opens its window; a day off shows how long that stretch off is.
+// The month as a calendar. A day with a duty opens its window; a day off lights up that stretch off.
 function Calendar({ rec, story, todayIso, onOpen }) {
   const r = rec.roster
   const dates = periodDates(r)
   const cells = new Map(dates.map(d => [d, dayCell(r, d)]))
-  const [run, setRun] = useState(() => story.offRuns.find(x => x[1] >= todayIso && runLength(x) > 1) ?? story.offRuns.find(x => x[1] >= todayIso) ?? null)
+  const [run, setRun] = useState(null)
   const kinds = [...new Set(dates.map(d => cellColorKind(cells.get(d))).filter(k => k !== 'none'))]
   const tap = d => {
     const cell = cells.get(d)
@@ -67,12 +66,6 @@ function Calendar({ rec, story, todayIso, onOpen }) {
         {kinds.map(k => (
           <span key={k} style={{ ...text, fontSize: 11 }}><span aria-hidden="true" style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: KIND_COLOR[k], marginRight: 5 }} />{KIND_LABEL[k]}</span>
         ))}
-      </div>
-      <div style={{ ...text, borderTop: '1px solid var(--cp-border)', marginTop: 10, paddingTop: 8 }}>
-        {run
-          ? <span key={run[0]} className="cp-roster-fade">{runLength(run) === 1 ? <>You’re off on <Hi>{span(run)}</Hi>.</> : <>You’re off for {runLength(run)} days, <Hi>{span(run)}</Hi>.</>} </span>
-          : null}
-        Tap a working day to see what’s on.
       </div>
     </Card>
   )

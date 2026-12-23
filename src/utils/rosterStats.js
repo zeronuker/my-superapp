@@ -1,6 +1,6 @@
 // Numbers for one roster (pure): hours, days, layovers. Only things inside the roster's own
 // period count, like the totals the airline prints. A leg marked deadhead is not flown, so it is left out of the hours.
-import { baseTzOf, dayCell, periodDates, cellColorKind, FREE_KINDS } from './rosterCompare.js'
+import { baseTzOf, dayCell, periodDates, cellColorKind, reportTz, releaseTz, FREE_KINDS } from './rosterCompare.js'
 import { localToMs, msToLocal, addDays, zoneOfIata, countryOfIata, cityOfIata } from './rosterTime.js'
 
 const min = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 60000)
@@ -16,8 +16,10 @@ function nightMinutes(a, b, tz) {
   return total / 60000
 }
 
+// An instant as the clock the roster prints it in (local station time), read as if it were UTC.
+const printed = (iso, tz) => { const l = msToLocal(Date.parse(iso), tz); return Date.parse(`${l.date}T${l.time}Z`) }
+
 export function rosterStats(r) {
-  const tz = baseTzOf(r)
   const base = r.person?.base
   const dates = periodDates(r)
   const inPeriod = date => date >= dates[0] && date <= dates[dates.length - 1]
@@ -42,12 +44,13 @@ export function rosterStats(r) {
     const dm = min(d.report, d.release)
     dutyMin += dm
     longestMin = Math.max(longestMin, dm)
-    const starts = msToLocal(Date.parse(d.report), tz).time
+    // early starts and night duties go by the times as the roster prints them
+    const starts = msToLocal(Date.parse(d.report), reportTz(r, d)).time
     if (starts >= '05:00' && starts < '07:00') earlyStarts++
     for (const s of d.sectors) airports.add(s.from).add(s.to) // a deadhead still takes you there
     const flown = d.sectors.filter(s => !s.dh)
     for (const s of flown) { blockMin += s.block ?? min(s.dep, s.arr); sectors++ }
-    if (nightMinutes(Date.parse(d.report), Date.parse(d.release), tz) > 0) nightDuties++
+    if (nightMinutes(printed(d.report, reportTz(r, d)), printed(d.release, releaseTz(r, d)), 'UTC') > 0) nightDuties++
   }
 
   const home = countryOfIata(base)
