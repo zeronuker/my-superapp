@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
-import { rosterStats, monthStory, calendarCells, runLength } from '../../../utils/rosterStats'
+import { rosterStats, monthStory, calendarCells, runLength, layoverCountries } from '../../../utils/rosterStats'
 import { dayCell, periodDates, cellColorKind, FREE_KINDS } from '../../../utils/rosterCompare'
-import { minToHm, cityOfIata } from '../../../utils/rosterTime'
+import { minToHm } from '../../../utils/rosterTime'
+import { flagOf } from '../../../utils/countryFlag'
 import Collapse from '../../../components/Collapse'
 import { KIND_COLOR, KIND_LABEL, dayNum, shortDate } from '../rosterUi'
-import { Card, Label, Tile, Bar } from './ui'
+import { Card, Label, Tile } from './ui'
 
-const SPREAD = ['00–06', '06–12', '12–18', '18–24']
 const DAY_ROWS = [['Flying', 'flying', KIND_COLOR.flight], ['Off', 'off', KIND_COLOR.off], ['Leave', 'leave', KIND_COLOR.leave], ['Standby', 'standby', KIND_COLOR.standby], ['Simulator', 'sim', KIND_COLOR.sim], ['Ground', 'training', KIND_COLOR.training], ['Rest / none', 'rest', KIND_COLOR.none], ['To check', 'check', KIND_COLOR.awol]]
 const BUSY_HOURS = 65 // block hours from which the month reads as busy
 const STEADY_HOURS = 40
@@ -17,8 +17,8 @@ const span = ([from, to]) => from === to ? shortDate(from) : `${dayNum(from)} to
 const days = n => `${n} ${n === 1 ? 'day' : 'days'}`
 
 // A headline; a tap opens what is behind it.
-function Fold({ label, title, children }) {
-  const [open, setOpen] = useState(false)
+function Fold({ label, title, startOpen = false, children }) {
+  const [open, setOpen] = useState(startOpen)
   return (
     <Card>
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} style={{ display: 'flex', width: '100%', gap: 10, alignItems: 'flex-start', background: 'none', border: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--cp-txt)' }}>
@@ -78,7 +78,49 @@ function Calendar({ rec, story, todayIso, onOpen }) {
   )
 }
 
-const longestOf = list => list.reduce((best, x) => !best || runLength(x) > runLength(best) ? x : best, null)
+// The month's days as a ring, with the counts beside it.
+function Ring({ days: counts }) {
+  const rows = DAY_ROWS.filter(([, k]) => counts[k])
+  const total = rows.reduce((n, [, k]) => n + counts[k], 0)
+  let at = 0
+  const stops = rows.map(([, k, color]) => {
+    const from = at
+    at += (counts[k] / total) * 100
+    return `${color} ${from}% ${at - 0.8}%, transparent ${at - 0.8}% ${at}%`
+  }).join(', ')
+  return (
+    <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+      <div aria-hidden="true" style={{ width: 120, height: 120, flexShrink: 0, borderRadius: '50%', background: `conic-gradient(${stops})`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ width: 88, height: 88, borderRadius: '50%', background: 'var(--cp-bg2)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--cb-font-mono)', color: 'var(--cp-txt)' }}>
+          <span style={{ fontSize: 24, fontWeight: 700 }}>{total}</span>
+          <Label style={{ margin: 0 }}>Days</Label>
+        </div>
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        {rows.map(([label, k, color]) => (
+          <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '4px 0', borderBottom: '1px solid var(--cp-border)', fontFamily: 'var(--cb-font-mono)', fontSize: 11, color: 'var(--cp-txt)', textTransform: 'uppercase' }}>
+            <span><span aria-hidden="true" style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: color, marginRight: 6 }} />{label}</span>
+            <b>{counts[k]}</b>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// Hours flown against the month's total, as a half dial.
+function Dial({ flown, total }) {
+  const pct = Math.round((flown / total) * 100)
+  const arc = 'M20 100 A80 80 0 0 1 180 100'
+  return (
+    <svg viewBox="0 0 200 112" role="img" aria-label={`${pct}% of ${minToHm(total)} hours flown`} style={{ display: 'block', width: '100%', maxWidth: 250, margin: '0 auto', fontFamily: 'var(--cb-font-mono)' }}>
+      <path d={arc} fill="none" stroke="var(--cp-bg3)" strokeWidth="16" />
+      {pct > 0 && <path d={arc} fill="none" stroke="var(--cp-acc)" strokeWidth="16" pathLength="100" strokeDasharray={`${pct} 100`} />}
+      <text x="100" y="84" textAnchor="middle" fill="var(--cp-txt)" fontSize="30" fontWeight="700">{pct}%</text>
+      <text x="100" y="102" textAnchor="middle" fill="var(--cp-dim)" fontSize="9" letterSpacing="1.5">OF {minToHm(total)} FLOWN</text>
+    </svg>
+  )
+}
 
 // The master's month: the calendar, then headlines that open. Only your own roster.
 export default function StatsTab({ rec, todayIso, nowMs, wide, onOpen }) {
@@ -90,46 +132,15 @@ export default function StatsTab({ rec, todayIso, nowMs, wide, onOpen }) {
   const hours = s.blockMin / 60
   const mood = hours >= BUSY_HOURS ? 'A busy month' : hours >= STEADY_HOURS ? 'A steady month' : 'A light month'
   const offDays = s.days.off + s.days.leave
-  const dayMax = Math.max(1, ...DAY_ROWS.map(([, k]) => s.days[k]))
   const total = m.flownMin + m.toGoMin
 
-  const nextOff = m.offRuns.find(x => x[1] >= todayIso && runLength(x) > 1) ?? m.offRuns.find(x => x[1] >= todayIso)
-  const stretch = longestOf(m.workRuns)
-  const rest = !nextOff
-    ? <>No more days off this month.</>
-    : nextOff[0] <= todayIso ? <>You are off until <Hi>{shortDate(nextOff[1])}</Hi>.</> : <>Next break from <Hi>{shortDate(nextOff[0])}</Hi>.</>
-  const restTitle = todayIso > periodDates(r).at(-1) ? <>Longest work stretch: <Hi>{days(stretch ? runLength(stretch) : 0)}</Hi>.</> : rest
-  const most = m.places[0]
+  const countries = useMemo(() => layoverCountries(r), [r])
 
   const calendar = <Calendar rec={rec} story={m} todayIso={todayIso} onOpen={onOpen} />
   const cards = (
     <div>
-      <Fold label="Your month" title={<>{mood}: <Hi>{minToHm(s.blockMin)} hours</Hi>, {days(offDays)} off.</>}>
-        {DAY_ROWS.filter(([, k]) => s.days[k]).map(([label, k, color]) => <Bar key={k} label={label.toUpperCase()} value={s.days[k]} max={dayMax} color={color} />)}
-      </Fold>
-
-      <Fold label="Done and to go" title={!total ? <>No flying this month.</>
-        : !m.toGoMin ? <>All <Hi>{minToHm(total)}</Hi> hours flown.</>
-          : !m.flownMin ? <><Hi>{minToHm(total)}</Hi> hours ahead of you.</>
-            : <>{minToHm(m.flownMin)} flown, <Hi>{minToHm(m.toGoMin)}</Hi> to go.</>}>
-        <div style={{ height: 12, borderRadius: 2, background: 'var(--cp-bg3)', overflow: 'hidden' }}>
-          <div style={{ height: '100%', width: `${total ? (m.flownMin / total) * 100 : 0}%`, background: 'var(--cp-acc)' }} />
-        </div>
-        <div style={{ ...text, marginTop: 6 }}>{m.flyingLeft.length ? `${m.flyingLeft.length === 1 ? 'One flying day' : `${m.flyingLeft.length} flying days`} left: ${m.flyingLeft.map(shortDate).join(', ')}.` : 'Nothing left to fly.'} Rostered hours, not actual.</div>
-      </Fold>
-
-      <Fold label="Work and rest" title={restTitle}>
-        {stretch && <div style={text}>Longest work stretch: {days(runLength(stretch))}, {span(stretch)}.</div>}
-        <div style={text}>Breaks of 2 days or more: {m.offRuns.filter(x => runLength(x) > 1).map(span).join('; ') || 'none'}.</div>
-      </Fold>
-
-      <Fold label="Places" title={<><Hi>{s.nightsAway}</Hi> {s.nightsAway === 1 ? 'night' : 'nights'} away.{most ? ` ${cityOfIata(most[0])} most.` : ''}</>}>
-        {m.places.map(([p, n]) => <Bar key={p} label={cityOfIata(p).toUpperCase()} value={n} max={most[1]} text={`${n}×`} />)}
-        {m.longest && <div style={{ ...text, marginTop: 6 }}>Longest flight: {cityOfIata(m.longest.port)}, {minToHm(m.longest.min)}.</div>}
-      </Fold>
-
-      <Fold label="All the numbers" title={s.printedMismatch.length ? <span style={{ color: 'var(--cp-orange)' }}>Totals differ from your roster.</span> : <>Duty hours, sectors, crew and more.</>}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: 8, marginBottom: 14 }}>
+      <Fold label="All the numbers" startOpen title={s.printedMismatch.length ? <span style={{ color: 'var(--cp-orange)' }}>Totals differ from your roster.</span> : <>Your month in figures.</>}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(84px, 1fr))', gap: 8 }}>
           <Tile label="BLOCK" value={minToHm(s.blockMin)} sub="hours" />
           <Tile label="DUTY" value={minToHm(s.dutyMin)} sub="hours" />
           <Tile label="SECTORS" value={s.sectors} sub={`${s.flightDuties} duties`} />
@@ -137,18 +148,40 @@ export default function StatsTab({ rec, todayIso, nowMs, wide, onOpen }) {
           <Tile label="NIGHT DUTIES" value={s.nightDuties} sub="00–06 local" />
           <Tile label="LONGEST DUTY" value={minToHm(s.longestMin)} />
         </div>
-        <Label>Report time</Label>
-        {SPREAD.map((label, i) => <Bar key={label} label={label} value={s.spread[i]} max={Math.max(1, ...s.spread)} color="var(--cp-purple)" />)}
-        {s.flewWith.length > 0 && <Label style={{ marginTop: 12 }}>Flew with most</Label>}
-        {s.flewWith.map(([name, n]) => (
-          <div key={name} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontFamily: 'var(--cb-font-mono)', fontSize: 11, color: 'var(--cp-txt)', padding: '2px 0' }}>
-            <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span><span style={{ color: 'var(--cp-dim)' }}>{n} duties</span>
-          </div>
-        ))}
-        <div style={{ ...text, fontSize: 11, marginTop: 12, color: s.printedMismatch.length ? 'var(--cp-orange)' : s.printedChecked ? 'var(--cp-green)' : 'var(--cp-dim)' }}>
+        <div style={{ ...text, fontSize: 11, marginTop: 10, color: s.printedMismatch.length ? 'var(--cp-orange)' : s.printedChecked ? 'var(--cp-green)' : 'var(--cp-dim)' }}>
           {s.printedMismatch.length
             ? `! Differs from the printed totals: ${s.printedMismatch.join('; ')}`
             : s.printedChecked ? '✓ Totals match the figures printed on the roster' : 'The roster prints no totals to check against'}
+        </div>
+      </Fold>
+
+      <Fold label="Your month" title={<>{mood}: <Hi>{minToHm(s.blockMin)} hours</Hi>, {days(offDays)} off.</>}>
+        <Ring days={s.days} />
+      </Fold>
+
+      <Fold label="Done and to go" title={!total ? <>No flying this month.</>
+        : !m.toGoMin ? <>All <Hi>{minToHm(total)}</Hi> hours flown.</>
+          : !m.flownMin ? <><Hi>{minToHm(total)}</Hi> hours ahead of you.</>
+            : <>{minToHm(m.flownMin)} flown, <Hi>{minToHm(m.toGoMin)}</Hi> to go.</>}>
+        {total > 0 && <Dial flown={m.flownMin} total={total} />}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginTop: 10 }}>
+          <Tile label="FLOWN" value={minToHm(m.flownMin)} />
+          <Tile label="TO GO" value={minToHm(m.toGoMin)} />
+        </div>
+        <div style={{ ...text, marginTop: 8 }}>{m.flyingLeft.length ? `${m.flyingLeft.length === 1 ? 'One flying day' : `${m.flyingLeft.length} flying days`} left.` : 'Nothing left to fly.'} Rostered hours, not actual.</div>
+      </Fold>
+
+      <Fold label="Layovers" title={s.nightsAway ? <><Hi>{s.nightsAway}</Hi> {s.nightsAway === 1 ? 'night' : 'nights'} in {countries.length} {countries.length === 1 ? 'country' : 'countries'}.</> : <>No layovers this month.</>}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 8 }}>
+          {countries.map(c => (
+            <div key={c.country} style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg3)', borderRadius: 4, padding: '12px 4px', textAlign: 'center', fontFamily: 'var(--cb-font-mono)', minWidth: 0 }}>
+              <div aria-hidden="true" style={{ fontSize: 32, lineHeight: 1 }}>{flagOf(c.country)}</div>
+              <div style={{ fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--cp-txt)', marginTop: 8, overflowWrap: 'anywhere' }}>{c.country}</div>
+              <div style={{ fontSize: 9, color: 'var(--cp-dim)', marginTop: 2 }}>{c.cities.join(' · ')}</div>
+              <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--cp-acc)', marginTop: 8 }}>{c.nights}</div>
+              <Label style={{ margin: 0 }}>{c.nights === 1 ? 'Night' : 'Nights'}</Label>
+            </div>
+          ))}
         </div>
       </Fold>
     </div>

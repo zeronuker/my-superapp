@@ -16,14 +16,3 @@ export const Tile = ({ label, value, sub }) => (
     {sub && <div style={{ fontFamily: mono, fontSize: 9, color: 'var(--cp-dim)', marginTop: 1 }}>{sub}</div>}
   </div>
 )
-
-// A labelled bar: width = value / max.
-export const Bar = ({ label, value, max, color = 'var(--cp-acc)', text }) => (
-  <div style={{ display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr) 36px', alignItems: 'center', gap: 8, marginBottom: 5, fontFamily: mono, fontSize: 10 }}>
-    <span style={{ color: 'var(--cp-dim)', letterSpacing: '0.08em' }}>{label}</span>
-    <span style={{ height: 8, background: 'var(--cp-bg3)', borderRadius: 2, overflow: 'hidden' }}>
-      <span style={{ display: 'block', height: '100%', width: `${max ? Math.max(value ? 3 : 0, (value / max) * 100) : 0}%`, background: color, transition: 'width var(--cp-dur) var(--cb-ease)' }} />
-    </span>
-    <span style={{ textAlign: 'right', color: 'var(--cp-txt)' }}>{text ?? value}</span>
-  </div>
-)

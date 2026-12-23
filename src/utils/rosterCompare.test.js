@@ -148,8 +148,6 @@ describe('rosterStats', () => {
     expect(s.sectors).toBe(AR.printed.landings)
     expect(s.flightDuties).toBe(AR.printed.flightDays)
     expect(s.printedMismatch).toEqual([])
-    expect(s.spread.reduce((a, b) => a + b, 0)).toBe(s.flightDuties)
-    expect(s.airports.length).toBeGreaterThan(0)
   })
   it('counts nights away and night duties', async () => {
     const { rosterStats } = await import('./rosterStats.js')
@@ -161,8 +159,8 @@ describe('rosterStats', () => {
 })
 
 describe('monthStory', () => {
-  it('splits the month into flown and to go, and finds stretches off and at work', async () => {
-    const { monthStory, calendarCells, rosterStats, runLength } = await import('./rosterStats.js')
+  it('splits the month into flown and to go, and finds stretches off', async () => {
+    const { monthStory, calendarCells, rosterStats, layovers, layoverCountries } = await import('./rosterStats.js')
     const before = monthStory(AR, Date.parse('2026-11-30T00:00:00Z'))
     const after = monthStory(AR, Date.parse('2027-01-02T00:00:00Z'))
     expect(before.flownMin).toBe(0)
@@ -170,10 +168,24 @@ describe('monthStory', () => {
     expect(before.toGoMin).toBe(after.flownMin)
     expect(after.flownMin).toBe(rosterStats(AR).blockMin)
     expect(after.offRuns.flatMap(run => run).every(d => !dayCell(AR, d).busy)).toBe(true)
-    expect(after.workRuns.every(run => runLength(run) >= 1)).toBe(true)
-    expect(after.places.length).toBeGreaterThan(0)
+    expect(layovers(AR).length).toBeGreaterThan(0)
+    expect(layoverCountries(AR).reduce((n, c) => n + c.nights, 0)).toBe(rosterStats(AR).nightsAway)
     // 1 Dec 2026 is a Tuesday: one empty cell before it
     expect(calendarCells(['2026-12-01', '2026-12-02'])).toEqual([null, '2026-12-01', '2026-12-02'])
+  })
+})
+
+describe('layovers', () => {
+  const leg = (from, to, dep, arr) => ({ from, to, dep, arr })
+  const duty = (...sectors) => ({ kind: 'flight', date: sectors[0].dep.slice(0, 10), sectors })
+  const roster = duties => ({ person: { base: 'KUL' }, period: { from: '2026-12-01', to: '2026-12-31' }, duties })
+  it('counts every night until the flight out, not a turnaround', async () => {
+    const { layovers } = await import('./rosterStats.js')
+    const out = duty(leg('KUL', 'PER', '2026-12-01T00:00:00Z', '2026-12-01T06:00:00Z'))
+    const back = duty(leg('PER', 'KUL', '2026-12-04T02:00:00Z', '2026-12-04T08:00:00Z'))
+    expect(layovers(roster([out, back]))).toEqual([{ port: 'PER', nights: 3 }])
+    const turn = duty(leg('KUL', 'CGK', '2026-12-05T15:00:00Z', '2026-12-05T17:30:00Z'), leg('CGK', 'KUL', '2026-12-05T18:10:00Z', '2026-12-05T20:00:00Z'))
+    expect(layovers(roster([turn]))).toEqual([])
   })
 })
 

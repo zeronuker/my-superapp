@@ -12,6 +12,8 @@ const EXTRA_ZONES = { TFU: 'Asia/Shanghai', DAC: 'Asia/Dhaka' }
 /** 'DPS' -> 'Kuta' (the airport's city, without the district), else the code itself. */
 export const cityOfIata = iata => AIRPORTS[IATA[iata]]?.city?.split(/[,(/]/)[0].trim() || iata
 
+export const countryOfIata = iata => AIRPORTS[IATA[iata]]?.country || iata
+
 export function zoneOfIata(iata) {
   const code = String(iata || '').toUpperCase()
   const icao = IATA[code]

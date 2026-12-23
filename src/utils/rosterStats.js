@@ -1,11 +1,9 @@
-// Numbers for one roster (pure): hours, days, report-time spread, airports, crew. Only things inside the roster's own
+// Numbers for one roster (pure): hours, days, layovers. Only things inside the roster's own
 // period count, like the totals the airline prints. A leg marked deadhead is not flown, so it is left out of the hours.
 import { baseTzOf, dayCell, periodDates, cellColorKind, FREE_KINDS } from './rosterCompare.js'
-import { localToMs, msToLocal, addDays } from './rosterTime.js'
+import { localToMs, msToLocal, addDays, zoneOfIata, countryOfIata, cityOfIata } from './rosterTime.js'
 
 const min = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 60000)
-const isSelf = (c, p) => (p.staffNo && c.id === p.staffNo) || (p.name && c.name === p.name)
-const top = (map, n) => [...map.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))).slice(0, n)
 
 /** Minutes of [a, b] (ms) that fall between local 00:00 and 06:00 on any day. */
 function nightMinutes(a, b, tz) {
@@ -38,28 +36,20 @@ export function rosterStats(r) {
   }
 
   const flights = r.duties.filter(d => d.kind === 'flight' && inPeriod(d.date))
-  let blockMin = 0, dutyMin = 0, sectors = 0, nightsAway = 0, nightDuties = 0, longestMin = 0
-  const spread = [0, 0, 0, 0]
-  const airports = new Map()
-  const crew = new Map()
+  let blockMin = 0, dutyMin = 0, sectors = 0, nightDuties = 0, longestMin = 0
   for (const d of flights) {
     const dm = min(d.report, d.release)
     dutyMin += dm
     longestMin = Math.max(longestMin, dm)
     const flown = d.sectors.filter(s => !s.dh)
     for (const s of flown) { blockMin += s.block ?? min(s.dep, s.arr); sectors++ }
-    const last = flown[flown.length - 1]
-    if (last && base && last.to !== base) nightsAway++
-    for (const s of flown) if (s.to !== base) airports.set(s.to, (airports.get(s.to) ?? 0) + 1)
-    spread[Math.min(3, Math.floor(Number(msToLocal(Date.parse(d.report), tz).time.slice(0, 2)) / 6))]++
     if (nightMinutes(Date.parse(d.report), Date.parse(d.release), tz) > 0) nightDuties++
-    for (const c of d.crew) if (!isSelf(c, r.person ?? {})) crew.set(c.name, (crew.get(c.name) ?? 0) + 1)
   }
 
   const warns = r.issues.filter(i => i.level === 'warn')
   return {
-    days, blockMin, dutyMin, sectors, nightsAway, nightDuties, longestMin, flightDuties: flights.length,
-    spread, airports: top(airports, 8), flewWith: top(crew, 5).filter(([, n]) => n > 1),
+    days, blockMin, dutyMin, sectors, nightDuties, longestMin, flightDuties: flights.length,
+    nightsAway: layovers(r).reduce((n, l) => n + l.nights, 0),
     printedChecked: !!r.printed && Object.keys(r.printed).length > 0, printedMismatch: warns.map(w => w.reason),
   }
 }
@@ -79,13 +69,44 @@ function runs(dates, test) {
 
 export const runLength = ([from, to]) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1
 
-/** The month as it stands at nowMs: hours flown and to go, stretches off and at work, where you go most, longest flight. */
+/**
+ * Every night spent away: after a duty's last landing somewhere other than base, the nights until the next departure
+ * (at least one; one too when the roster prints nothing after it). [{ port, nights }]
+ */
+export function layovers(r) {
+  const dates = periodDates(r)
+  const legs = r.duties.flatMap((d, duty) => d.sectors.map(s => ({ ...s, duty }))).sort((a, b) => a.dep.localeCompare(b.dep))
+  const out = []
+  legs.forEach((s, i) => {
+    const next = legs[i + 1]
+    if (s.to === r.person?.base || next?.duty === s.duty) return
+    const tz = zoneOfIata(s.to) ?? baseTzOf(r)
+    const landed = msToLocal(Date.parse(s.arr), tz).date
+    if (landed < dates[0] || landed > dates[dates.length - 1]) return
+    const nights = next ? Math.max(1, runLength([landed, msToLocal(Date.parse(next.dep), tz).date]) - 1) : 1
+    out.push({ port: s.to, nights })
+  })
+  return out
+}
+
+/** Layover nights by country, most first: [{ country, cities: [name], nights }] */
+export function layoverCountries(r) {
+  const map = new Map()
+  for (const { port, nights } of layovers(r)) {
+    const country = countryOfIata(port)
+    const c = map.get(country) ?? { country, cities: [], nights: 0 }
+    if (!c.cities.includes(cityOfIata(port))) c.cities.push(cityOfIata(port))
+    c.nights += nights
+    map.set(country, c)
+  }
+  return [...map.values()].sort((a, b) => b.nights - a.nights || a.country.localeCompare(b.country))
+}
+
+/** The month as it stands at nowMs: hours flown and to go, the flying days left, the stretches off. */
 export function monthStory(r, nowMs) {
   const dates = periodDates(r)
-  const base = r.person?.base
-  let flownMin = 0, toGoMin = 0, longest = null
+  let flownMin = 0, toGoMin = 0
   const left = new Set()
-  const places = new Map()
   for (const d of r.duties) {
     if (d.kind !== 'flight' || d.date < dates[0] || d.date > dates[dates.length - 1]) continue
     for (const s of d.sectors) {
@@ -93,16 +114,9 @@ export function monthStory(r, nowMs) {
       const m = s.block ?? min(s.dep, s.arr)
       if (Date.parse(s.arr) <= nowMs) flownMin += m
       else { toGoMin += m; left.add(d.date) }
-      if (s.to !== base) places.set(s.to, (places.get(s.to) ?? 0) + 1)
-      if (!longest || m > longest.min) longest = { min: m, port: s.to === base ? s.from : s.to }
     }
   }
-  const cells = new Map(dates.map(d => [d, dayCell(r, d)]))
-  return {
-    flownMin, toGoMin, flyingLeft: [...left].sort(), longest, places: top(places, 5),
-    offRuns: runs(dates, d => FREE_KINDS.has(cells.get(d).kind)),
-    workRuns: runs(dates, d => cells.get(d).busy),
-  }
+  return { flownMin, toGoMin, flyingLeft: [...left].sort(), offRuns: runs(dates, d => FREE_KINDS.has(dayCell(r, d).kind)) }
 }
 
 /** The dates of a month as calendar weeks, Monday first: cells are a date or null. */

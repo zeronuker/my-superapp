@@ -408,7 +408,7 @@ export const CHANGELOG = [
     title: "Roster: month arrows and a new Statistics tab",
     notes: [
       "NEW: ‹ › arrows on ROSTER and STATISTICS move between the months you have imported. It opens on the current month. A person appears once, however many months they have; 12 months are kept, for up to 10 people.",
-      "NEW: STATISTICS is your own month as a calendar with plain headlines under it: how busy, hours flown and to go, your next break, places, and all the numbers. Tap a duty day for its details. The side-by-side comparison is gone.",
+      "NEW: STATISTICS is your own month as a calendar with cards under it: all the numbers, your month as a ring, hours flown and to go on a dial, and layovers by country with flags and nights. Tap a duty day for its details. The side-by-side comparison is gone.",
       "IMP: The OVERLAPS tab is gone.",
     ],
   },
