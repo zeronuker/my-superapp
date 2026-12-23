@@ -192,11 +192,11 @@ describe('layovers', () => {
 describe('visits, early starts and work runs', () => {
   const duty = (date, hhmm, ...ports) => ({ kind: 'flight', date, report: `${date}T${hhmm}:00Z`, release: `${date}T23:00:00Z`, crew: [],
     sectors: ports.slice(1).map((to, i) => ({ from: ports[i], to, dep: `${date}T23:00:00Z`, arr: `${date}T23:00:00Z` })) })
-  it('leaves home and home-country places out of the countries', async () => {
+  it('counts each airport once, and never home as a country', async () => {
     const { rosterStats } = await import('./rosterStats.js')
     const s = rosterStats({ person: { base: 'KUL' }, period: { from: '2026-12-01', to: '2026-12-05' }, issues: [],
       duties: [duty('2026-12-01', '21:00', 'KUL', 'BKI', 'KUL'), duty('2026-12-03', '02:00', 'KUL', 'CGK', 'KUL'), duty('2026-12-04', '02:00', 'KUL', 'DPS', 'KUL')] })
-    expect(s).toMatchObject({ places: 3, countries: 1, earlyStarts: 1 }) // 21:00Z is 05:00 in Kuala Lumpur
+    expect(s).toMatchObject({ airports: 4, countries: 1, earlyStarts: 1, nightDuties: 2 }) // 21:00Z is 05:00 in Kuala Lumpur, 02:00Z is 10:00
     expect(s.longestWorkRun).toBeGreaterThanOrEqual(2)
   })
 })

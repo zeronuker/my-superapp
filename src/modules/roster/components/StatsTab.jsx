@@ -150,7 +150,7 @@ export default function StatsTab({ rec, todayIso, nowMs, wide, onOpen }) {
           <Tile label="NIGHT DUTIES" value={s.nightDuties} />
           <Tile label="NIGHTS AWAY" value={s.nightsAway} sub="from home" />
           <Tile label="COUNTRIES VISITED" value={s.countries} />
-          <Tile label="PLACES VISITED" value={s.places} />
+          <Tile label="AIRPORTS VISITED" value={s.airports} />
         </div>
         {s.printedMismatch.length > 0 && (
           <div style={{ ...text, fontSize: 11, marginTop: 10, color: 'var(--cp-orange)' }}>Your roster prints something different: {s.printedMismatch.join('; ')}</div>
