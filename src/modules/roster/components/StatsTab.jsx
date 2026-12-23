@@ -6,6 +6,7 @@ import { flagOf } from '../../../utils/countryFlag'
 import Collapse from '../../../components/Collapse'
 import { KIND_COLOR, KIND_LABEL, dayNum, shortDate } from '../rosterUi'
 import { Card, Label, Tile } from './ui'
+import Chevron from '../../../components/Chevron'
 
 const DAY_ROWS = [['Flying', 'flying', KIND_COLOR.flight], ['Off', 'off', KIND_COLOR.off], ['Leave', 'leave', KIND_COLOR.leave], ['Standby', 'standby', KIND_COLOR.standby], ['Simulator', 'sim', KIND_COLOR.sim], ['Ground', 'training', KIND_COLOR.training], ['Nothing on', 'rest', KIND_COLOR.none], ['To check', 'check', KIND_COLOR.awol]]
 const BUSY_HOURS = 65 // block hours from which the month reads as busy
@@ -25,7 +26,7 @@ function Fold({ label, title, startOpen = false, children }) {
           <Label>{label}</Label>
           <span style={{ display: 'block', fontFamily: 'var(--cb-font-body)', fontSize: 15, fontWeight: 600, lineHeight: 1.4 }}>{title}</span>
         </span>
-        <span aria-hidden="true" className="cp-roster-chev" style={{ color: 'var(--cp-acc)', transform: open ? 'rotate(180deg)' : 'none' }}>▾</span>
+        <Chevron open={open} className="cp-roster-chev" style={{ color: 'var(--cp-acc)', fontSize: 11 }} />
       </button>
       <Collapse open={open}><div style={{ paddingTop: 12 }}>{children}</div></Collapse>
     </Card>

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { fmtHm } from '../utils/ofpTimes'
 import { dutyStamp } from '../utils/dutyStamp'
 import { fmtDeltaMin, fmtDeltaKg, chipTone, profileScale } from '../utils/actualCompare'
+import Chevron from './Chevron'
 
 // The pieces of the Flight Details tab's ACTUAL view (FlightDetailsTab.jsx). The planned tab is never changed:
 // every piece here folds in beside the plan, in --cp-actual, and folds away again on PLANNED. The folds, the
@@ -166,7 +167,7 @@ export function ActualCrew({ crew, duty }) {
         <>
           <button type="button" className="cp-btn" aria-expanded={cabin} onClick={() => setCabin(v => !v)}
             style={{ ...mono, marginTop: 8, width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, letterSpacing: '0.08em', color: 'var(--cp-dim)', background: 'transparent', border: '1px dashed var(--cp-border)', borderRadius: 4, padding: '0 10px', minHeight: 40 }}>
-            <span>Cabin crew ({crew.cabin.length})</span><span className="fd-chev" data-open={cabin}>▾</span>
+            <span>Cabin crew ({crew.cabin.length})</span><Chevron open={cabin} className="fd-chev" />
           </button>
           <Ae open={cabin}>{crew.cabin.map(c => row(c.pos, c, c.pos))}</Ae>
         </>

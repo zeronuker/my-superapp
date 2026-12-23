@@ -10,11 +10,13 @@ export const band = days => (days < 0 ? 'expired' : days <= 30 ? 'red' : days <=
 /** Share of a year left, 0 to 1, for the bar. */
 export const yearShare = days => Math.max(0, Math.min(1, days / 365))
 
-export const sortByDate = list => [...list].sort((a, b) => a.date.localeCompare(b.date) || a.text.localeCompare(b.text))
+// No date = it never expires: listed last.
+const at = e => e.date || '9999'
+export const sortByDate = list => [...list].sort((a, b) => at(a).localeCompare(at(b)) || a.text.localeCompare(b.text))
 
-/** '' when both fields are filled, else the message to show under the form. */
-export function expiryError(text, date) {
+/** '' when it has a name and a date (or never expires), else the message to show under the form. */
+export function expiryError(text, date, noExpiry = false) {
   if (!String(text).trim()) return 'Enter what expires.'
-  if (!date) return 'Pick the expiry date.'
+  if (!date && !noExpiry) return 'Pick the expiry date, or choose No expiry.'
   return ''
 }

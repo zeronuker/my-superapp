@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ModuleHeader } from '../../components/ModuleChrome'
 import RollDigits from '../../RollDigits'
 import ModeStrip from '../../components/ModeStrip'
@@ -7,15 +7,14 @@ import Collapse from '../../components/Collapse'
 import { useRosterStore } from './store/rosterStore'
 import { personKey, recordsOf, mergeMonths, defaultMonth } from '../../utils/rosterMonths'
 import { syncRosters } from './services/rosterCloud'
-import { freeTogether, baseTzOf, compareCount, narrowColumns } from '../../utils/rosterCompare'
+import { baseTzOf, compareCount, narrowColumns } from '../../utils/rosterCompare'
 import { msToLocal } from '../../utils/rosterTime'
 import { buildIcs, icsName } from '../../utils/rosterIcs'
-import { dutyLogPrefill } from '../../utils/rosterDutyLog'
-import useDutyLogStore, { blankSector, blankCrew } from '../dutylog/store/dutylogStore'
+import useDutyLogStore from '../dutylog/store/dutylogStore'
 import { useCalculatorStore } from '../../store/calculatorStore'
 import { animDurationMs, useTransitionAnim } from '../../useTransitionAnim'
 import TabLoading from '../../components/TabLoading'
-import { personColor, shortDate, untilText } from './rosterUi'
+import { personColor } from './rosterUi'
 import CrewList from './components/CrewList'
 import MonthTable from './components/MonthTable'
 import DutyDetail from './components/DutyDetail'
@@ -27,7 +26,7 @@ import ExpiryTab from './components/ExpiryTab'
 const mono = 'var(--cb-font-mono)'
 const body = 'var(--cb-font-body)'
 const ROOT = { fontFamily: mono, letterSpacing: '0.04em' }
-const TABS = [{ id: 'roster', label: 'ROSTER' }, { id: 'stats', label: 'STATISTICS' }, { id: 'expiry', label: 'EXPIRY' }]
+const TABS = [{ id: 'roster', label: 'ROSTER' }, { id: 'stats', label: 'STATISTICS' }, { id: 'expiry', label: 'QUALIFICATIONS' }]
 const HIDDEN_KEY = 'cp_roster_crew_hidden'
 const LIST_PX = 344 // the crew list beside the month, with its gap
 const STATS_TWO_PX = 640 // Statistics puts the calendar beside the cards from this width
@@ -75,6 +74,12 @@ function Clock({ tz, base }) {
     </div>
   )
 }
+
+const ICON_BTN = { width: 36, height: 36, minWidth: 0, padding: 0, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }
+const IMPORT_ICON = 'M12 3v11M7.5 10l4.5 4.5 4.5-4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4'
+const HIDE_CREW = 'M4 4h16v16H4zM9.5 4v16M16.5 9l-3 3 3 3'
+const SHOW_CREW = 'M4 4h16v16H4zM9.5 4v16M13.5 9l3 3-3 3'
+const Icon = ({ d }) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 
 // The empty-state calendar, stroked with the brand gradient.
 function EmptyIcon() {
@@ -152,14 +157,6 @@ export default function RosterModule() {
   const recs = master ? [master, ...compared] : []
   const colorOf = id => personColor(records[id]?.color ?? 0)
 
-  const freeNext = useMemo(() => {
-    if (recs.length < 2) return null
-    const next = freeTogether(recs.map(r => r.roster)).find(d => d >= todayIso)
-    if (!next) return null
-    const days = Math.round((Date.parse(next) - Date.parse(todayIso)) / 86400000)
-    return `${shortDate(next)} (${days === 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`})`
-  }, [recs.map(r => r.id).join('|'), todayIso]) // eslint-disable-line react-hooks/exhaustive-deps
-
   const toggleCrew = () => {
     setHidden(!hidden)
     try { localStorage.setItem(HIDDEN_KEY, hidden ? '0' : '1') } catch (_) { /* private mode: for this visit only */ }
@@ -185,26 +182,6 @@ export default function RosterModule() {
     a.download = icsName(master.roster)
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
-
-  // A rostered flight duty becomes a Duty Log entry (date, flights, route, type, crew; times left blank), or opens the one already there
-  const openInDutyLog = (duty, existingId) => {
-    const dl = useDutyLogStore.getState()
-    let id = existingId
-    if (!id) {
-      const p = dutyLogPrefill(duty)
-      id = dl.createLog()
-      const log = useDutyLogStore.getState().logs.find(l => l.id === id)
-      const ac = { ...log.aircraft[0], type: p.aircraftType }
-      dl.updateLog(id, {
-        date: p.date, aircraft: [ac],
-        sectors: p.sectors.map(s => ({ ...blankSector(ac.id), ...s })),
-        crew: Array.from({ length: 6 }, (_, i) => ({ ...blankCrew(), ...p.crew[i] })),
-      })
-    }
-    dl.setEditingId(id)
-    setDetail(null)
-    useCalculatorStore.getState().setActiveCalculator('dutylog')
   }
 
   const pick = async (e) => {
@@ -254,14 +231,10 @@ export default function RosterModule() {
     )
   }
 
-  const free = recs.length > 1 && (
-    <span key={freeNext ?? ''} className="cp-roster-fade">✦ FREE TOGETHER: {freeNext ? <span style={{ color: 'var(--cp-green)' }}>{freeNext}</span> : 'none left this month'}</span>
-  )
   const list = (
     <CrewList people={crew} comparedIds={recs.map(r => r.id)} colorOf={colorOf} nowMs={nowMs} side={side} wide={!side && width >= 600}
       openRows={openRows} onToggle={(id, open) => setOpenRows(o => ({ ...o, [id]: open }))} all={all} onAll={() => setAll(a => !a)}
-      leavingId={leavingId} onPick={bringToFront} onMakeMaster={makeMaster} onRemove={setRemoving} onIcs={downloadIcs}
-      onImport={() => fileRef.current?.click()} importDisabled={busy} free={free} />
+      leavingId={leavingId} onPick={bringToFront} onMakeMaster={makeMaster} onRemove={setRemoving} onIcs={downloadIcs} />
   )
 
   return (
@@ -269,16 +242,16 @@ export default function RosterModule() {
       <div className={tab === 'roster' ? 'cp-roster-page' : undefined}>
         {header}
         {input}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-          <div style={{ flex: side ? 'none' : 1, minWidth: 0 }}><ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={0} /></div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+          <div className="cp-roster-tabs" style={{ flex: 1, minWidth: 0 }}><ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={0} /></div>
           {side && tab === 'roster' && (
-            <>
-              <div style={{ flex: 1, minWidth: 0, textAlign: 'right', fontSize: 10, letterSpacing: '0.04em', color: 'var(--cp-dim)' }}>{hidden && free}</div>
-              <button type="button" onClick={toggleCrew} aria-expanded={!hidden} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', whiteSpace: 'nowrap', flexShrink: 0 }}>
-                <span key={String(hidden)} className="cp-roster-fade" style={{ display: 'inline-block' }}>{hidden ? '▸ SHOW CREW' : '◂ HIDE CREW'}</span>
-              </button>
-            </>
+            <button type="button" onClick={toggleCrew} aria-expanded={!hidden} aria-label={hidden ? 'Show crew' : 'Hide crew'} title={hidden ? 'Show crew' : 'Hide crew'} className="cp-btn" style={{ ...ICON_BTN, boxShadow: 'var(--cp-key)' }}>
+              <span key={String(hidden)} className="cp-roster-fade" style={{ display: 'flex' }}><Icon d={hidden ? SHOW_CREW : HIDE_CREW} /></span>
+            </button>
           )}
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} aria-label="Import roster" title="Import roster" className="cp-btn" style={{
+            ...ICON_BTN, boxShadow: 'var(--cp-key)', color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)', opacity: busy ? 0.4 : 1,
+          }}><Icon d={IMPORT_ICON} /></button>
         </div>
         {(tab === 'roster' || tab === 'stats') && <MonthArrows month={month} months={months} onChange={setPicked} />}
         <div key={tab} className={`cp-roster-tab ${tabAnim.className ?? ''}`} style={tabAnim.style}>
@@ -297,7 +270,7 @@ export default function RosterModule() {
         </div>
       </div>
       {syncLine}
-      <DutyDetail detail={detail} onClose={() => setDetail(null)} onOpenLog={openInDutyLog} />
+      <DutyDetail detail={detail} onClose={() => setDetail(null)} />
       <ImportSheet results={results} onClose={() => setResults(null)} />
       <ConfirmDeleteModal open={!!removing} what="roster" name={removing && records[removing] ? `${records[removing].roster.person?.name} · ${recordsOf(stored, personKey(records[removing].roster)).length} month(s)` : ''}
         onConfirm={() => confirmRemove(removing)} onCancel={() => setRemoving(null)} />

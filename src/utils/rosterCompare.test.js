@@ -4,7 +4,7 @@ import listA from './__fixtures__/roster-batik-list-a.json'
 import listB from './__fixtures__/roster-batik-list-b.json'
 import firefly from './__fixtures__/roster-firefly.json'
 import { parseRoster } from './rosterParse.js'
-import { dayCell, freeTogether, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, colorKind, flightProgress, reportTz, releaseTz, compareCount, narrowColumns } from './rosterCompare.js'
+import { dayCell, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, colorKind, flightProgress, reportTz, releaseTz, compareCount, narrowColumns } from './rosterCompare.js'
 import { msToLocal, zoneOfIata } from './rosterTime.js'
 
 const items = rows => rows.map(([str, x, y, w, page]) => ({ str, x, y, w, h: 8, page }))
@@ -37,16 +37,6 @@ describe('dayCell', () => {
   })
 })
 
-describe('freeTogether', () => {
-  it('Amir and Adlina share 7, 15-17 and 25 December', () => {
-    expect(freeTogether([AR, AS]).map(day)).toEqual([7, 15, 16, 17, 25])
-  })
-  it('works for the other pairs, and only 25 December is free for all four', () => {
-    expect(freeTogether([AR, PWS]).map(day)).toEqual(expect.arrayContaining([7, 25]))
-    expect(freeTogether([AR, NCK]).map(day)).toContain(15)
-    expect(freeTogether([AR, NCK, PWS, AS]).map(day)).toEqual([25])
-  })
-})
 
 describe('liveStatus', () => {
   const at = iso => Date.parse(iso)
@@ -249,20 +239,6 @@ describe('rosterFtl', () => {
     const { dutyFtl } = await import('./rosterFtl.js')
     const d = AS.duties.find(x => x.kind === 'flight' && x.sectors.some(s => !s.dh))
     expect(dutyFtl(AS, d).state).not.toBe('error')
-  })
-})
-
-describe('dutyLogPrefill', () => {
-  it('turns a flight duty into log fields with ICAO airports and a long type name', async () => {
-    const { dutyLogPrefill, logHasDuty } = await import('./rosterDutyLog.js')
-    const duty = AR.duties.find(d => d.kind === 'flight' && d.sectors[0].from === 'KUL')
-    const p = dutyLogPrefill(duty)
-    expect(p.sectors[0].from).toBe('WMKK')
-    expect(p.sectors[0].fltNo).toBe(duty.sectors[0].flt)
-    expect(p.aircraftType).toBe('B737-800')
-    expect(p.crew.length).toBeLessThanOrEqual(6)
-    expect(logHasDuty({ date: p.date, sectors: [{ fltNo: p.sectors[0].fltNo }] }, p)).toBe(true)
-    expect(logHasDuty({ date: '2000-01-01', sectors: [{ fltNo: p.sectors[0].fltNo }] }, p)).toBe(false)
   })
 })
 

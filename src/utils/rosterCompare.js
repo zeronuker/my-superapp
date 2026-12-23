@@ -147,12 +147,6 @@ export const covers = (r, date) => {
   return dates.length > 0 && date >= dates[0] && date <= dates[dates.length - 1]
 }
 
-/** Dates (within the first roster's period) on which every roster covers the day and is free. */
-export function freeTogether(rosters) {
-  if (rosters.length < 2) return []
-  return periodDates(rosters[0]).filter(d => rosters.every(r => covers(r, d) && !dayCell(r, d).busy))
-}
-
 /** 'AMIR RASHID BIN ABDUL RAHMAN' -> 'AR'; first two words that are not particles like BIN / BINTI. */
 const PARTICLES = new Set(['BIN', 'BINTI', 'BT', 'B', 'A/L', 'A/P', 'AL', 'AP', 'ANAK', 'BINTE', 'D/O', 'S/O'])
 export const nameWords = name => String(name || '').trim().split(/\s+/).filter(w => w && !PARTICLES.has(w.toUpperCase()))

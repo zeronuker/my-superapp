@@ -46,6 +46,7 @@ import LinkPicker from './LinkPicker'
 import { AddChip, MenuChip } from './LinkChips'
 import { useScrollLock } from '../useScrollLock'
 import { sectorItem, briefingName, linkedSectorName } from './linkItems'
+import Chevron from './Chevron'
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -224,7 +225,7 @@ function CollapsibleNotamCard({ accent, notams, defaultOpen, failed, children })
       }}>
         {children}
         <span style={{ marginLeft: 'auto', flexShrink: 0, fontFamily: 'var(--cb-font-mono)', fontSize: 9, letterSpacing: '0.1em', color: failed ? 'var(--cp-orange, #fb923c)' : 'var(--cp-dim)' }}>{failed ? 'NOT LOADED' : `${active} ACTIVE`}</span>
-        <span style={{ flexShrink: 0, fontFamily: 'var(--cb-font-mono)', fontSize: 11, color: 'var(--cp-dim)' }}>{open ? '▼' : '▶'}</span>
+        <Chevron open={open} style={{ flexShrink: 0, fontSize: 11, color: 'var(--cp-dim)' }} />
       </button>
       <Collapse open={open}>
         <div style={{ padding: '12px 14px 14px', borderTop: '1px solid var(--cp-border3)' }}>

@@ -17,5 +17,7 @@ describe('expiry', () => {
     expect(expiryError(' ', '2027-01-01')).toMatch(/what/)
     expect(expiryError('Medical', '')).toMatch(/date/)
     expect(expiryError('Medical', '2027-01-01')).toBe('')
+    expect(expiryError('DIL Rated', '', true)).toBe('')
+    expect(sortByDate([{ text: 'never', date: '' }, { text: 'soon', date: '2030-01-01' }]).map(e => e.text)).toEqual(['soon', 'never'])
   })
 })

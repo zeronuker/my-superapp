@@ -410,6 +410,9 @@ export const CHANGELOG = [
       "NEW: ‹ › arrows on ROSTER and STATISTICS move between the months you have imported. It opens on the current month. A person appears once, however many months they have; 12 months are kept, for up to 10 people.",
       "NEW: STATISTICS is your own month as a calendar with cards under it: all the numbers, your month as a ring, hours flown and to go on a dial, and layovers by country with flags and nights. Tap a duty day for its details. The side-by-side comparison is gone.",
       "IMP: The OVERLAPS tab is gone.",
+      "IMP: EXPIRY is now QUALIFICATIONS: + opens a window to add one, with or without an expiry date, and each type has its own coloured icon.",
+      "IMP: Import and hide crew are icon buttons, each person has their own colour, your own card starts open, and the duty log button and the free-together line are gone.",
+      "IMP: Every section that opens now uses the same arrow: ▶ closed, ▼ open.",
     ],
   },
   {

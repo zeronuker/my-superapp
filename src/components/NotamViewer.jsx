@@ -17,6 +17,7 @@ import { getRoleStyle } from '../utils/metarSeverity'
 import { METAR_CACHE_KEY, NOTAM_CACHE_KEY, SIGMET_CACHE_KEY } from '../utils/moduleCacheKeys'
 import { showAlert } from '../alertBus'
 import SwapButton from './SwapButton'
+import Chevron from './Chevron'
 
 // ── Tokens ────────────────────────────────────────────────────────────────────
 const T = {
@@ -117,7 +118,7 @@ function LocationSection({ target, all, shown, source, failed, collapsed, onTogg
           border: `1px solid ${failed ? 'rgba(251,146,60,0.3)' : 'rgba(34,197,94,0.3)'}` }}>
           {failed ? 'NOT LOADED' : `${activeCount} ACTIVE`}
         </span>
-        <span style={{ fontFamily: T.mono, fontSize: 11, color: T.dim }}>{collapsed ? '▶' : '▼'}</span>
+        <Chevron open={!collapsed} style={{ fontSize: 11, color: T.dim }} />
       </button>
       <Collapse open={!collapsed}>
         <div style={{ marginTop: 8 }}>

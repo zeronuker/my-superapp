@@ -22,6 +22,7 @@ import LinkKeepPrompt from '../../../components/LinkKeepPrompt'
 import { AddChip, MenuChip } from '../../../components/LinkChips'
 import { briefingItem, briefingName, linkedSectorName, crewItem } from '../../../components/linkItems'
 import { SwapIcon } from '../../../components/SwapButton'
+import Chevron from '../../../components/Chevron'
 
 const mono = 'var(--cb-font-mono)'
 
@@ -102,8 +103,8 @@ const addBtnStyle = (atMax) => ({
   opacity: atMax ? 0.55 : 1,
 })
 
-// The aircraft ▾ / ▴: a large button so a thumb can hit it, kept well away from the REMOVE button at the card's foot.
-const bigArrow = { width: 34, height: 30, display: 'grid', placeItems: 'center', flexShrink: 0, border: '1px solid var(--cp-border)', borderRadius: 4, color: 'var(--cp-txt)', fontSize: 17, lineHeight: 1, background: 'transparent' }
+// The aircraft ▶ / ▼: a large button so a thumb can hit it, kept well away from the REMOVE button at the card's foot.
+const bigArrow = { width: 34, height: 30, display: 'grid', placeItems: 'center', flexShrink: 0, border: 'none', borderRadius: 4, color: 'var(--cp-txt)', fontSize: 13, lineHeight: 1, background: 'transparent' }
 const removeBtn = { fontFamily: mono, fontSize: 9, letterSpacing: '0.08em', whiteSpace: 'nowrap', cursor: 'pointer', padding: '7px 9px', borderRadius: 4, color: 'var(--cp-red)', background: 'var(--cb-surface-2)', border: '1px solid color-mix(in srgb, var(--cp-red) 55%, transparent)', boxShadow: 'var(--cp-key)' }
 
 // "Remove sector #3? … CANCEL  REMOVE" — nothing is deleted until REMOVE is tapped.
@@ -125,7 +126,7 @@ function AircraftRow({ aircraft, index, onOpen }) {
     <button type="button" className="cp-card-bg2" onClick={onOpen} aria-label={`open aircraft ${index + 1}`} style={{ ...rowStyle(color, false), padding: '6px 8px 6px 10px' }}>
       <span style={badgeStyle}>#{index + 1}</span>
       <span style={rowMain}><b style={{ fontWeight: 600 }}>{t.main}</b><span style={{ color: 'var(--cp-dim)' }}>{t.rest}</span></span>
-      <span style={bigArrow} aria-hidden="true">▾</span>
+      <span style={bigArrow} aria-hidden="true"><Chevron open={false} /></span>
     </button>
   )
 }
@@ -150,7 +151,7 @@ function Aircraft({ logId, aircraft, index, total, actions, onClose, closing = f
         <span style={{ ...badgeStyle, color: 'var(--cp-txt)' }}>
           AIRCRAFT #{index + 1}
         </span>
-        {onClose && <button onClick={onClose} aria-label={`close aircraft ${index + 1}`} style={{ ...bigArrow, cursor: 'pointer' }}>▴</button>}
+        {onClose && <button onClick={onClose} aria-label={`close aircraft ${index + 1}`} style={{ ...bigArrow, cursor: 'pointer' }}><Chevron open /></button>}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 7, marginBottom: 7 }}>
         <Field label="Registration" value={aircraft.reg}  onChange={f('reg')} />

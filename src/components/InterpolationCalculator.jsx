@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useCalculatorStore } from '../store/calculatorStore'
 import ResetButton from './ResetButton'
 import Collapse from './Collapse'
+import Chevron from './Chevron'
 
 function bilinearInterpolate(rows, zValues, lookupX, lookupZ) {
   const x = parseFloat(lookupX)
@@ -155,7 +156,7 @@ export default function InterpolationCalculator() {
               How to use this calculator
             </span>
           </div>
-          <span style={{ fontSize: 12, color: 'var(--cp-dim)', transform: guideOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>▼</span>
+          <Chevron open={guideOpen} style={{ fontSize: 11, color: 'var(--cp-dim)' }} />
         </button>
 
         <Collapse open={guideOpen}>

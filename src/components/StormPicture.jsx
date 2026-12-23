@@ -3,6 +3,7 @@ import Collapse from './Collapse'
 import { usePresence } from '../useTransitionAnim'
 import { formatSnapshotStamp } from '../utils/savedBriefings'
 import { ALERT_COLOR, compass } from '../utils/cyclones'
+import Chevron from './Chevron'
 
 const mono = 'var(--cb-font-mono)'
 
@@ -140,7 +141,7 @@ export default function StormPicture({ snap }) {
                   {s.name}{s.windKt ? ` · ${s.windKt} KT` : ''}
                   <span style={{ color: 'var(--cp-dim)', fontWeight: 400 }}> · {s.alert.toUpperCase()} ALERT · {s.source}</span>
                 </span>
-                <span aria-hidden="true" style={{ color: 'var(--cp-dim)' }}>{open === s.id ? '▾' : '▸'}</span>
+                <Chevron open={open === s.id} style={{ color: 'var(--cp-dim)' }} />
               </div>
               <div style={{ color: 'var(--cp-dim)' }}>
                 {pos(s.position)} · ADVISORY {advisory(s)}

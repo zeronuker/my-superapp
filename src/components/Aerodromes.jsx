@@ -7,6 +7,7 @@ import ResetButton from './ResetButton'
 import ModeStrip from './ModeStrip'
 import Select from '@brand/Select'
 import { useTransitionAnim } from '../useTransitionAnim'
+import Chevron from './Chevron'
 
 // Airline logos and names — same public, CORS-open, key-less endpoint Malaysia
 // Airports' own site calls client-side. Cached at module scope so the list
@@ -168,7 +169,7 @@ function FlightCard({ f, airlines }) {
             border: `1px solid ${showCodeshares ? 'var(--cp-acc)' : 'var(--cp-border)'}`,
             borderRadius: 4, padding: '4px 8px', marginBottom: 8, cursor: 'pointer',
           }}>
-            ALSO SOLD AS {codeshares.length} FLIGHT{codeshares.length === 1 ? '' : 'S'} {showCodeshares ? '▲' : '▼'}
+            ALSO SOLD AS {codeshares.length} FLIGHT{codeshares.length === 1 ? '' : 'S'} <Chevron open={showCodeshares} style={{ marginLeft: 4 }} />
           </button>
           <Collapse open={showCodeshares}>
             <div style={{

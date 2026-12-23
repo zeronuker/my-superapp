@@ -16,6 +16,7 @@ import SnapshotBanner from './SnapshotBanner'
 import { METAR_CACHE_KEY, NOTAM_CACHE_KEY, SIGMET_CACHE_KEY } from '../utils/moduleCacheKeys'
 import { showAlert } from '../alertBus'
 import SwapButton from './SwapButton'
+import Chevron from './Chevron'
 
 const CACHE_KEY = SIGMET_CACHE_KEY
 const monoInput = { fontFamily: 'var(--cb-font-mono)', letterSpacing: '0.12em' }
@@ -75,7 +76,7 @@ function FirSection({ chip, sigmets, now, collapsed, onToggle }) {
         {expired > 0 && (
           <span style={badge('var(--cp-red)', 'rgba(248,113,113,0.12)', 'rgba(248,113,113,0.35)')}>{expired} EXPIRED</span>
         )}
-        <span style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 11, color: 'var(--cp-dim)' }}>{collapsed ? '▶' : '▼'}</span>
+        <Chevron open={!collapsed} style={{ fontSize: 11, color: 'var(--cp-dim)' }} />
       </button>
       <Collapse open={!collapsed}>
         <div style={{ marginTop: 8 }}>

@@ -6,6 +6,7 @@ import Collapse from '../../../components/Collapse'
 import { MenuChip } from '../../../components/LinkChips'
 import PixelAvatar from './PixelAvatar'
 import { KIND_COLOR, hm, untilText, shortDate } from '../rosterUi'
+import Chevron from '../../../components/Chevron'
 
 const mono = 'var(--cb-font-mono)'
 const oneLine = { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
@@ -127,8 +128,8 @@ function Row({ rec, color, nowMs, master, compared, wide, open, onToggle, onPick
           </span>
         </Head>
         <button type="button" onClick={() => onToggle(!open)} aria-expanded={open} aria-label={`Details for ${p.name}`} className="cp-btn" style={{
-          boxShadow: 'var(--cp-key)', width: 30, height: 30, minWidth: 0, padding: 0, flexShrink: 0,
-        }}><span aria-hidden="true" className="cp-roster-chev" style={{ transform: open ? 'rotate(180deg)' : 'none' }}>▾</span></button>
+          background: 'none', border: 'none', boxShadow: 'none', width: 30, height: 30, minWidth: 0, padding: 0, flexShrink: 0,
+        }}><Chevron open={open} className="cp-roster-chev" style={{ fontSize: 11 }} /></button>
       </div>
       <Collapse open={open}>
         <div style={{ padding: '0 0 10px 39px', fontSize: 11.5, color: 'var(--cp-muted)', lineHeight: 1.45 }}>
@@ -160,7 +161,7 @@ const tops = el => {
 }
 
 // Everyone imported, master first. Tapping a row moves it to the front, so it is compared with the master.
-export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wide, openRows, onToggle, all, onAll, leavingId, onPick, onMakeMaster, onRemove, onIcs, onImport, importDisabled, free }) {
+export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wide, openRows, onToggle, all, onAll, leavingId, onPick, onMakeMaster, onRemove, onIcs }) {
   const listRef = useRef(null)
   const key = people.map(r => r.id).join('|')
   const before = useRef({ key, tops: null })
@@ -196,7 +197,7 @@ export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wi
           <div key={rec.id} data-rid={rec.id} className={leavingId === rec.id ? 'cp-roster-pop is-closing' : undefined}>
             <Collapse open={!folds || all || i < SHOWN}>
               <Row rec={rec} color={colorOf(rec.id)} nowMs={nowMs} master={master} compared={comparedIds.includes(rec.id)} wide={wide}
-                open={openRows[rec.id] ?? (side && master)} onToggle={open => onToggle(rec.id, open)} onPick={onPick}
+                open={openRows[rec.id] ?? master} onToggle={open => onToggle(rec.id, open)} onPick={onPick}
                 menu={[
                   master ? { label: 'Download calendar file', onClick: onIcs } : { label: 'Make master', onClick: () => onMakeMaster(rec.id) },
                   { label: 'Remove', color: 'var(--cp-red)', onClick: () => onRemove(rec.id) },
@@ -205,18 +206,12 @@ export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wi
           </div>
         )
       })}
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '9px 0 12px' }}>
-        <div style={{ fontSize: 10, letterSpacing: '0.04em', color: 'var(--cp-dim)' }}>{free}</div>
-        <div style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
-          {folds && (
-            <button type="button" onClick={onAll} aria-expanded={all} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', padding: '8px 10px', whiteSpace: 'nowrap' }}>
-              {all ? 'LESS ▴' : `ALL ${people.length} ▾`}
-            </button>
-          )}
-          <button type="button" onClick={onImport} disabled={importDisabled} aria-label="Import roster" className="cp-btn" style={{
-            boxShadow: 'var(--cp-key)', padding: '8px 10px', whiteSpace: 'nowrap', color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)', opacity: importDisabled ? 0.4 : 1,
-          }}>+ IMPORT</button>
-        </div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '9px 0 12px' }}>
+        {folds && (
+          <button type="button" onClick={onAll} aria-expanded={all} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', padding: '8px 10px', whiteSpace: 'nowrap' }}>
+            {all ? 'LESS' : `ALL ${people.length}`} <Chevron open={all} style={{ marginLeft: 4 }} />
+          </button>
+        )}
       </div>
     </div>
   )

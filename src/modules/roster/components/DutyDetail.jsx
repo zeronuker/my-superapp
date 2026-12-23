@@ -1,7 +1,5 @@
 import Sheet from './Sheet'
 import { dutyFtl } from '../../../utils/rosterFtl'
-import useDutyLogStore from '../../dutylog/store/dutylogStore'
-import { dutyLogPrefill, logHasDuty } from '../../../utils/rosterDutyLog'
 import { baseTzOf, routeOf, colorKind, reportTz, releaseTz, reportPort, releasePort } from '../../../utils/rosterCompare'
 import { zoneOfIata, msToLocal } from '../../../utils/rosterTime'
 import { KIND_COLOR, KIND_LABEL, hm, utcHm, shortDate, dowOf } from '../rosterUi'
@@ -36,10 +34,9 @@ function Ftl({ r, duty }) {
   )
 }
 
-export default function DutyDetail({ detail, onClose, onOpenLog }) {
+export default function DutyDetail({ detail, onClose }) {
   const open = !!detail
   const { rec, cell, master } = detail ?? {}
-  const logs = useDutyLogStore(s => s.logs)
   const r = rec?.roster
   const tz = r ? baseTzOf(r) : 'UTC'
   return (
@@ -73,15 +70,6 @@ export default function DutyDetail({ detail, onClose, onOpenLog }) {
             </div>
           ))}
           {master && d.kind === 'flight' && <Ftl r={r} duty={d} />}
-          {master && d.kind === 'flight' && d.sectors.some(s => !s.dh) && (() => {
-            const p = dutyLogPrefill(d)
-            const existing = logs.find(l => logHasDuty(l, p))
-            return (
-              <button onClick={() => onOpenLog(d, existing?.id)} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', letterSpacing: '0.1em', marginTop: 4, width: '100%' }}>
-                {existing ? 'OPEN IN DUTY LOG' : '+ DUTY LOG'}
-              </button>
-            )
-          })()}
           {d.crew.length > 0 && (
             <div style={{ marginTop: 8 }}>
               <div style={{ fontFamily: mono, fontSize: 10, letterSpacing: '0.1em', color: 'var(--cp-acc)', marginBottom: 3 }}>CREW</div>

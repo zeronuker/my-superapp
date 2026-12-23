@@ -1,6 +1,7 @@
 // Small shared bits for the Roster screens: colours per kind, per person, and time/date wording.
 import { nameWords, baseTzOf, routeShort, reportTz, releaseTz } from '../../utils/rosterCompare'
 import { msToLocal } from '../../utils/rosterTime'
+import { sectorRowColors, aircraftStripeColors } from '../dutylog/utils/sectorColors'
 
 export const KIND_COLOR = {
   flight: 'var(--cb-blue)', standby: 'var(--cp-orange)', sim: 'var(--cp-duty-sim)', training: 'var(--cp-duty-ground)',
@@ -9,8 +10,8 @@ export const KIND_COLOR = {
 }
 export const KIND_LABEL = { flight: 'FLIGHT', standby: 'STANDBY', training: 'TRAINING', off: 'OFF', ro: 'RO', leave: 'LEAVE', awol: 'AWOL', other: 'TO CHECK', none: '—' }
 
-const PEOPLE = ['var(--cp-acc)', 'var(--cp-purple)', 'var(--cp-orange)', 'var(--cp-yellow)', 'var(--cp-duty-ground)',
-  'var(--cp-green)', 'var(--cb-blue)', 'var(--cp-red)', 'var(--cp-duty-sim)', 'var(--cp-muted)']
+// The Duty Log's eight sector colours, then grey and brown for a ninth and tenth person.
+const PEOPLE = [...sectorRowColors, 'var(--cb-ink-2)', aircraftStripeColors[0]]
 /** A person's colour, by the number stored on their record (giveColors). */
 export const personColor = (index) => PEOPLE[index % PEOPLE.length]
 const personOf = id => id.split(':').slice(0, 2).join(':') // the record id without its month

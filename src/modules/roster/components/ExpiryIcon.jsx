@@ -1,4 +1,6 @@
-// Line drawings for the Expiry tab, one per kind of item (names in utils/expiryItems.js). 24 grid, stroke only, current colour.
+import { sectorRowColors } from '../../dutylog/utils/sectorColors'
+
+// Line drawings for the Qualifications tab, one per kind of item (names in utils/expiryItems.js). 24 grid, stroke only, each kind in its own colour.
 const D = {
   approach: ['M3 21l5-15h8l5 15', 'M12 8v2.5M12 13.5V16M12 19v2'],
   edto: ['M2 18c2-2 4-2 6 0s4 2 6 0 4-2 6 0', 'M4 11l16-6-5 9-3-3z'],
@@ -26,9 +28,11 @@ const D = {
   generic: ['M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M4 10h16M9 3v4M15 3v4'],
 }
 
+const colorFor = name => sectorRowColors[Math.max(0, Object.keys(D).indexOf(name)) % sectorRowColors.length]
+
 export default function ExpiryIcon({ name, size = 22 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={colorFor(name)} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
       {(D[name] ?? D.generic).map((d, i) => <path key={i} d={d} />)}
     </svg>
   )

@@ -24,6 +24,7 @@ import { loadWithExpiry, useExpiry } from '../utils/cacheExpiry'
 import { METAR_CACHE_KEY, NOTAM_CACHE_KEY, SIGMET_CACHE_KEY } from '../utils/moduleCacheKeys'
 import { showAlert } from '../alertBus'
 import SwapButton from './SwapButton'
+import Chevron from './Chevron'
 
 // ── Constants ───────────────────────────────────────────────────────────────
 const CACHE_KEY      = METAR_CACHE_KEY
@@ -763,10 +764,7 @@ function RunwaysSection({ icao, role, windDirDeg, windSpeedKt }) {
         background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, marginBottom: 8,
       }}>
         <span className="cp-label">RUNWAYS</span>
-        <span style={{
-          fontFamily: 'var(--cb-font-mono)', fontSize: 9, color: 'var(--cp-dim)',
-          border: `1px solid ${role.borderDim}`, borderRadius: 4, padding: '2px 7px',
-        }}>{open ? '▴' : '▾'}</span>
+        <Chevron open={open} style={{ fontSize: 11, color: 'var(--cp-dim)' }} />
       </button>
 
       <Collapse open={open}>{(
