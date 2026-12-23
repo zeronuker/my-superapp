@@ -32,10 +32,10 @@ export function mergeSettings(local, remote) {
 export const droppedByDeletion = (records, removed) =>
   Object.values(records).filter(r => (removed[syncId(r.id)] ?? 0) > r.addedAt).map(r => r.id)
 
-/** Cloud entries this device lacks and nobody deleted since. [{ id, label, sentAt }] */
+/** Cloud entries this device lacks, or has an older copy of (imported again on another device), and nobody deleted since. [{ id, label, sentAt }] */
 export function toPull(remoteItems, records, removed) {
-  const have = new Set(Object.values(records).map(r => syncId(r.id)))
-  return remoteItems.filter(i => i.id !== SETTINGS_ID && !have.has(i.id) && (removed[i.id] ?? 0) < i.sentAt)
+  const have = new Map(Object.values(records).map(r => [syncId(r.id), r.addedAt]))
+  return remoteItems.filter(i => i.id !== SETTINGS_ID && i.sentAt > (have.get(i.id) ?? 0) && (removed[i.id] ?? 0) < i.sentAt)
 }
 
 /** Local rosters the cloud lacks, or has an older copy of (imported again since). A pulled roster keeps the cloud's own sent time as its addedAt, so it is never sent back. [record] */

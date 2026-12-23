@@ -13,7 +13,7 @@ import useDutyLogStore from '../dutylog/store/dutylogStore'
 import { useCalculatorStore } from '../../store/calculatorStore'
 import { animDurationMs, useTransitionAnim } from '../../useTransitionAnim'
 import TabLoading from '../../components/TabLoading'
-import { personColor } from './rosterUi'
+import { personColor, monthLabel } from './rosterUi'
 import CrewList from './components/CrewList'
 import MonthTable from './components/MonthTable'
 import DutyDetail from './components/DutyDetail'
@@ -89,6 +89,7 @@ export default function RosterModule() {
   const [removing, setRemoving] = useState(null)
   const [removingExp, setRemovingExp] = useState(null) // the qualification waiting for a yes
   const [busy, setBusy] = useState(false)
+  const [replacing, setReplacing] = useState(null) // { open, title, name, answer }: an import waiting for a yes to replace
   const [leavingId, setLeavingId] = useState(null)
   const [leavingExp, setLeavingExp] = useState(null)
   const fileRef = useRef(null)
@@ -113,7 +114,7 @@ export default function RosterModule() {
     setSync({ state: 'busy', error: null })
     syncRosters().then(() => setSync({ state: 'done', error: null }), e => setSync({ state: 'error', error: e.message }))
   }
-  const changeKey = `${ready}|${Object.keys(records).join(',')}|${masterId}|${order.join(',')}|${expiry.map(e => e.id).join(',')}`
+  const changeKey = `${ready}|${Object.values(records).map(r => `${r.id}@${r.addedAt}`).join(',')}|${masterId}|${order.join(',')}|${expiry.map(e => e.id).join(',')}`
   useEffect(() => { if (ready) runSync() }, [changeKey, syncCode]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const back = () => { if (document.visibilityState === 'visible' && ready) runSync() }
@@ -176,9 +177,17 @@ export default function RosterModule() {
     e.target.value = ''
     if (!files.length) return
     setBusy(true)
-    setResults(await importFiles(files))
+    const done = await importFiles(files, askReplace)
+    setResults(done.length ? done : null)
     setBusy(false)
   }
+
+  const askReplace = (roster) => new Promise(resolve => setReplacing({
+    open: true,
+    title: `REPLACE ${monthLabel(roster.month).toUpperCase()} ROSTER?`,
+    name: roster.person?.name,
+    answer: yes => { setReplacing(r => ({ ...r, open: false })); resolve(yes) },
+  }))
 
   const addButton = (
     <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} aria-label="Add roster" title="Add roster" className="cp-btn" style={{
@@ -279,6 +288,8 @@ export default function RosterModule() {
         onConfirm={() => confirmRemoveExpiry(removingExp)} onCancel={() => setRemovingExp(null)} />
       <DutyDetail detail={detail} onClose={() => setDetail(null)} />
       <ImportSheet results={results} onClose={() => setResults(null)} />
+      <ConfirmDeleteModal open={!!replacing?.open} title={replacing?.title} name={replacing?.name} action="Replace"
+        onConfirm={() => replacing.answer(true)} onCancel={() => replacing.answer(false)} />
       <ConfirmDeleteModal open={!!removing} what="roster" name={removing && records[removing] ? `${records[removing].roster.person?.name} · ${recordsOf(stored, personKey(records[removing].roster)).length} month(s)` : ''}
         onConfirm={() => confirmRemove(removing)} onCancel={() => setRemoving(null)} />
     </div>

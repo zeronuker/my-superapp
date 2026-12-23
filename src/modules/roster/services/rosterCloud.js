@@ -5,7 +5,7 @@
 import { fetchTimeout } from '../../../utils/fetchTimeout'
 import useDutyLogStore from '../../dutylog/store/dutylogStore'
 import { readRosterPdf, PARSER_VERSION } from '../../../utils/rosterParse'
-import { useRosterStore } from '../store/rosterStore'
+import { useRosterStore, rosterId } from '../store/rosterStore'
 import { overPeople } from '../../../utils/rosterMonths'
 import { SETTINGS_ID, syncId, toB64, fromB64, mergeSettings, droppedByDeletion, toPull, toPush, staleRemote } from '../../../utils/rosterSync'
 
@@ -53,7 +53,9 @@ async function pass() {
       const pdf = fromB64((await call(code, 'GET', item.id)).text)
       const roster = await readRosterPdf(pdf.slice(0))
       if (roster.error || overPeople(Object.values(store().records), roster)) continue
-      await store().storeRecord({ id: `${roster.airline}:${roster.person?.staffNo || roster.person?.name || '?'}:${roster.month}`, roster, pdf, v: PARSER_VERSION, addedAt: item.sentAt })
+      const id = rosterId(roster)
+      if (store().records[id]?.addedAt >= item.sentAt) continue // imported here while this was downloading
+      await store().storeRecord({ id, roster, pdf, v: PARSER_VERSION, addedAt: item.sentAt })
       pulled++
     } catch (_) { /* one bad entry must not stop the others */ }
   }
@@ -62,7 +64,9 @@ async function pass() {
 
   let pushed = 0
   for (const rec of toPush(store().records, items, store().removed)) {
-    await call(code, 'POST', syncId(rec.id), toB64(rec.pdf), label(rec))
+    const { sentAt } = await call(code, 'POST', syncId(rec.id), toB64(rec.pdf), label(rec))
+    // keep the cloud's time, so this device does not pull its own upload back
+    if (sentAt && store().records[rec.id] === rec) await store().storeRecord({ ...rec, addedAt: sentAt })
     pushed++
   }
   const now = local()

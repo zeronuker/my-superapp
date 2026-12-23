@@ -199,7 +199,7 @@ export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wi
               <Row rec={rec} color={colorOf(rec.id)} nowMs={nowMs} master={master} compared={comparedIds.includes(rec.id)} wide={wide}
                 open={openRows[rec.id] ?? master} onToggle={open => onToggle(rec.id, open)} onPick={onPick}
                 menu={[
-                  master ? { label: 'Download calendar file', onClick: onIcs } : { label: 'Make master', onClick: () => onMakeMaster(rec.id) },
+                  master ? { label: 'Download .ics', onClick: onIcs } : { label: 'Make master', onClick: () => onMakeMaster(rec.id) },
                   { label: 'Remove', color: 'var(--cp-red)', onClick: () => onRemove(rec.id) },
                 ]} />
             </Collapse>

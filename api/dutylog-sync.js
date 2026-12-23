@@ -226,8 +226,9 @@ async function handleInbox(req, res, ref, { coll, noun, max }) {
       if (!(await items.doc(id).get()).exists && (await items.count().get()).data().count >= max) {
         return res.status(409).json({ error: `this code already holds ${max} ${noun}s: remove some in the app` })
       }
-      await items.doc(id).set({ gz, label: String(req.query.label ?? '').slice(0, 60), sentAt: Date.now() })
-      return res.status(200).json({ ok: true })
+      const sentAt = Date.now()
+      await items.doc(id).set({ gz, label: String(req.query.label ?? '').slice(0, 60), sentAt })
+      return res.status(200).json({ ok: true, sentAt })
     }
     if (req.method === 'DELETE') {
       await items.doc(id).delete()

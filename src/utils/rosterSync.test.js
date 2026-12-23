@@ -31,6 +31,11 @@ describe('rosterSync', () => {
     expect(toPush(records, remote, {}).map(r => r.id)).toEqual(['OD:2:2026-12'])
     expect(toPush(records, remote, { 'OD-2-2026-12': 500 })).toEqual([])
   })
+  it('pulls a roster again when another device sent a newer copy', () => {
+    const records = { 'FY:1:2026-12': rec('FY:1:2026-12', 100) }
+    expect(toPull([{ id: 'FY-1-2026-12', sentAt: 200 }], records, {}).length).toBe(1)
+    expect(toPull([{ id: 'FY-1-2026-12', sentAt: 100 }], records, {})).toEqual([])
+  })
   it('sends a roster again when it was imported after the cloud copy, and clears what was deleted later', () => {
     const records = { 'FY:1:2026-12': rec('FY:1:2026-12', 100) }
     expect(toPush(records, [{ id: 'FY-1-2026-12', sentAt: 50 }], {}).length).toBe(1)

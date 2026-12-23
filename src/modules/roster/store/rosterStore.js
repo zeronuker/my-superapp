@@ -55,8 +55,9 @@ export const useRosterStore = create((set, get) => ({
   /**
    * Read PDFs (on the device) and store each one. Returns one result per file:
    * { name, roster?, error?, replaced? } for the import sheet.
+   * A month already stored is replaced only if `confirmReplace(roster)` answers yes; a no leaves it out of the results.
    */
-  async importFiles(files) {
+  async importFiles(files, confirmReplace) {
     const results = []
     for (const file of files) {
       try {
@@ -70,7 +71,10 @@ export const useRosterStore = create((set, get) => ({
           results.push({ name: file.name, error: `The app keeps rosters for up to ${MAX_PEOPLE} people. Remove one first.` })
           continue
         }
-        await get().storeRecord({ id, roster, pdf, v: PARSER_VERSION, addedAt: Date.now() })
+        if (replaced && !(await confirmReplace(roster))) continue
+        // later than the copy it replaces even if this device's clock is behind, so the backup takes it
+        const addedAt = Math.max(Date.now(), (get().records[id]?.addedAt ?? 0) + 1)
+        await get().storeRecord({ id, roster, pdf, v: PARSER_VERSION, addedAt })
         results.push({ name: file.name, roster, id, replaced })
       } catch (e) {
         results.push({ name: file.name, error: `Could not read this file (${e.message || 'unknown error'}).` })
