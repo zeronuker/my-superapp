@@ -1,52 +1,133 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import DatePicker from '@brand/DatePicker'
 import Select from '@brand/Select'
 import ExpiryIcon from './ExpiryIcon'
-import { EXPIRY_ITEMS, OTHER, iconFor } from '../../../utils/expiryItems'
-import { daysLeft, band, yearShare, sortByDate, expiryError } from '../../../utils/expiry'
+import { EXPIRY_ITEMS, OTHER, qualName, iconFor } from '../../../utils/expiryItems'
+import { daysLeft, band, yearShare, sortByDate, expiryError, leftText, calendarYears, yearMonths } from '../../../utils/expiry'
+import { MONTHS } from '../../../utils/rosterMonths'
+import { shortDate } from '../rosterUi'
+import { animDurationMs } from '../../../useTransitionAnim'
 import { Label } from './ui'
 import Sheet from './Sheet'
 import Collapse from '../../../components/Collapse'
+import { MenuChip } from '../../../components/LinkChips'
 
 const mono = 'var(--cb-font-mono)'
-const COLOR = { green: 'var(--cp-green)', amber: 'var(--cp-yellow)', red: 'var(--cp-red)', expired: 'var(--cp-red)' }
+const COLOR = { green: 'var(--cp-green)', amber: 'var(--cp-yellow)', red: 'var(--cp-red)', expired: 'var(--cp-red)', none: 'var(--cp-border2)' }
+const GROUPS = [['expired', 'EXPIRED'], ['red', 'WITHIN 30 DAYS'], ['amber', 'WITHIN 90 DAYS'], ['green', 'ALL GOOD'], ['none', 'NO EXPIRY']]
 
-function Row({ e, today, leaving, onRemove }) {
+const SORTS = [['date', 'Earliest expiry'], ['name', 'A–Z']]
+const SORT_KEY = 'cp_roster_quals_sort'
+
+const bandOf = (e, today) => (e.date ? band(daysLeft(e.date, today)) : 'none')
+
+// The ring empties as the date gets closer (a year or more = full; expired = full, in red).
+function Dial({ e, today, color }) {
   const days = e.date ? daysLeft(e.date, today) : null
-  const b = e.date ? band(days) : null
-  const color = b ? COLOR[b] : 'var(--cp-border2)'
+  const [big, unit] = e.date ? leftText(days) : ['∞', '']
+  const share = !e.date ? 0 : days < 0 ? 1 : yearShare(days)
+  return (
+    <div style={{ width: 46, height: 46, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: `conic-gradient(${color} ${share * 360}deg, var(--cp-bg3) 0)` }}>
+      <div style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--cp-bg2)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--cb-font-mono)', lineHeight: 1.1 }}>
+        <span style={{ fontSize: e.date ? 13 : 18, fontWeight: 700, color: e.date ? color : 'var(--cp-dim)' }}>{big}</span>
+        {unit && <span style={{ fontSize: 7, letterSpacing: '0.08em', color: 'var(--cp-dim)' }}>{unit}</span>}
+      </div>
+    </div>
+  )
+}
+
+function Card({ e, today, leaving, onRemove }) {
+  const color = COLOR[bandOf(e, today)]
+  const name = qualName(e)
   return (
     <div className={`cp-roster-pop${leaving ? ' is-closing' : ''}`} style={{
-      display: 'grid', gridTemplateColumns: '64px 24px minmax(0, 1fr) 28px', alignItems: 'center', gap: 10, padding: '10px 10px 10px 12px', marginBottom: 6,
+      display: 'grid', gridTemplateColumns: '46px minmax(0, 1fr) 28px', alignItems: 'center', gap: 10, padding: '8px 10px',
       border: '1px solid var(--cp-border)', borderLeft: `4px solid ${color}`, borderRadius: 4, background: 'var(--cp-bg2)',
     }}>
-      <div style={{ textAlign: 'center', fontFamily: 'var(--cb-font-mono)', color: e.date ? color : 'var(--cp-dim)' }}>
-        <div style={{ fontSize: 22, fontWeight: 500, lineHeight: 1 }}>{e.date ? Math.abs(days) : '∞'}</div>
-        <div style={{ fontSize: 8.5, letterSpacing: '0.12em', marginTop: 3 }}>{!e.date ? 'NO EXPIRY' : b === 'expired' ? 'DAYS AGO' : days === 1 ? 'DAY LEFT' : 'DAYS LEFT'}</div>
+      <Dial e={e} today={today} color={color} />
+      <div style={{ minWidth: 0, fontFamily: 'var(--cb-font-mono)' }}>
+        <div style={{ fontSize: 12, color: 'var(--cp-txt)', overflowWrap: 'anywhere' }}>{name}</div>
+        {e.date && <div style={{ fontSize: 10, color: 'var(--cp-dim)', marginTop: 2 }}>{shortDate(e.date)} {e.date.slice(0, 4)}</div>}
       </div>
-      <span style={{ display: 'flex' }}><ExpiryIcon name={iconFor(e)} size={24} /></span>
-      <div style={{ minWidth: 0 }}>
-        <div style={{ fontFamily: mono, fontSize: 12, color: 'var(--cp-txt)', overflowWrap: 'anywhere' }}>{e.text}</div>
-        {e.date && <>
-          <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10, color: 'var(--cp-dim)', margin: '2px 0 6px' }}>{e.date.slice(8)}/{e.date.slice(5, 7)}/{e.date.slice(0, 4)}</div>
-          <div style={{ height: 4, background: 'var(--cp-bg3)', borderRadius: 2, overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: `${yearShare(days) * 100}%`, background: color, transition: 'width var(--cp-dur) var(--cb-ease)' }} />
-          </div>
-        </>}
+      <button onClick={() => onRemove(e.id)} aria-label={`Remove ${name}`} className="cp-btn" style={{ width: 28, height: 28, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', border: '1px solid color-mix(in srgb, var(--cp-red) 40%, transparent)', background: 'color-mix(in srgb, var(--cp-red) 10%, var(--cb-surface-2))', color: 'var(--cp-red)', fontSize: 12, lineHeight: 1, flexShrink: 0 }}>✕</button>
+    </div>
+  )
+}
+
+// A year of small month cards with the icons of what expires in each, in its urgency colour. Tapping a month jumps to those cards.
+function YearCalendar({ list, today, wide, onJump }) {
+  const { first, last, open } = calendarYears(list, today)
+  const [picked, setPicked] = useState(null) // the year chosen with the arrows; null = the one to open on
+  const year = picked === null ? open : Math.min(last, Math.max(first, picked))
+  const arrow = (step, label, glyph, off) => (
+    <button type="button" onClick={() => setPicked(year + step)} disabled={off} aria-label={label} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', width: 34, height: 28, minWidth: 0, padding: 0, fontSize: 16, opacity: off ? 0.35 : 1 }}>{glyph}</button>
+  )
+  return (
+    <div style={{ border: '1px solid var(--cp-border)', borderRadius: 4, background: 'var(--cp-bg2)', padding: 8, marginBottom: 12, fontFamily: 'var(--cb-font-mono)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+        {arrow(-1, 'Previous year', '‹', year <= first)}
+        <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.2em', color: 'var(--cp-txt)' }}>{year}</span>
+        {arrow(1, 'Next year', '›', year >= last)}
       </div>
-      <button onClick={() => onRemove(e.id)} aria-label={`Remove ${e.text}`} className="cp-btn" style={{ width: 28, height: 28, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', border: '1px solid color-mix(in srgb, var(--cp-red) 40%, transparent)', background: 'color-mix(in srgb, var(--cp-red) 10%, var(--cb-surface-2))', color: 'var(--cp-red)', fontSize: 12, lineHeight: 1, flexShrink: 0 }}>✕</button>
+      <div key={year} className="cp-roster-fade" style={{ display: 'grid', gridTemplateColumns: `repeat(${wide ? 12 : 6}, minmax(0, 1fr))`, gap: 4 }}>
+        {yearMonths(list, year).map((items, i) => {
+          const now = today.startsWith(`${year}-${String(i + 1).padStart(2, '0')}`)
+          const color = items.length ? COLOR[bandOf(items[0], today)] : null
+          const Box = color ? 'button' : 'div'
+          const what = `${items.length} due in ${MONTHS[i]} ${year}`
+          return (
+            <Box key={i} {...(color ? { type: 'button', onClick: () => onJump(items), 'aria-label': what, title: items.map(qualName).join(', ') } : {})} style={{
+              minWidth: 0, minHeight: 52, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '4px 1px', borderRadius: 4, fontFamily: 'inherit',
+              border: `1px solid ${color ?? (now ? 'var(--cp-txt)' : 'var(--cp-border)')}`, background: color ? `color-mix(in srgb, ${color} 12%, var(--cp-bg2))` : 'transparent', cursor: color ? 'pointer' : 'default',
+            }}>
+              <span style={{ fontSize: 9, letterSpacing: '0.06em', fontWeight: now ? 700 : 400, color: now ? 'var(--cp-txt)' : 'var(--cp-dim)' }}>{MONTHS[i].slice(0, 3).toUpperCase()}</span>
+              <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2 }}>
+                {items.map(e => <ExpiryIcon key={e.id} name={iconFor(e)} size={15} color={COLOR[bandOf(e, today)]} />)}
+              </span>
+            </Box>
+          )
+        })}
+      </div>
     </div>
   )
 }
 
 // Your own qualifications and their expiry dates (licence, medical, passport ...), typed in by hand, soonest first.
-export default function ExpiryTab({ list, today, leavingId, onAdd, onRemove }) {
+export default function ExpiryTab({ list, today, leavingId, onAdd, onRemove, slot, wide }) {
   const [adding, setAdding] = useState(false)
   const [item, setItem] = useState(EXPIRY_ITEMS[0].code)
   const [custom, setCustom] = useState('')
   const [date, setDate] = useState('')
   const [never, setNever] = useState(false)
   const [error, setError] = useState('')
+  const [sort, setSort] = useState(() => { try { return localStorage.getItem(SORT_KEY) === 'name' ? 'name' : 'date' } catch (_) { return 'date' } })
+  const pickSort = id => { setSort(id); try { localStorage.setItem(SORT_KEY, id) } catch (_) { /* private mode: for this visit only */ } }
+  const listRef = useRef(null)
+  const timer = useRef(0)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  // Jump and blink: to the first of the tapped cards if any of them is off screen, then each blinks twice.
+  const jump = (items) => {
+    const els = items.map(e => listRef.current.querySelector(`[data-exp="${e.id}"]`)).filter(Boolean)
+    if (!els.length) return
+    const top = document.querySelector('.cb-top-chrome')?.getBoundingClientRect().bottom ?? 0
+    const hidden = els.some(el => { const r = el.getBoundingClientRect(); return r.top < Math.max(0, top) || r.bottom > window.innerHeight })
+    const ms = animDurationMs()
+    // the highest one on screen: with two columns the soonest is not always the highest
+    const first = els.reduce((a, b) => (b.getBoundingClientRect().top < a.getBoundingClientRect().top ? b : a))
+    if (hidden) first.scrollIntoView({ block: 'start', behavior: ms ? 'smooth' : 'auto' })
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => {
+      for (const el of els) {
+        el.classList.remove('cp-link-flash')
+        void el.offsetWidth
+        el.classList.add('cp-link-flash')
+        el.addEventListener('animationend', ev => { if (ev.target === el) el.classList.remove('cp-link-flash') }, { once: true })
+      }
+    }, hidden && ms ? 450 : 0)
+  }
+  const sorted = sortByDate(list)
+  const card = e => <div key={e.id} data-exp={e.id}><Card e={e} today={today} leaving={leavingId === e.id} onRemove={onRemove} /></div>
   const open = () => { setCustom(''); setDate(''); setNever(false); setError(''); setAdding(true) }
   const add = () => {
     const picked = EXPIRY_ITEMS.find(i => i.code === item)
@@ -57,15 +138,45 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onRemove }) {
     onAdd(text, never ? '' : date, picked?.code)
     setAdding(false)
   }
+  // `slot` = where the buttons go: the title bar on a phone, the tab row on bigger screens
+  const addButton = (
+    <button type="button" onClick={open} aria-label="Add a qualification" title="Add a qualification" className="cp-btn" style={{ boxShadow: 'var(--cp-key)', width: 36, height: 36, minWidth: 0, padding: 0, fontSize: 20, lineHeight: 1, color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)' }}>+</button>
+  )
+  const buttons = (
+    <div style={{ display: 'flex', gap: 8 }}>
+      {list.length > 1 && (
+        <MenuChip ariaLabel="Sort qualifications" triggerStyle={{ width: 36, height: 36 }}
+          trigger={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block', margin: 'auto' }}><path d="M8 4v16M4.5 16.5L8 20l3.5-3.5M16 20V4M12.5 7.5L16 4l3.5 3.5" /></svg>}
+          items={SORTS.map(([id, label]) => ({ label: `${sort === id ? '✓' : '\u2003'} ${label}`, onClick: () => pickSort(id) }))} />
+      )}
+      {addButton}
+    </div>
+  )
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
-        <Label style={{ margin: 0 }}>Your qualifications</Label>
-        <button type="button" onClick={open} aria-label="Add a qualification" title="Add a qualification" className="cp-btn" style={{ boxShadow: 'var(--cp-key)', width: 36, height: 36, minWidth: 0, padding: 0, fontSize: 20, lineHeight: 1, color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)' }}>+</button>
-      </div>
+      {slot && createPortal(buttons, slot)}
       {list.length === 0
         ? <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-dim)', lineHeight: 1.6 }}>Nothing yet. Tap + to add a licence, medical or passport. Days left show here.</div>
-        : sortByDate(list).map(e => <Row key={e.id} e={e} today={today} leaving={leavingId === e.id} onRemove={onRemove} />)}
+        : (
+          <>
+            <YearCalendar list={list} today={today} wide={wide} onJump={jump} />
+            <div key={sort} ref={listRef} style={{ display: 'grid', gridTemplateColumns: wide ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', alignItems: 'start', gap: '10px 12px' }}>
+              {sort === 'name' && [...list].sort((a, b) => qualName(a).localeCompare(qualName(b))).map(card)}
+              {sort === 'date' && GROUPS.map(([key, title]) => {
+                const items = sorted.filter(e => bandOf(e, today) === key)
+                if (!items.length) return null
+                return (
+                  <div key={key}>
+                    <Label style={{ color: key === 'none' ? 'var(--cp-muted)' : COLOR[key], fontWeight: 700 }}>● {title}</Label>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {items.map(card)}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </>
+        )}
       <Sheet open={adding} onClose={() => setAdding(false)} title="ADD A QUALIFICATION">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <Select value={item} onChange={v => { setItem(v); setError('') }} aria-label="What expires" style={{ minWidth: 0, width: '100%', fontSize: 12, padding: '8px', background: 'var(--cp-bginput)', border: '1px solid var(--cp-border)', borderRadius: 4, color: 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)', outline: 'none', cursor: 'pointer' }}

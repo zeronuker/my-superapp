@@ -459,10 +459,11 @@ when asked. The service worker caches aggressively; users get an update prompt
   `liveStatus` 'layover' = off duty with the last landing away from base; the crew list's flight progress bar follows rostered times only.
   `rosterStats.js`,
   `rosterIcs.js` (master's flight / standby / training in UTC, leave all-day), `rosterWidget.js` (Home Next duty, loaded with dynamic
-  import so the main bundle stays light). UI: header, then tabs ROSTER / STATISTICS / QUALIFICATIONS via `ModeStrip` with the import icon (and, wide screens, the hide-crew icon) beside them; the ROSTER tab is
+  import so the main bundle stays light). UI: header (no clock), then tabs ROSTER / STATISTICS / QUALIFICATIONS via `ModeStrip`. Add roster is an icon button: in the title bar on a phone,
+  right of the month selector on an upright tablet, and in a row above the crew list (beside hide / show crew) in side mode. The ROSTER tab is
   the crew list (`CrewList.jsx`: master first, then `order`; status, countdown, ▶ details (the master's open by default), ⋮ menu with make master / calendar file / remove;
   tap a row = move to front and compare) and the month table. "Side" mode (module ≥ 820px, landscape, over 500px high) puts the list left of
-  the table with a hide / show crew icon (saved per device, `cp_roster_crew_hidden`); hidden, the table shows as many as all 10 and its column
+  the table with the hide / show crew icon (saved per device, `cp_roster_crew_hidden`); hidden, the table shows as many as all 10 and its column
   headings carry status and countdown. Otherwise the list sits above the table (first 4 + ALL n). Columns under 130px use three short lines a
   block (`compareCount` / `narrowColumns` in `rosterCompare.js`, `blockText` in `rosterUi.js`). The page is at least screen-high so the table
   (and the side list) scroll inside (`.cp-roster-page` in index.css; a phone held sideways keeps a nearly full-screen table). `App.jsx` lets
@@ -475,8 +476,9 @@ when asked. The service worker caches aggressively; users get an update prompt
   The month table opens on today minus two
   (`jumpDate`), placed by a rect-measuring loop (`settle`, MonthTable) because iPad Safari scales `offsetTop` under the app's zoom; its sticky header is one open sheet with the rows (card colour, same column gap, a thin person-colour bar, soft fade; today's frame is drawn outside the row);
   roster icons in all three sets (`public/icons/set-a|set-b/roster.svg`, emoji 👥). Reset All does NOT wipe rosters (user data).
-  **Months (`utils/rosterMonths.js`)** — records stay one per person-month; the UI works in people (`personKey`). ‹ ›
-  (`MonthArrows`) on ROSTER and STATISTICS pick a month the master has; it opens on the current one. The crew list and the Home
+  The master is marked by a larger square avatar and a chip round the name (`masterChip`), not a star; other people's blocks use the same duty-type colours, muted.
+  **Months (`utils/rosterMonths.js`)** — records stay one per person-month; the UI works in people (`personKey`). `MonthPicker` (‹, month and year
+  lists, ›, go to this month) on ROSTER and STATISTICS picks a month the master has; it opens on the current one. The crew list and the Home
   widget use `mergeMonths`. REMOVE removes every month of a person.
   **STATISTICS (`StatsTab.jsx`, `monthStory` in `rosterStats.js`)** — the master only: calendar (duty day = `DutyDetail`, day off =
   that stretch off lights up, no text; early starts 0500-0659 and night duties 0200-0459 go by the printed station times, flight duties only), then fold-open headline cards (All the numbers, open; Your month = ring; Done and to go = dial;
@@ -487,7 +489,10 @@ when asked. The service worker caches aggressively; users get an update prompt
   time in base-local, preceding rest from the previous busy duty's release, planned FDP = report to last arrival; no weekly / monthly /
   yearly limits. The detail sheet says so. 'tight' = within 30 minutes of the maximum.
   The roster does not create or open duty logs. **Qualifications** (`ExpiryTab.jsx`, `utils/expiry.js`, stored as `expiry`): added in
-  a window; an empty date = no expiry, listed last.
+  a window (16 full-name items in `utils/expiryItems.js`, or your own); an empty date = no expiry, listed last. A year calendar
+  (12 month boxes in one row from 640px, else two rows of 6; tiny `ExpiryIcon`s in the urgency colour; opens on the year of the next expiry) jumps to and
+  blinks a month's cards. Cards show a countdown dial, grouped by urgency, or one A–Z list (sort button, saved per device `cp_roster_quals_sort`).
+  Sort and + sit in the title bar on a phone, else in the tab row. ✕ asks first (`ConfirmDeleteModal`).
   **Backup (`services/rosterCloud.js`, `utils/rosterSync.js`, `api/dutylog-sync.js` `&kind=roster`)** — under the Duty Log's sync code, in
   the same inbox handler (no new function; closed to the CVR site): each PDF as base64 (id = `syncId(rosterId)`, label name · month),
   plus one `roster-settings` JSON entry (master, order, expiry, `removed` = { cloud id: time }). One pass (module open, every change,

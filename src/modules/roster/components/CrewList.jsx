@@ -5,7 +5,7 @@ import { animDurationMs, usePresence } from '../../../useTransitionAnim'
 import Collapse from '../../../components/Collapse'
 import { MenuChip } from '../../../components/LinkChips'
 import PixelAvatar from './PixelAvatar'
-import { KIND_COLOR, hm, untilText, shortDate } from '../rosterUi'
+import { KIND_COLOR, hm, untilText, shortDate, masterChip } from '../rosterUi'
 import Chevron from '../../../components/Chevron'
 
 const mono = 'var(--cb-font-mono)'
@@ -103,7 +103,7 @@ function Row({ rec, color, nowMs, master, compared, wide, open, onToggle, onPick
   )
   const nameLine = (
     <span style={{ ...oneLine, fontSize: 12.5, fontWeight: 500, letterSpacing: '0.06em', color: 'var(--cp-txt)' }}>
-      {master ? '★ ' : ''}{name}{(wide || open) && <span style={{ ...dim, marginLeft: 7 }}>{who}</span>}
+      {master ? <span style={masterChip(color)}>{name}</span> : name}{(wide || open) && <span style={{ ...dim, marginLeft: 7 }}>{who}</span>}
     </span>
   )
   return (
@@ -111,11 +111,11 @@ function Row({ rec, color, nowMs, master, compared, wide, open, onToggle, onPick
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <Head {...(master ? {} : { type: 'button', onClick: () => onPick(rec.id), 'aria-label': `Compare with ${p.name}` })} style={{
           flex: 1, minWidth: 0, display: 'grid', alignItems: 'center', gap: 9, padding: '7px 0', minHeight: 46,
-          gridTemplateColumns: wide ? '30px minmax(0, 1.05fr) minmax(0, 1.3fr) minmax(0, 1.9fr)' : '30px minmax(0, 1fr) auto',
+          gridTemplateColumns: wide ? '36px minmax(0, 1.05fr) minmax(0, 1.3fr) minmax(0, 1.9fr)' : '36px minmax(0, 1fr) auto',
           background: 'none', border: 'none', textAlign: 'left', fontFamily: mono, color: 'var(--cp-txt)', cursor: master ? 'default' : 'pointer',
         }}>
-          <span style={{ position: 'relative', width: 30, height: 30, borderRadius: '50%', boxSizing: 'border-box', border: `2px solid ${color}`, background: `color-mix(in srgb, ${color} 22%, var(--cp-bg3))` }}>
-            <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', overflow: 'hidden' }}><PixelAvatar person={p} /></span>
+          <span style={{ position: 'relative', justifySelf: 'center', width: master ? 36 : 30, height: master ? 36 : 30, borderRadius: master ? 4 : '50%', boxSizing: 'border-box', border: `2px solid ${color}`, background: `color-mix(in srgb, ${color} 22%, var(--cp-bg3))` }}>
+            <span style={{ position: 'absolute', inset: 0, borderRadius: master ? 2 : '50%', overflow: 'hidden' }}><PixelAvatar person={p} square={master} /></span>
           </span>
           {wide ? <>{nameLine}{statusLine}</> : <span style={{ minWidth: 0 }}>{nameLine}{statusLine}</span>}
           <span style={{ textAlign: 'right' }}>
@@ -132,7 +132,7 @@ function Row({ rec, color, nowMs, master, compared, wide, open, onToggle, onPick
         }}><Chevron open={open} className="cp-roster-chev" style={{ fontSize: 11 }} /></button>
       </div>
       <Collapse open={open}>
-        <div style={{ padding: '0 0 10px 39px', fontSize: 11.5, color: 'var(--cp-muted)', lineHeight: 1.45 }}>
+        <div style={{ padding: '0 0 10px 45px', fontSize: 11.5, color: 'var(--cp-muted)', lineHeight: 1.45 }}>
           {c.flight && <div style={{ marginBottom: 8 }}><Progress f={c.flight} /></div>}
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 14 }}>
             {c.next ? (

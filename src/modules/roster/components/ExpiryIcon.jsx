@@ -30,9 +30,9 @@ const D = {
 
 const colorFor = name => sectorRowColors[Math.max(0, Object.keys(D).indexOf(name)) % sectorRowColors.length]
 
-export default function ExpiryIcon({ name, size = 22 }) {
+export default function ExpiryIcon({ name, size = 22, color }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={colorFor(name)} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color ?? colorFor(name)} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
       {(D[name] ?? D.generic).map((d, i) => <path key={i} d={d} />)}
     </svg>
   )

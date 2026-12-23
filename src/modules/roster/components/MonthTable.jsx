@@ -5,7 +5,7 @@ import Collapse from '../../../components/Collapse'
 import { liveColumn, ProgressBar } from './CrewList'
 import { animDurationMs } from '../../../useTransitionAnim'
 import { dayCell, tableDates, covers, jumpDate, cellColorKind, firstName } from '../../../utils/rosterCompare'
-import { KIND_COLOR, dowOf, dayNum, blockText, shortDate } from '../rosterUi'
+import { KIND_COLOR, dowOf, dayNum, blockText, shortDate, masterChip } from '../rosterUi'
 
 const mono = 'var(--cb-font-mono)'
 
@@ -34,7 +34,10 @@ function Block({ rec, cell, master, big, narrow, onOpen }) {
   }
   const style = master
     ? { ...common, background: `color-mix(in srgb, ${color} ${cell.busy ? 42 : 28}%, var(--cp-bg2))`, border: '1px solid transparent', borderLeft: `${narrow ? 4 : 5}px solid ${color}`, color: 'var(--cp-txt)' }
-    : { ...common, background: 'transparent', border: `1px solid ${cell.kind === 'none' ? 'var(--cp-border)' : `color-mix(in srgb, ${color} 45%, var(--cp-border))`}`, color: 'var(--cp-dim)' }
+    : cell.kind === 'none'
+      ? { ...common, background: 'transparent', border: '1px solid var(--cp-border)', color: 'var(--cp-dim)' }
+      // the same duty colour as the master, muted: a lighter tint and a thinner, softer bar
+      : { ...common, background: `color-mix(in srgb, ${color} ${cell.busy ? 18 : 10}%, var(--cp-bg2))`, border: '1px solid transparent', borderLeft: `3px solid color-mix(in srgb, ${color} 60%, var(--cp-bg2))`, color: 'var(--cp-dim)' }
   const cut = { display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
   const wrap = big && !narrow
   const inner = (
@@ -220,12 +223,12 @@ export default function MonthTable({ recs, colorOf, todayIso, nowMs, narrow, sta
             const p = rec.roster.person ?? {}
             return (
               <div key={rec.id} data-col={rec.id} style={{ minWidth: 0, position: 'relative', padding: `10px ${narrow ? 2 : 6}px 11px`, fontFamily: mono }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: narrow ? 4 : 7 }}>
-                  <span style={{ position: 'relative', flexShrink: 0, width: narrow ? 20 : 24, height: narrow ? 20 : 24, borderRadius: '50%', boxSizing: 'border-box', border: `2px solid ${color}`, background: `color-mix(in srgb, ${color} 22%, var(--cp-bg3))` }}>
-                    <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', overflow: 'hidden' }}><PixelAvatar person={p} /></span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: narrow ? 4 : 7, minHeight: narrow ? 24 : 30 }}>
+                  <span style={{ position: 'relative', flexShrink: 0, width: master ? (narrow ? 24 : 30) : (narrow ? 20 : 24), height: master ? (narrow ? 24 : 30) : (narrow ? 20 : 24), borderRadius: master ? 4 : '50%', boxSizing: 'border-box', border: `2px solid ${color}`, background: `color-mix(in srgb, ${color} 22%, var(--cp-bg3))` }}>
+                    <span style={{ position: 'absolute', inset: 0, borderRadius: master ? 2 : '50%', overflow: 'hidden' }}><PixelAvatar person={p} square={master} /></span>
                   </span>
-                  <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: narrow ? 10.5 : 12, fontWeight: 500, letterSpacing: '0.04em', color: 'var(--cp-txt)' }}>
-                    {master ? '★ ' : ''}{firstName(p.name).toUpperCase()}
+                  <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: narrow ? 10.5 : 12, fontWeight: 500, letterSpacing: '0.04em', color: 'var(--cp-txt)', ...(master ? { ...masterChip(color), ...(narrow ? { padding: '0 3px' } : {}) } : {}) }}>
+                    {firstName(p.name).toUpperCase()}
                   </span>
                 </div>
                 <Collapse open={status}><Status rec={rec} nowMs={nowMs} /></Collapse>

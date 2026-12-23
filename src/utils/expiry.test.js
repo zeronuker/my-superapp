@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { daysLeft, band, yearShare, sortByDate, expiryError } from './expiry.js'
+import { daysLeft, band, yearShare, sortByDate, expiryError, leftText, yearMonths, calendarYears } from './expiry.js'
 
 describe('expiry', () => {
   it('counts days and bands them', () => {
@@ -19,5 +19,31 @@ describe('expiry', () => {
     expect(expiryError('Medical', '2027-01-01')).toBe('')
     expect(expiryError('DIL Rated', '', true)).toBe('')
     expect(sortByDate([{ text: 'never', date: '' }, { text: 'soon', date: '2030-01-01' }]).map(e => e.text)).toEqual(['soon', 'never'])
+  })
+})
+
+describe('dial wording', () => {
+  it('uses days, then months, then years', () => {
+    expect(leftText(1)).toEqual(['1', 'DAY'])
+    expect(leftText(90)).toEqual(['90', 'DAYS'])
+    expect(leftText(189)).toEqual(['6', 'MTHS'])
+    expect(leftText(1328)).toEqual(['3.6', 'YRS'])
+    expect(leftText(-13)).toEqual(['13', 'AGO'])
+    expect(leftText(-200)).toEqual(['6M', 'AGO'])
+  })
+})
+
+describe('year calendar', () => {
+  const today = '2026-12-23'
+  const list = [{ text: 'b', date: '2027-01-20' }, { text: 'a', date: '2027-01-15' }, { text: 'old', date: '2026-12-10' }, { text: 'p', date: '2030-08-12' }, { text: 'c', date: '' }]
+  it('puts each dated item in its month, soonest first', () => {
+    const m = yearMonths(list, 2027)
+    expect(m).toHaveLength(12)
+    expect(m[0].map(e => e.text)).toEqual(['a', 'b'])
+    expect(m.flat()).toHaveLength(2)
+  })
+  it('opens on the year of the next expiry', () => {
+    expect(calendarYears(list, today)).toEqual({ first: 2026, last: 2030, open: 2027 })
+    expect(calendarYears([], today)).toEqual({ first: 2026, last: 2026, open: 2026 })
   })
 })

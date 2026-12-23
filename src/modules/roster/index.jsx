@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ModuleHeader } from '../../components/ModuleChrome'
-import RollDigits from '../../RollDigits'
 import ModeStrip from '../../components/ModeStrip'
 import ConfirmDeleteModal from '../../components/ConfirmDeleteModal'
 import Collapse from '../../components/Collapse'
@@ -20,8 +19,9 @@ import MonthTable from './components/MonthTable'
 import DutyDetail from './components/DutyDetail'
 import ImportSheet from './components/ImportSheet'
 import StatsTab from './components/StatsTab'
-import MonthArrows from './components/MonthArrows'
+import MonthPicker from './components/MonthPicker'
 import ExpiryTab from './components/ExpiryTab'
+import { qualName } from '../../utils/expiryItems'
 
 const mono = 'var(--cb-font-mono)'
 const body = 'var(--cb-font-body)'
@@ -29,6 +29,7 @@ const ROOT = { fontFamily: mono, letterSpacing: '0.04em' }
 const TABS = [{ id: 'roster', label: 'ROSTER' }, { id: 'stats', label: 'STATISTICS' }, { id: 'expiry', label: 'QUALIFICATIONS' }]
 const HIDDEN_KEY = 'cp_roster_crew_hidden'
 const LIST_PX = 344 // the crew list beside the month, with its gap
+const RAIL_PX = 44 // the two buttons left there while the crew list is hidden
 const STATS_TWO_PX = 640 // Statistics puts the calendar beside the cards from this width
 
 // The module's own width in app px; null until it has been measured (before the first paint).
@@ -58,25 +59,8 @@ function useMedia(query) {
   return on
 }
 
-// Base-local time then UTC on one row, seconds ticking, in its own component: a clock ticking every second redraws only itself.
-function Clock({ tz, base }) {
-  const now = useNow(1000)
-  const sec = String(Math.floor(now / 1000) % 60).padStart(2, '0')
-  const local = msToLocal(now, tz).time
-  const utc = new Date(now).toISOString().slice(11, 16)
-  // small enough on a phone to share the title's line (vw is not zoomed with the text size, so divide it)
-  const big = { fontFamily: mono, fontSize: 'clamp(12px, calc(3.6vw / var(--cb-zoom, 1)), 22px)', fontWeight: 500, letterSpacing: '0.04em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }
-  const tag = { fontSize: 9, letterSpacing: '0.1em', marginLeft: 4, opacity: 0.7 }
-  return (
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: 'clamp(8px, 2.4vw, 14px)', flexWrap: 'nowrap' }} aria-label="Clock">
-      <span style={{ ...big, color: 'var(--cp-acc)' }}>{local}:<RollDigits text={sec} /><span style={tag}>{base}</span></span>
-      <span style={{ ...big, color: 'var(--cp-txt)' }}>{utc}:<RollDigits text={sec} /><span style={tag}>UTC</span></span>
-    </div>
-  )
-}
-
 const ICON_BTN = { width: 36, height: 36, minWidth: 0, padding: 0, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }
-const IMPORT_ICON = 'M12 3v11M7.5 10l4.5 4.5 4.5-4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4'
+const ADD_ICON = 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 11.5v6M9 14.5h6'
 const HIDE_CREW = 'M4 4h16v16H4zM9.5 4v16M16.5 9l-3 3 3 3'
 const SHOW_CREW = 'M4 4h16v16H4zM9.5 4v16M13.5 9l3 3-3 3'
 const Icon = ({ d }) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
@@ -105,14 +89,17 @@ export default function RosterModule() {
   const [results, setResults] = useState(null)
   const [detail, setDetail] = useState(null)
   const [removing, setRemoving] = useState(null)
+  const [removingExp, setRemovingExp] = useState(null) // the qualification waiting for a yes
   const [busy, setBusy] = useState(false)
   const [leavingId, setLeavingId] = useState(null)
   const [leavingExp, setLeavingExp] = useState(null)
   const fileRef = useRef(null)
+  const [titleSlot, setTitleSlot] = useState(null) // where the Qualifications tab puts its sort and add buttons
   const rootRef = useRef(null)
   const width = useWidth(rootRef)
   const nowMs = useNow()
   const landscape = useMedia('(orientation: landscape) and (min-height: 501px)')
+  const lowLandscape = useMedia('(orientation: landscape) and (max-height: 500px)')
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(HIDDEN_KEY) === '1' } catch (_) { return false } })
   const [openRows, setOpenRows] = useState({}) // record id -> details open
   const [all, setAll] = useState(false)
@@ -152,10 +139,11 @@ export default function RosterModule() {
   const crew = people.map(recs => ({ ...(ofMonth(recs) ?? recs[recs.length - 1]), roster: mergeMonths(recs) }))
   const side = landscape && width >= 820 // the crew list beside the month
   const full = side && hidden
-  const tableWidth = side && !hidden ? width - LIST_PX : width
+  const tableWidth = side ? width - (hidden ? RAIL_PX : LIST_PX) : width
   const compared = others.slice(0, compareCount(tableWidth, others.length, { phone: !side && width < 600, full }))
   const recs = master ? [master, ...compared] : []
   const colorOf = id => personColor(records[id]?.color ?? 0)
+  const phone = !side && ((width !== null && width < 600) || lowLandscape)
 
   const toggleCrew = () => {
     setHidden(!hidden)
@@ -171,6 +159,7 @@ export default function RosterModule() {
   }
 
   const confirmRemoveExpiry = (id) => {
+    setRemovingExp(null)
     setLeavingExp(id)
     setTimeout(() => { removeExpiry(id); setLeavingExp(null) }, animDurationMs())
   }
@@ -193,11 +182,15 @@ export default function RosterModule() {
     setBusy(false)
   }
 
-  const header = (
-    <ModuleHeader title="ROSTER" subtitle="CREW SCHEDULES" action={
-      <Clock tz={baseTz} base={master?.roster.person?.base ?? 'KUL'} />
-    } />
+  const addButton = (
+    <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} aria-label="Add roster" title="Add roster" className="cp-btn" style={{
+      ...ICON_BTN, boxShadow: 'var(--cp-key)', color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)', opacity: busy ? 0.4 : 1,
+    }}><Icon d={ADD_ICON} /></button>
   )
+  // on a phone the add button sits in the title bar; bigger screens have it above the crew list
+  // (only on the Roster tab; Qualifications puts its own buttons there, Statistics has none)
+  const action = !phone || !master ? null : tab === 'expiry' ? <div ref={setTitleSlot} style={{ display: 'flex' }} /> : tab === 'roster' ? addButton : null
+  const header = <ModuleHeader title="ROSTER" subtitle="CREW SCHEDULES" action={action} />
 
   const SYNC_TEXT = { off: 'DEVICE ONLY · SET A SYNC CODE IN SETTINGS TO BACK UP', idle: 'SYNC CODE SET', busy: 'SYNCING…', done: 'BACKED UP UNDER YOUR SYNC CODE', error: `SYNC FAILED · ${sync.error}` }
   const syncLine = (
@@ -242,22 +235,34 @@ export default function RosterModule() {
       <div className={tab === 'roster' ? 'cp-roster-page' : undefined}>
         {header}
         {input}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-          <div className="cp-roster-tabs" style={{ flex: 1, minWidth: 0 }}><ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={0} /></div>
-          {side && tab === 'roster' && (
-            <button type="button" onClick={toggleCrew} aria-expanded={!hidden} aria-label={hidden ? 'Show crew' : 'Hide crew'} title={hidden ? 'Show crew' : 'Hide crew'} className="cp-btn" style={{ ...ICON_BTN, boxShadow: 'var(--cp-key)' }}>
-              <span key={String(hidden)} className="cp-roster-fade" style={{ display: 'flex' }}><Icon d={hidden ? SHOW_CREW : HIDE_CREW} /></span>
-            </button>
+        {/* side by side: tabs left, month right. Otherwise the month gets a row of its own, with the add button at its right (a phone has it in the title bar) */}
+        <div style={{ display: 'flex', flexDirection: side || (!phone && tab === 'expiry') ? 'row' : 'column', alignItems: side || (!phone && tab === 'expiry') ? 'center' : 'stretch', flexWrap: side ? 'wrap' : 'nowrap', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
+          <div className="cp-roster-tabs" style={{ minWidth: 0 }}><ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={0} /></div>
+          {!phone && tab === 'expiry' && <div ref={setTitleSlot} style={{ display: 'flex', marginLeft: 'auto' }} />}
+          {(tab === 'roster' || tab === 'stats') && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginLeft: side ? 'auto' : 0 }}>
+              <div style={{ minWidth: 0, flex: phone ? 1 : undefined }}>
+                <MonthPicker month={month} months={months} thisMonth={defaultMonth(months, todayIso.slice(0, 7))} short={phone} onChange={setPicked} />
+              </div>
+              {!side && !phone && tab === 'roster' && addButton}
+            </div>
           )}
-          <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} aria-label="Import roster" title="Import roster" className="cp-btn" style={{
-            ...ICON_BTN, boxShadow: 'var(--cp-key)', color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)', opacity: busy ? 0.4 : 1,
-          }}><Icon d={IMPORT_ICON} /></button>
         </div>
-        {(tab === 'roster' || tab === 'stats') && <MonthArrows month={month} months={months} onChange={setPicked} />}
         <div key={tab} className={`cp-roster-tab ${tabAnim.className ?? ''}`} style={tabAnim.style}>
           {tab === 'roster' && width !== null && (
             <div className={`cp-roster-body${side ? ' is-side' : ''}`}>
-              {side ? <Collapse horizontal open={!hidden} style={{ flexShrink: 0 }}><div className="cp-roster-side">{list}</div></Collapse> : list}
+              {side ? (
+                <div style={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
+                  {/* over the crew list; stacked in a narrow strip while it is hidden */}
+                  <div style={{ display: 'flex', flexDirection: hidden ? 'column' : 'row', alignItems: 'flex-start', gap: 8, marginBottom: 8, marginRight: hidden ? 8 : 0 }}>
+                    <button type="button" onClick={toggleCrew} aria-expanded={!hidden} aria-label={hidden ? 'Show crew' : 'Hide crew'} title={hidden ? 'Show crew' : 'Hide crew'} className="cp-btn" style={{ ...ICON_BTN, boxShadow: 'var(--cp-key)' }}>
+                      <span key={String(hidden)} className="cp-roster-fade" style={{ display: 'flex' }}><Icon d={hidden ? SHOW_CREW : HIDE_CREW} /></span>
+                    </button>
+                    {addButton}
+                  </div>
+                  <Collapse horizontal open={!hidden} style={{ flex: 1 }}><div className="cp-roster-side">{list}</div></Collapse>
+                </div>
+              ) : list}
               <div className="cp-roster-month">
                 <MonthTable key={master.id} recs={recs} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(tableWidth, recs.length)} status={full}
                   onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === master.id })} />
@@ -266,10 +271,12 @@ export default function RosterModule() {
           )}
           {tab === 'stats' && width !== null && <StatsTab key={master.id} rec={master} todayIso={todayIso} nowMs={nowMs} wide={width >= STATS_TWO_PX}
             onOpen={(rec, cell) => setDetail({ rec, cell, master: true })} />}
-          {tab === 'expiry' && <ExpiryTab list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onRemove={confirmRemoveExpiry} />}
+          {tab === 'expiry' && <ExpiryTab slot={titleSlot} wide={width >= STATS_TWO_PX} list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onRemove={setRemovingExp} />}
         </div>
       </div>
       {syncLine}
+      <ConfirmDeleteModal open={!!removingExp} what="qualification" name={(() => { const e = expiry.find(x => x.id === removingExp); return e && qualName(e) })()}
+        onConfirm={() => confirmRemoveExpiry(removingExp)} onCancel={() => setRemovingExp(null)} />
       <DutyDetail detail={detail} onClose={() => setDetail(null)} />
       <ImportSheet results={results} onClose={() => setResults(null)} />
       <ConfirmDeleteModal open={!!removing} what="roster" name={removing && records[removing] ? `${records[removing].roster.person?.name} · ${recordsOf(stored, personKey(records[removing].roster)).length} month(s)` : ''}

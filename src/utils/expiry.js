@@ -20,3 +20,23 @@ export function expiryError(text, date, noExpiry = false) {
   if (!date && !noExpiry) return 'Pick the expiry date, or choose No expiry.'
   return ''
 }
+
+/** Time to (or since) a date for the dial, as [number, unit]: days up to 90, then months, then years. */
+export function leftText(days) {
+  const n = Math.abs(days)
+  const past = days < 0
+  if (n <= 90) return [String(n), past ? 'AGO' : n === 1 ? 'DAY' : 'DAYS']
+  if (n < 730) { const m = Math.floor(n / 30.44); return past ? [`${m}M`, 'AGO'] : [String(m), 'MTHS'] }
+  const y = (n / 365).toFixed(1)
+  return past ? [`${y}Y`, 'AGO'] : [y, 'YRS']
+}
+
+/** The 12 months of a year, January first, each with what expires in it, soonest first. */
+export const yearMonths = (list, year) => Array.from({ length: 12 }, (_, i) => sortByDate(list).filter(e => e.date?.startsWith(`${year}-${String(i + 1).padStart(2, '0')}`)))
+
+/** The years the calendar can show (from the earliest to the latest of today and the dates), and the one to open on: that of the next expiry. */
+export function calendarYears(list, today) {
+  const dates = sortByDate(list).map(e => e.date).filter(Boolean)
+  const all = [...dates, today].map(d => Number(d.slice(0, 4)))
+  return { first: Math.min(...all), last: Math.max(...all), open: Number((dates.find(d => d >= today) ?? today).slice(0, 4)) }
+}

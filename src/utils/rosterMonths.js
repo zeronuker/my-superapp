@@ -27,6 +27,14 @@ export function mergeMonths(recs) {
 /** The month to open on: this one if there, else the latest before it, else the first after. `months` sorted. */
 export const defaultMonth = (months, thisMonth) => months.filter(m => m <= thisMonth).pop() ?? months[0] ?? null
 
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/** The month to show after picking another year: the same month there, else the nearest one. `months` sorted 'YYYY-MM'. */
+export function pickYear(months, month, year) {
+  const off = m => Math.abs(Number(m.slice(5)) - Number(month.slice(5)))
+  return months.filter(m => m.startsWith(year)).sort((a, b) => off(a) - off(b))[0] ?? month
+}
+
 /** True when storing this roster would add one person too many. */
 export function overPeople(records, roster) {
   const keys = new Set(records.map(r => personKey(r.roster)))
