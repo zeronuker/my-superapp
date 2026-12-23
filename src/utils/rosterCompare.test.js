@@ -189,6 +189,18 @@ describe('layovers', () => {
   })
 })
 
+describe('visits, early starts and work runs', () => {
+  const duty = (date, hhmm, ...ports) => ({ kind: 'flight', date, report: `${date}T${hhmm}:00Z`, release: `${date}T23:00:00Z`, crew: [],
+    sectors: ports.slice(1).map((to, i) => ({ from: ports[i], to, dep: `${date}T23:00:00Z`, arr: `${date}T23:00:00Z` })) })
+  it('leaves home and home-country places out of the countries', async () => {
+    const { rosterStats } = await import('./rosterStats.js')
+    const s = rosterStats({ person: { base: 'KUL' }, period: { from: '2026-12-01', to: '2026-12-05' }, issues: [],
+      duties: [duty('2026-12-01', '21:00', 'KUL', 'BKI', 'KUL'), duty('2026-12-03', '02:00', 'KUL', 'CGK', 'KUL'), duty('2026-12-04', '02:00', 'KUL', 'DPS', 'KUL')] })
+    expect(s).toMatchObject({ places: 3, countries: 1, earlyStarts: 1 }) // 21:00Z is 05:00 in Kuala Lumpur
+    expect(s.longestWorkRun).toBeGreaterThanOrEqual(2)
+  })
+})
+
 describe('buildIcs', () => {
   it('writes one event per busy duty plus leave days, with folded lines', async () => {
     const { buildIcs } = await import('./rosterIcs.js')

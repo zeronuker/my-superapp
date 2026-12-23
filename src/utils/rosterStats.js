@@ -36,19 +36,27 @@ export function rosterStats(r) {
   }
 
   const flights = r.duties.filter(d => d.kind === 'flight' && inPeriod(d.date))
-  let blockMin = 0, dutyMin = 0, sectors = 0, nightDuties = 0, longestMin = 0
+  let blockMin = 0, dutyMin = 0, sectors = 0, nightDuties = 0, earlyStarts = 0, longestMin = 0
+  const places = new Set()
   for (const d of flights) {
     const dm = min(d.report, d.release)
     dutyMin += dm
     longestMin = Math.max(longestMin, dm)
+    if (msToLocal(Date.parse(d.report), tz).time < '06:00') earlyStarts++
+    for (const s of d.sectors) if (s.to !== base) places.add(s.to) // a deadhead still takes you there
     const flown = d.sectors.filter(s => !s.dh)
     for (const s of flown) { blockMin += s.block ?? min(s.dep, s.arr); sectors++ }
     if (nightMinutes(Date.parse(d.report), Date.parse(d.release), tz) > 0) nightDuties++
   }
 
+  const home = countryOfIata(base)
+  const countries = new Set([...places].map(countryOfIata).filter(c => c !== home))
+  const longestWorkRun = Math.max(0, ...runs(dates, d => dayCell(r, d).busy).map(runLength))
+
   const warns = r.issues.filter(i => i.level === 'warn')
   return {
-    days, blockMin, dutyMin, sectors, nightDuties, longestMin, flightDuties: flights.length,
+    days, blockMin, dutyMin, sectors, nightDuties, earlyStarts, longestMin, longestWorkRun, flightDuties: flights.length,
+    places: places.size, countries: countries.size, // never counting home
     nightsAway: layovers(r).reduce((n, l) => n + l.nights, 0),
     printedChecked: !!r.printed && Object.keys(r.printed).length > 0, printedMismatch: warns.map(w => w.reason),
   }

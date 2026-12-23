@@ -141,12 +141,16 @@ export default function StatsTab({ rec, todayIso, nowMs, wide, onOpen }) {
     <div>
       <Fold label="All the numbers" startOpen title={s.printedMismatch.length ? <span style={{ color: 'var(--cp-orange)' }}>These don’t quite match your roster.</span> : <>Your month, by the numbers.</>}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(84px, 1fr))', gap: 8 }}>
-          <Tile label="BLOCK HOURS" value={minToHm(s.blockMin)} sub="gate to gate" />
-          <Tile label="DUTY HOURS" value={minToHm(s.dutyMin)} sub="on the clock" />
+          <Tile label="BLOCK HOURS" value={minToHm(s.blockMin)} />
+          <Tile label="DUTY HOURS" value={minToHm(s.dutyMin)} />
           <Tile label="SECTORS" value={s.sectors} sub={`over ${s.flightDuties} duties`} />
+          <Tile label="LONGEST DUTY" value={minToHm(s.longestMin)} />
+          <Tile label="LONGEST WORK RUN" value={days(s.longestWorkRun)} />
+          <Tile label="EARLY STARTS" value={s.earlyStarts} />
+          <Tile label="NIGHT DUTIES" value={s.nightDuties} />
           <Tile label="NIGHTS AWAY" value={s.nightsAway} sub="from home" />
-          <Tile label="NIGHT DUTIES" value={s.nightDuties} sub="midnight to 6" />
-          <Tile label="LONGEST DUTY" value={minToHm(s.longestMin)} sub="in one go" />
+          <Tile label="COUNTRIES VISITED" value={s.countries} />
+          <Tile label="PLACES VISITED" value={s.places} />
         </div>
         {s.printedMismatch.length > 0 && (
           <div style={{ ...text, fontSize: 11, marginTop: 10, color: 'var(--cp-orange)' }}>Your roster prints something different: {s.printedMismatch.join('; ')}</div>
