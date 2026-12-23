@@ -1,7 +1,7 @@
 import Select from '@brand/Select'
 import { MONTHS, pickYear } from '../../../utils/rosterMonths'
 
-// Month and year picker, laid out like the eLogbook's: ‹ month · year › and "this month". Only months that are imported.
+// Month and year picker, laid out like the eLogbook's: "this month", then ‹ month · year ›. Only months that are imported.
 // `months` is sorted ('YYYY-MM'); `short` = three-letter month names (narrow screens).
 export default function MonthPicker({ month, months, thisMonth, short, onChange }) {
   const at = months.indexOf(month)
@@ -21,6 +21,7 @@ export default function MonthPicker({ month, months, thisMonth, short, onChange 
   }
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: short ? 6 : 8 }}>
+      {btn('Go to this month', month === thisMonth, () => onChange(null), 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM16 2v4M8 2v4M3 10h18')}
       {btn('Previous month', !months[at - 1], () => onChange(months[at - 1]), 'M15 18l-6-6 6-6')}
       <Select aria-label="Month" value={month} onChange={onChange} style={{ ...select, minWidth: short ? 0 : 140, ...(short ? { flex: 1 } : {}) }}
         options={months.filter(m => m.startsWith(year)).map(m => {
@@ -30,7 +31,6 @@ export default function MonthPicker({ month, months, thisMonth, short, onChange 
       <Select aria-label="Year" value={year} onChange={y => onChange(pickYear(months, month, y))} style={{ ...select, minWidth: short ? 0 : 90, ...(short ? { flex: 1 } : {}) }}
         options={years.map(y => ({ value: y, label: y }))} />
       {btn('Next month', !months[at + 1], () => onChange(months[at + 1]), 'M9 18l6-6-6-6')}
-      {btn('Go to this month', month === thisMonth, () => onChange(null), 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM16 2v4M8 2v4M3 10h18')}
     </div>
   )
 }

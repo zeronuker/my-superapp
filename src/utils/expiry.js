@@ -34,9 +34,9 @@ export function leftText(days) {
 /** The 12 months of a year, January first, each with what expires in it, soonest first. */
 export const yearMonths = (list, year) => Array.from({ length: 12 }, (_, i) => sortByDate(list).filter(e => e.date?.startsWith(`${year}-${String(i + 1).padStart(2, '0')}`)))
 
-/** The years the calendar can show (from the earliest to the latest of today and the dates), and the one to open on: that of the next expiry. */
+/** The years the calendar can show (from the earliest to the latest of today and the dates), and the one to open on: that of the earliest expiry, past ones included. */
 export function calendarYears(list, today) {
   const dates = sortByDate(list).map(e => e.date).filter(Boolean)
   const all = [...dates, today].map(d => Number(d.slice(0, 4)))
-  return { first: Math.min(...all), last: Math.max(...all), open: Number((dates.find(d => d >= today) ?? today).slice(0, 4)) }
+  return { first: Math.min(...all), last: Math.max(...all), open: Number((dates[0] ?? today).slice(0, 4)) }
 }

@@ -6,6 +6,7 @@ export const EXPIRY_ITEMS = [
   { code: 'IR_OD', name: 'Instrument Rating', icon: 'instrument' },
   { code: 'OPC_OD', name: 'Operator Proficiency Check', icon: 'check' },
   { code: 'LC737', name: 'Line Check', icon: 'check' },
+  { code: 'ELP6', name: 'English Language Proficiency', icon: 'elp' },
   { code: 'CRM', name: 'Crew Resource Management', icon: 'crm' },
   { code: 'DG', name: 'Dangerous Goods', icon: 'hazard' },
   { code: 'SMS_OD', name: 'Safety Management System', icon: 'shieldcheck' },
@@ -13,13 +14,19 @@ export const EXPIRY_ITEMS = [
   { code: 'SEP', name: 'Safety and Emergency Procedures', icon: 'sep' },
   { code: 'DOOR', name: 'Door Drill', icon: 'door' },
   { code: 'FWD_OD', name: 'Fire and Wet Drill', icon: 'fire' },
-  { code: 'ELP6', name: 'English Language Proficiency', icon: 'elp' },
   { code: 'PASS', name: 'Passport', icon: 'passport' },
   { code: 'STFID', name: 'Staff Identification Card', icon: 'id' },
   { code: 'MAHB', name: 'Airport Pass', icon: 'pass' },
 ]
 
 export const OTHER = 'other'
+
+// The add list's group titles, each with the first item under it (EXPIRY_ITEMS is in group order).
+const GROUP_STARTS = { MED_OD: 'Licence and Checks', CRM: 'Ground and Safety', PASS: 'Documents' }
+export const EXPIRY_OPTIONS = [
+  ...EXPIRY_ITEMS.flatMap(i => [...(GROUP_STARTS[i.code] ? [{ heading: GROUP_STARTS[i.code] }] : []), { value: i.code, label: i.name }]),
+  { value: OTHER, label: 'Others', style: { paddingLeft: 10 } }, // in no group, so not indented
+]
 
 /** What a saved entry is called: a picked item shows today's wording. */
 export const qualName = e => EXPIRY_ITEMS.find(i => i.code === e.item)?.name ?? e.text

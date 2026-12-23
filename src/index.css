@@ -1039,8 +1039,8 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
 .cp-roster-body.is-side { flex-direction: row; }
 .cp-roster-month { position: relative; flex: 1 0 auto; min-width: 0; min-height: 360px; }
 .is-side > .cp-roster-month { flex: 1 1 0; }
-.cp-roster-side { position: relative; width: 344px; height: 100%; }
-.cp-roster-side > .cp-roster-list { position: absolute; inset: 0; padding-right: 14px; overflow-y: auto; scrollbar-width: none; }
+.cp-roster-side { position: relative; width: 320px; height: 100%; } /* + the hide / show handle = 344 */
+.cp-roster-side > .cp-roster-list { position: absolute; inset: 0; padding-right: 6px; overflow-y: auto; scrollbar-width: none; }
 .cp-roster-side > .cp-roster-list::-webkit-scrollbar, .cp-roster-scroll::-webkit-scrollbar { display: none; }
 .cp-roster-scroll { position: absolute; inset: 0; container-type: size; overflow-anchor: none; scrollbar-width: none; }
 /* the spacer under the last day: one box tall */

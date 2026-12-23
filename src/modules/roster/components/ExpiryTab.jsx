@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import DatePicker from '@brand/DatePicker'
 import Select from '@brand/Select'
 import ExpiryIcon from './ExpiryIcon'
-import { EXPIRY_ITEMS, OTHER, qualName, iconFor } from '../../../utils/expiryItems'
+import { EXPIRY_ITEMS, EXPIRY_OPTIONS, OTHER, qualName, iconFor } from '../../../utils/expiryItems'
 import { daysLeft, band, yearShare, sortByDate, expiryError, leftText, calendarYears, yearMonths } from '../../../utils/expiry'
 import { MONTHS } from '../../../utils/rosterMonths'
 import { shortDate } from '../rosterUi'
@@ -55,7 +55,7 @@ function Card({ e, today, leaving, onRemove }) {
   )
 }
 
-// A year of small month cards with the icons of what expires in each, in its urgency colour. Tapping a month jumps to those cards.
+// A year of small month cards with the icons of what expires in each (the box takes the urgency colour, each icon its own). Tapping a month jumps to those cards.
 function YearCalendar({ list, today, wide, onJump }) {
   const { first, last, open } = calendarYears(list, today)
   const [picked, setPicked] = useState(null) // the year chosen with the arrows; null = the one to open on
@@ -83,7 +83,7 @@ function YearCalendar({ list, today, wide, onJump }) {
             }}>
               <span style={{ fontSize: 9, letterSpacing: '0.06em', fontWeight: now ? 700 : 400, color: now ? 'var(--cp-txt)' : 'var(--cp-dim)' }}>{MONTHS[i].slice(0, 3).toUpperCase()}</span>
               <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2 }}>
-                {items.map(e => <ExpiryIcon key={e.id} name={iconFor(e)} size={15} color={COLOR[bandOf(e, today)]} />)}
+                {items.map(e => <ExpiryIcon key={e.id} name={iconFor(e)} size={15} />)}
               </span>
             </Box>
           )
@@ -127,6 +127,9 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onRemove, slo
     }, hidden && ms ? 450 : 0)
   }
   const sorted = sortByDate(list)
+  // by date, two columns read down then across, split evenly (the left one takes the odd card)
+  const half = wide ? Math.ceil(sorted.length / 2) : sorted.length
+  const columns = [sorted.slice(0, half), sorted.slice(half)].filter(c => c.length)
   const card = e => <div key={e.id} data-exp={e.id}><Card e={e} today={today} leaving={leavingId === e.id} onRemove={onRemove} /></div>
   const open = () => { setCustom(''); setDate(''); setNever(false); setError(''); setAdding(true) }
   const add = () => {
@@ -162,25 +165,29 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onRemove, slo
             <YearCalendar list={list} today={today} wide={wide} onJump={jump} />
             <div key={sort} ref={listRef} style={{ display: 'grid', gridTemplateColumns: wide ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', alignItems: 'start', gap: '10px 12px' }}>
               {sort === 'name' && [...list].sort((a, b) => qualName(a).localeCompare(qualName(b))).map(card)}
-              {sort === 'date' && GROUPS.map(([key, title]) => {
-                const items = sorted.filter(e => bandOf(e, today) === key)
-                if (!items.length) return null
-                return (
-                  <div key={key}>
-                    <Label style={{ color: key === 'none' ? 'var(--cp-muted)' : COLOR[key], fontWeight: 700 }}>● {title}</Label>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      {items.map(card)}
-                    </div>
-                  </div>
-                )
-              })}
+              {sort === 'date' && columns.map((column, i) => (
+                <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+                  {GROUPS.map(([key, title]) => {
+                    const items = column.filter(e => bandOf(e, today) === key)
+                    if (!items.length) return null
+                    return (
+                      <div key={key}>
+                        <Label style={{ color: key === 'none' ? 'var(--cp-muted)' : COLOR[key], fontWeight: 700 }}>● {title}</Label>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          {items.map(card)}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              ))}
             </div>
           </>
         )}
       <Sheet open={adding} onClose={() => setAdding(false)} title="ADD A QUALIFICATION">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <Select value={item} onChange={v => { setItem(v); setError('') }} aria-label="What expires" style={{ minWidth: 0, width: '100%', fontSize: 12, padding: '8px', background: 'var(--cp-bginput)', border: '1px solid var(--cp-border)', borderRadius: 4, color: 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)', outline: 'none', cursor: 'pointer' }}
-            options={[...EXPIRY_ITEMS.map(i => ({ value: i.code, label: i.name })), { value: OTHER, label: 'Other (type your own)' }]} />
+            options={EXPIRY_OPTIONS} />
           {item === OTHER && (
             <input className="cp-input" value={custom} onChange={e => { setCustom(e.target.value); setError('') }} placeholder="Name of the qualification" aria-label="What expires, in your words" maxLength={60} style={{ width: '100%', boxSizing: 'border-box', fontSize: 12, padding: '8px' }} />
           )}

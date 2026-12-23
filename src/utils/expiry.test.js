@@ -42,8 +42,8 @@ describe('year calendar', () => {
     expect(m[0].map(e => e.text)).toEqual(['a', 'b'])
     expect(m.flat()).toHaveLength(2)
   })
-  it('opens on the year of the next expiry', () => {
-    expect(calendarYears(list, today)).toEqual({ first: 2026, last: 2030, open: 2027 })
+  it('opens on the year of the earliest expiry', () => {
+    expect(calendarYears(list, today)).toEqual({ first: 2026, last: 2030, open: 2026 })
     expect(calendarYears([], today)).toEqual({ first: 2026, last: 2026, open: 2026 })
   })
 })

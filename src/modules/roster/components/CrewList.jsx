@@ -161,7 +161,7 @@ const tops = el => {
 }
 
 // Everyone imported, master first. Tapping a row moves it to the front, so it is compared with the master.
-export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wide, openRows, onToggle, all, onAll, leavingId, onPick, onMakeMaster, onRemove, onIcs }) {
+export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wide, openRows, onToggle, all, onAll, leavingId, onPick, onMakeMaster, onRemove, onIcs, footer }) {
   const listRef = useRef(null)
   const key = people.map(r => r.id).join('|')
   const before = useRef({ key, tops: null })
@@ -213,6 +213,7 @@ export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wi
           </button>
         )}
       </div>
+      {footer}
     </div>
   )
 }

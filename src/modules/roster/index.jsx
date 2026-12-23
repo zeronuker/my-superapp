@@ -29,7 +29,7 @@ const ROOT = { fontFamily: mono, letterSpacing: '0.04em' }
 const TABS = [{ id: 'roster', label: 'ROSTER' }, { id: 'stats', label: 'STATISTICS' }, { id: 'expiry', label: 'QUALIFICATIONS' }]
 const HIDDEN_KEY = 'cp_roster_crew_hidden'
 const LIST_PX = 344 // the crew list beside the month, with its gap
-const RAIL_PX = 44 // the two buttons left there while the crew list is hidden
+const RAIL_PX = 24 // the handle left there while the crew list is hidden
 const STATS_TWO_PX = 640 // Statistics puts the calendar beside the cards from this width
 
 // The module's own width in app px; null until it has been measured (before the first paint).
@@ -61,8 +61,6 @@ function useMedia(query) {
 
 const ICON_BTN = { width: 36, height: 36, minWidth: 0, padding: 0, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }
 const ADD_ICON = 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 11.5v6M9 14.5h6'
-const HIDE_CREW = 'M4 4h16v16H4zM9.5 4v16M16.5 9l-3 3 3 3'
-const SHOW_CREW = 'M4 4h16v16H4zM9.5 4v16M13.5 9l3 3-3 3'
 const Icon = ({ d }) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 
 // The empty-state calendar, stroked with the brand gradient.
@@ -187,7 +185,7 @@ export default function RosterModule() {
       ...ICON_BTN, boxShadow: 'var(--cp-key)', color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)', opacity: busy ? 0.4 : 1,
     }}><Icon d={ADD_ICON} /></button>
   )
-  // on a phone the add button sits in the title bar; bigger screens have it above the crew list
+  // on a phone the add button sits in the title bar; an upright tablet has it beside the month, side mode under the crew list
   // (only on the Roster tab; Qualifications puts its own buttons there, Statistics has none)
   const action = !phone || !master ? null : tab === 'expiry' ? <div ref={setTitleSlot} style={{ display: 'flex' }} /> : tab === 'roster' ? addButton : null
   const header = <ModuleHeader title="ROSTER" subtitle="CREW SCHEDULES" action={action} />
@@ -227,7 +225,12 @@ export default function RosterModule() {
   const list = (
     <CrewList people={crew} comparedIds={recs.map(r => r.id)} colorOf={colorOf} nowMs={nowMs} side={side} wide={!side && width >= 600}
       openRows={openRows} onToggle={(id, open) => setOpenRows(o => ({ ...o, [id]: open }))} all={all} onAll={() => setAll(a => !a)}
-      leavingId={leavingId} onPick={bringToFront} onMakeMaster={makeMaster} onRemove={setRemoving} onIcs={downloadIcs} />
+      leavingId={leavingId} onPick={bringToFront} onMakeMaster={makeMaster} onRemove={setRemoving} onIcs={downloadIcs}
+      footer={side && (
+        <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '10px', marginBottom: 12, border: '1px dashed var(--cp-acc)', color: 'var(--cp-acc)', background: 'var(--cp-accdim)', opacity: busy ? 0.4 : 1 }}>
+          <Icon d={ADD_ICON} /> {busy ? 'READING…' : 'ADD ROSTER'}
+        </button>
+      )} />
   )
 
   return (
@@ -252,15 +255,12 @@ export default function RosterModule() {
           {tab === 'roster' && width !== null && (
             <div className={`cp-roster-body${side ? ' is-side' : ''}`}>
               {side ? (
-                <div style={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
-                  {/* over the crew list; stacked in a narrow strip while it is hidden */}
-                  <div style={{ display: 'flex', flexDirection: hidden ? 'column' : 'row', alignItems: 'flex-start', gap: 8, marginBottom: 8, marginRight: hidden ? 8 : 0 }}>
-                    <button type="button" onClick={toggleCrew} aria-expanded={!hidden} aria-label={hidden ? 'Show crew' : 'Hide crew'} title={hidden ? 'Show crew' : 'Hide crew'} className="cp-btn" style={{ ...ICON_BTN, boxShadow: 'var(--cp-key)' }}>
-                      <span key={String(hidden)} className="cp-roster-fade" style={{ display: 'flex' }}><Icon d={hidden ? SHOW_CREW : HIDE_CREW} /></span>
-                    </button>
-                    {addButton}
-                  </div>
-                  <Collapse horizontal open={!hidden} style={{ flex: 1 }}><div className="cp-roster-side">{list}</div></Collapse>
+                <div style={{ display: 'flex', flexShrink: 0, gap: 0 }}>
+                  <Collapse horizontal open={!hidden}><div className="cp-roster-side">{list}</div></Collapse>
+                  {/* a handle on the list's edge: stays put to bring the list back */}
+                  <button type="button" onClick={toggleCrew} aria-expanded={!hidden} aria-label={hidden ? 'Show crew' : 'Hide crew'} title={hidden ? 'Show crew' : 'Hide crew'} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', alignSelf: 'center', width: 20, height: 72, minWidth: 0, padding: 0, marginRight: 4, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--cp-acc)' }}>
+                    <span key={String(hidden)} className="cp-roster-fade" style={{ display: 'flex' }}><Icon d={hidden ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} /></span>
+                  </button>
                 </div>
               ) : list}
               <div className="cp-roster-month">
