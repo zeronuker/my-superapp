@@ -413,6 +413,7 @@ export const CHANGELOG = [
       "IMP: EXPIRY is now QUALIFICATIONS: + opens a window to add one, with or without an expiry date, and each type has its own coloured icon.",
       "IMP: Import and hide crew are icon buttons, each person has their own colour, your own card starts open, and the duty log button and the free-together line are gone.",
       "IMP: Every section that opens now uses the same arrow: ▶ closed, ▼ open.",
+      "NEW: Briefing: Remove OFP on a saved briefing (OFP menu). Flight Details and actual data go; the route line on the map stays.",
     ],
   },
   {

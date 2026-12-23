@@ -680,6 +680,24 @@ function OfpMismatchPrompt({ warn, onAdd, onAnother, onCancel, closing }) {
   )
 }
 
+// ── Asked before the OFP is taken off a saved briefing ──
+function RemoveOfpPrompt({ onRemove, onCancel, closing }) {
+  return (
+    <BriefingPromptModal onDismiss={onCancel} closing={closing}>
+      <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--cp-red)', marginBottom: 10 }}>
+        Remove OFP?
+      </div>
+      <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-txt)', lineHeight: 1.6, marginBottom: 18 }}>
+        Flight Details and any actual data are removed from this briefing. The route line on the map and everything else stay.
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+        <button onClick={onCancel} className="cp-btn" style={{ fontSize: 11 }}>Cancel</button>
+        <button onClick={onRemove} className="cp-btn" style={{ fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', color: 'var(--cp-red)', borderColor: 'var(--cp-red)' }}>Remove OFP</button>
+      </div>
+    </BriefingPromptModal>
+  )
+}
+
 // ── Shown only when closing (✕/Escape/backdrop) a fresh, never-saved briefing ──
 function SaveBeforeClosePrompt({ onSave, onDiscard, onCancel, closing }) {
   return (
@@ -775,6 +793,9 @@ export default function BriefingView() {
   // while the live map is shown for a moment, then store both. Nothing changes unless every step worked.
   const attachOfp = useCalculatorStore(s => s.attachOfp)
   const attachActual = useCalculatorStore(s => s.attachActual)
+  const removeOfp = useCalculatorStore(s => s.removeOfp)
+  const [askRemove, setAskRemove] = useState(false)
+  const removePresence = usePresence(askRemove)
   const ofpFileRef = useRef(null)
   const [ofpBusy, setOfpBusy] = useState('')        // '' | 'reading' | 'drawing'
   const [ofpNote, setOfpNote] = useState('')        // why it did not work (or a heads-up), shown under the row
@@ -794,6 +815,12 @@ export default function BriefingView() {
     ofpStartedAt.current = ofpStartedAt.current || Date.now()
     setOfpJob({ f, fd, pts: ofpWaypoints(f), withActual: withActual && !!syncCode })
     setOfpBusy('drawing')
+  }
+
+  const doRemoveOfp = async () => {
+    setAskRemove(false); setOfpNote('')
+    const res = await removeOfp(localEntry.id)
+    if (!res.ok) setOfpNote(res.reason === 'full' ? 'OFP not removed — device storage is full.' : 'OFP not removed — could not write to device storage.')
   }
 
   // A CVR OFP chosen in the picker: read like a file, then the same mismatch check and attach as pickOfp.
@@ -1218,10 +1245,11 @@ export default function BriefingView() {
                       <AddChip label="+ DUTY LOG" onClick={() => setPickOpen(true)} />
                     )}
                     <MenuChip label={ofpBusy ? (ofpBusy === 'reading' ? 'READING…' : 'DRAWING…') : (flightDetails ? 'OFP' : '+ OFP')}
-                      empty={!flightDetails && !ofpBusy} disabled={isOffline || !!ofpBusy} items={[
+                      empty={!flightDetails && !ofpBusy} disabled={(isOffline && !flightDetails) || !!ofpBusy} items={[
                         { heading: flightDetails ? 'Replace OFP' : 'Add OFP' },
-                        { label: 'From file', onClick: () => ofpFileRef.current?.click() },
-                        { label: 'From CVR', onClick: () => setCvrOpen(true), disabled: !syncCode },
+                        { label: 'From file', onClick: () => ofpFileRef.current?.click(), disabled: isOffline },
+                        { label: 'From CVR', onClick: () => setCvrOpen(true), disabled: isOffline || !syncCode },
+                        ...(flightDetails ? [{ label: 'Remove OFP', onClick: () => setAskRemove(true), color: 'var(--cp-red)' }] : []),
                       ]} />
                   </div>
                 )}
@@ -1345,6 +1373,7 @@ export default function BriefingView() {
     {ofpAskPresence.mounted && ofpAskShown.current && <OfpMismatchPrompt closing={ofpAskPresence.closing}
       warn={ofpAskShown.current.warn} onAdd={() => startOfp(ofpAskShown.current.f, !!ofpAskShown.current.fromCvr)}
       onAnother={() => { const cvr = ofpAskShown.current.fromCvr; setOfpAsk(null); cvr ? setCvrOpen(true) : ofpFileRef.current?.click() }} onCancel={() => setOfpAsk(null)} />}
+    {removePresence.mounted && <RemoveOfpPrompt closing={removePresence.closing} onRemove={doRemoveOfp} onCancel={() => setAskRemove(false)} />}
     {cvrPresence.mounted && (
       <BriefingPromptModal onDismiss={() => setCvrOpen(false)} closing={cvrPresence.closing}>
         <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--cp-acc)', marginBottom: 12 }}>

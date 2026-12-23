@@ -80,3 +80,32 @@ describe('attaching a satellite or winds picture', () => {
     expect(useCalculatorStore.getState().briefing.cloud.synced).toEqual({ s1: 'One', s2: 'Two' })
   })
 })
+
+describe('removeOfp', () => {
+  const save = {
+    id: 's1', name: 'One', savedAt: 1, mapSnapshot: 'pic', actual: { ofpNo: '1' }, ofpAt: 2,
+    route: { dep: 'WMKK', arr: 'WSSS', routeText: 'A:1:2', flightDetails: { info: { ofpNo: '1' } } },
+    data: { routeFixes: [{ name: 'A' }] },
+  }
+  const saved = () => useCalculatorStore.getState().briefing.saves.find(b => b.id === 's1')
+  beforeEach(() => {
+    vi.spyOn(idbBackend, 'put').mockResolvedValue()
+    useCalculatorStore.setState(s => ({ briefing: { ...s.briefing, saves: [save], savedId: 's1', cloud: { at: 5, synced: { s1: 'One' } } } }))
+  })
+
+  it('drops flight details and actual data, keeps the route line and map, and asks for a SYNC', async () => {
+    expect(await useCalculatorStore.getState().removeOfp('s1')).toEqual({ ok: true })
+    expect(saved().route).toEqual({ dep: 'WMKK', arr: 'WSSS', routeText: 'A:1:2' })
+    expect(saved()).not.toHaveProperty('actual')
+    expect(saved()).toMatchObject({ mapSnapshot: 'pic', data: save.data })
+    expect(saved().ofpAt).toBeGreaterThan(2)
+    expect(useCalculatorStore.getState().briefing.route).toEqual(saved().route)
+    expect(useCalculatorStore.getState().briefing.cloud.synced).toEqual({})
+  })
+
+  it('changes nothing when storage fails', async () => {
+    idbBackend.put.mockRejectedValue(new Error('full'))
+    expect((await useCalculatorStore.getState().removeOfp('s1')).ok).toBe(false)
+    expect(saved()).toBe(save)
+  })
+})

@@ -383,6 +383,25 @@ export const useCalculatorStore = create((set, get) => ({
     get().markBriefingUnsynced(id)
     return { ok: true }
   },
+  // Takes the OFP off a save: its Flight Details and actual data go. The route line, map picture and everything else
+  // stay (adding the OFP overwrote the earlier map, so there is none to go back to). `ofpAt` moves so SYNC resends it.
+  removeOfp: async (id) => {
+    const current = get().briefing.saves.find(b => b.id === id)
+    if (!current) return { ok: false }
+    const { actual: _old, ...rest } = current
+    const { flightDetails: _fd, ...route } = current.route
+    const next = { ...rest, route, ofpAt: Date.now() }
+    try { await idbBackend.put(next) } catch (err) { return { ok: false, reason: isQuotaError(err) ? 'full' : 'error' } }
+    set(s => ({
+      briefing: {
+        ...s.briefing,
+        saves: s.briefing.saves.map(b => (b.id === id ? next : b)),
+        ...(s.briefing.savedId === id ? { route } : {}),
+      },
+    }))
+    get().markBriefingUnsynced(id)
+    return { ok: true }
+  },
   // CVR's recorded figures for this save's flight (see utils/cvrActual.js), shown by the Flight Details tab's ACTUAL view:
   // { ...figures, sentAt (when the bookmark sent them), attachedAt }. null removes them. The open view reads them from the save.
   attachActual: async (id, actual) => {

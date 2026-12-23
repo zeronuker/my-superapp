@@ -422,6 +422,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   the fix names on (SIGMET zones as of the save time, `sigmetsAt`) and the new picture REPLACES the old one
   (`mapSnapshot`/`mapView`); if the photo fails nothing changes. `ofpAt` on the save (also in `briefingRow`) makes the
   next cloud SYNC resend the briefing and its map (`planSync`/`pushOne`).
+  **Remove OFP** (same menu, asks first, works offline; store `removeOfp`): drops `route.flightDetails` and `actual`, bumps `ofpAt`;
+  the route line, map picture and everything else stay (the pre-OFP map no longer exists to go back to).
 - **Duty Log editor layout (`modules/dutylog/pages/LogEditor.jsx`, `utils/sectorNav.js`, `.dutylog-*` rules in
   `index.css`)** — the Remarks window and DUTY NOTES use `AutoGrowTextarea`: it keeps its starting height, grows with
   the text up to 1.5x that, then scrolls (no drag-resize handle). Sectors are one-line rows. Aircraft are always-open cards on a wide screen (`useWide()`, the same test as the CSS: two side by side, a single one centered at half width, no fold arrow) and one-line rows on a phone (always start closed; a big ▾ / ▴ button opens and folds them, reg · type · config on the row); REMOVE AIRCRAFT sits at the card's foot, REMOVE SECTOR at the left of the sector footer (‹ SECTOR x of y › on the right), both asking CANCEL / REMOVE first, so delete is never beside the fold button; unselected sector rows show no icon, the selected one a ●; each aircraft card is framed in its aircraft colour;
