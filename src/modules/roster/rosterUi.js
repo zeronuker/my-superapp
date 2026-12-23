@@ -11,7 +11,7 @@ export const KIND_COLOR = {
 /** The chip around the master's name. */
 export const masterChip = color => ({ display: 'inline-block', verticalAlign: 'top', lineHeight: 1.35, padding: '0 6px', borderRadius: 4, border: `1px solid ${color}`, background: `color-mix(in srgb, ${color} 20%, var(--cp-bg2))` })
 
-export const KIND_LABEL = { flight: 'FLIGHT', standby: 'STANDBY', training: 'TRAINING', off: 'OFF', ro: 'RO', leave: 'LEAVE', awol: 'AWOL', other: 'TO CHECK', none: '—' }
+export const KIND_LABEL = { flight: 'FLIGHT', standby: 'STANDBY', training: 'TRAINING', sim: 'SIMULATOR', off: 'OFF', ro: 'RO', leave: 'LEAVE', awol: 'AWOL', other: 'TO CHECK', none: '—' }
 
 // The Duty Log's eight sector colours, then grey and brown for a ninth and tenth person.
 const PEOPLE = [...sectorRowColors, 'var(--cb-ink-2)', aircraftStripeColors[0]]

@@ -482,8 +482,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   lists, ›; go to this month is on the left) on ROSTER and STATISTICS picks a month the master has; it opens on the current one. The crew list and the Home
   widget use `mergeMonths`. REMOVE removes every month of a person.
   **STATISTICS (`StatsTab.jsx`, `monthStory` in `rosterStats.js`)** — the master only: calendar (duty day = `DutyDetail`, day off =
-  that stretch off lights up, no text; early starts 0500-0659 and night duties 0200-0459 go by the printed station times, flight duties only), then fold-open headline cards (All the numbers, open; Your month = ring; Done and to go = dial;
-  Layovers = a flag card a country, nights counted by `layovers`); two columns from 640px. "Busy" is 65+ block hours, "steady" 40+.
+  that stretch off lights up, no text; early starts 0500-0659 and night duties 0200-0459 go by the printed station times, flight duties only), then four headline panels, always open (All the numbers = 2 rows of 5; Your month = ring; Done and to go = dial;
+  Layovers = a flag card a country, nights counted by `layovers`); from 640px the calendar is centred and the panels sit two by two. "Busy" is 65+ block hours, "steady" 40+.
   Duty colours are fixed per duty type (`KIND_COLOR` + `colorKind`): non-duty days (off, RO, leave) share grey, green is only for
   "all free", and flights do not follow the accent.
   **FTL (`rosterFtl.js`)** — per duty only, through `computeFTL`: acclimatised to base, two-pilot crew (cabin rank = cabin crew), report
@@ -491,7 +491,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   yearly limits. The detail sheet says so. 'tight' = within 30 minutes of the maximum.
   The roster does not create or open duty logs. **Qualifications** (`ExpiryTab.jsx`, `utils/expiry.js`, stored as `expiry`): added in
   a window (16 full-name items in `utils/expiryItems.js`, or your own); an empty date = no expiry, listed last. A year calendar
-  (12 month boxes in one row from 640px, else two rows of 6; tiny `ExpiryIcon`s, each kind its own colour, in a box of the urgency colour; opens on the year of the earliest expiry) jumps to and
+  (‹ year › centred; 12 month boxes in one row from 640px, else two rows of 6; tiny `ExpiryIcon`s, each kind its own colour, in a box of the urgency colour; opens on the year of the earliest expiry) jumps to and
   blinks a month's cards. Cards show a countdown dial, grouped by urgency (two columns split evenly, read down), or one A–Z list (sort button, saved per device `cp_roster_quals_sort`).
   Sort and + sit in the title bar on a phone, else in the tab row. ✕ asks first (`ConfirmDeleteModal`).
   **Backup (`services/rosterCloud.js`, `utils/rosterSync.js`, `api/dutylog-sync.js` `&kind=roster`)** — under the Duty Log's sync code, in

@@ -274,7 +274,7 @@ export default function RosterModule() {
           {tab === 'expiry' && <ExpiryTab slot={titleSlot} wide={width >= STATS_TWO_PX} list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onRemove={setRemovingExp} />}
         </div>
       </div>
-      {syncLine}
+      {(tab !== 'stats' || sync.state === 'error') && syncLine}{/* Statistics stays clean; a failed backup still shows */}
       <ConfirmDeleteModal open={!!removingExp} what="qualification" name={(() => { const e = expiry.find(x => x.id === removingExp); return e && qualName(e) })()}
         onConfirm={() => confirmRemoveExpiry(removingExp)} onCancel={() => setRemovingExp(null)} />
       <DutyDetail detail={detail} onClose={() => setDetail(null)} />

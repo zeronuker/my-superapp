@@ -3,10 +3,8 @@ import { rosterStats, monthStory, calendarCells, layoverCountries } from '../../
 import { dayCell, periodDates, cellColorKind, FREE_KINDS } from '../../../utils/rosterCompare'
 import { minToHm } from '../../../utils/rosterTime'
 import { flagOf } from '../../../utils/countryFlag'
-import Collapse from '../../../components/Collapse'
 import { KIND_COLOR, KIND_LABEL, dayNum, shortDate } from '../rosterUi'
 import { Card, Label, Tile } from './ui'
-import Chevron from '../../../components/Chevron'
 
 const DAY_ROWS = [['Flying', 'flying', KIND_COLOR.flight], ['Off', 'off', KIND_COLOR.off], ['Leave', 'leave', KIND_COLOR.leave], ['Standby', 'standby', KIND_COLOR.standby], ['Simulator', 'sim', KIND_COLOR.sim], ['Ground', 'training', KIND_COLOR.training], ['Nothing on', 'rest', KIND_COLOR.none], ['To check', 'check', KIND_COLOR.awol]]
 const BUSY_HOURS = 65 // block hours from which the month reads as busy
@@ -16,19 +14,13 @@ const text = { fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp
 const Hi = ({ children }) => <span style={{ color: 'var(--cp-acc)' }}>{children}</span>
 const days = n => `${n} ${n === 1 ? 'day' : 'days'}`
 
-// A headline; a tap opens what is behind it.
-function Fold({ label, title, startOpen = false, children }) {
-  const [open, setOpen] = useState(startOpen)
+// A headline with its details under it.
+function Panel({ label, title, children }) {
   return (
-    <Card>
-      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} style={{ display: 'flex', width: '100%', gap: 10, alignItems: 'flex-start', background: 'none', border: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: 'var(--cp-txt)' }}>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <Label>{label}</Label>
-          <span style={{ display: 'block', fontFamily: 'var(--cb-font-body)', fontSize: 15, fontWeight: 600, lineHeight: 1.4 }}>{title}</span>
-        </span>
-        <Chevron open={open} className="cp-roster-chev" style={{ color: 'var(--cp-acc)', fontSize: 11 }} />
-      </button>
-      <Collapse open={open}><div style={{ paddingTop: 12 }}>{children}</div></Collapse>
+    <Card style={{ display: 'flex', flexDirection: 'column' }}>
+      <Label>{label}</Label>
+      <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 15, fontWeight: 600, lineHeight: 1.4, color: 'var(--cp-txt)', marginBottom: 12 }}>{title}</div>
+      {children}
     </Card>
   )
 }
@@ -116,7 +108,7 @@ function Dial({ flown, total }) {
   )
 }
 
-// The master's month: the calendar, then headlines that open. Only your own roster.
+// The master's month: the calendar, then four panels (two by two when wide). Only your own roster.
 export default function StatsTab({ rec, todayIso, nowMs, wide, onOpen }) {
   const r = rec.roster
   const s = useMemo(() => rosterStats(r), [r])
@@ -132,30 +124,30 @@ export default function StatsTab({ rec, todayIso, nowMs, wide, onOpen }) {
 
   const calendar = <Calendar rec={rec} story={m} todayIso={todayIso} onOpen={onOpen} />
   const cards = (
-    <div>
-      <Fold label="All the numbers" startOpen title={s.printedMismatch.length ? <span style={{ color: 'var(--cp-orange)' }}>These don’t quite match your roster.</span> : <>Your month, by the numbers.</>}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(84px, 1fr))', gap: 8 }}>
-          <Tile label="BLOCK HOURS" value={minToHm(s.blockMin)} />
-          <Tile label="DUTY HOURS" value={minToHm(s.dutyMin)} />
-          <Tile label="SECTORS" value={s.sectors} sub={`over ${s.flightDuties} duties`} />
-          <Tile label="LONGEST DUTY" value={minToHm(s.longestMin)} />
-          <Tile label="LONGEST WORK RUN" value={days(s.longestWorkRun)} />
-          <Tile label="EARLY STARTS" value={s.earlyStarts} />
-          <Tile label="NIGHT DUTIES" value={s.nightDuties} />
-          <Tile label="NIGHTS AWAY" value={s.nightsAway} sub="from home" />
-          <Tile label="COUNTRIES VISITED" value={s.countries} />
-          <Tile label="AIRPORTS VISITED" value={s.airports} />
+    <div style={wide ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 12 } : undefined}>{/* two rows of two */}
+      <Panel label="All the numbers" title={s.printedMismatch.length ? <span style={{ color: 'var(--cp-orange)' }}>These don’t quite match your roster.</span> : <>Your month, by the numbers.</>}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 4, containerType: 'inline-size' }}>
+          <Tile fit label="BLOCK HOURS" value={minToHm(s.blockMin)} />
+          <Tile fit label="DUTY HOURS" value={minToHm(s.dutyMin)} />
+          <Tile fit label="SECTORS" value={s.sectors} sub={`over ${s.flightDuties} duties`} />
+          <Tile fit label="LONGEST DUTY" value={minToHm(s.longestMin)} />
+          <Tile fit label="LONGEST WORK RUN" value={days(s.longestWorkRun)} />
+          <Tile fit label="EARLY STARTS" value={s.earlyStarts} />
+          <Tile fit label="NIGHT DUTIES" value={s.nightDuties} />
+          <Tile fit label="NIGHTS AWAY" value={s.nightsAway} sub="from home" />
+          <Tile fit label="COUNTRIES VISITED" value={s.countries} />
+          <Tile fit label="AIRPORTS VISITED" value={s.airports} />
         </div>
         {s.printedMismatch.length > 0 && (
           <div style={{ ...text, fontSize: 11, marginTop: 10, color: 'var(--cp-orange)' }}>Your roster prints something different: {s.printedMismatch.join('; ')}</div>
         )}
-      </Fold>
+      </Panel>
 
-      <Fold label="Your month" title={<>{mood}, with <Hi>{minToHm(s.blockMin)} hours</Hi> flying and {days(offDays)} off.</>}>
+      <Panel label="Your month" title={<>{mood}, with <Hi>{minToHm(s.blockMin)} hours</Hi> flying and {days(offDays)} off.</>}>
         <Ring days={s.days} />
-      </Fold>
+      </Panel>
 
-      <Fold label="Done and to go" title={!total ? <>No flying this month.</>
+      <Panel label="Done and to go" title={!total ? <>No flying this month.</>
         : !m.toGoMin ? <>All <Hi>{minToHm(total)}</Hi> hours are done.</>
           : !m.flownMin ? <>You have <Hi>{minToHm(total)}</Hi> hours coming up.</>
             : <>{minToHm(m.flownMin)} hours done, <Hi>{minToHm(m.toGoMin)}</Hi> to go.</>}>
@@ -165,12 +157,12 @@ export default function StatsTab({ rec, todayIso, nowMs, wide, onOpen }) {
           <Tile label="TO GO" value={minToHm(m.toGoMin)} />
         </div>
         <div style={{ ...text, marginTop: 8 }}>{m.flyingLeft.length === 0 ? 'No more flying this month.' : m.flyingLeft.length === 1 ? 'Just one more flying day.' : `${m.flyingLeft.length} flying days still to go.`} These are rostered hours, so the real ones may differ.</div>
-      </Fold>
+      </Panel>
 
-      <Fold label="Layovers" title={s.nightsAway ? <><Hi>{s.nightsAway}</Hi> {s.nightsAway === 1 ? 'night' : 'nights'} away, in {countries.length} {countries.length === 1 ? 'country' : 'countries'}.</> : <>No nights away this month.</>}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 8 }}>
+      <Panel label="Layovers" title={s.nightsAway ? <><Hi>{s.nightsAway}</Hi> {s.nightsAway === 1 ? 'night' : 'nights'} away, in {countries.length} {countries.length === 1 ? 'country' : 'countries'}.</> : <>No nights away this month.</>}>
+        <div style={{ flex: 1, display: 'flex', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 8 }}>
           {countries.map(c => (
-            <div key={c.country} style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg3)', borderRadius: 4, padding: '12px 4px', textAlign: 'center', fontFamily: 'var(--cb-font-mono)', minWidth: 0 }}>
+            <div key={c.country} style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg3)', borderRadius: 4, padding: '12px 4px', textAlign: 'center', fontFamily: 'var(--cb-font-mono)', width: 104, minWidth: 0 }}>
               <div aria-hidden="true" style={{ fontSize: 32, lineHeight: 1 }}>{flagOf(c.country)}</div>
               <div style={{ fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--cp-txt)', marginTop: 8, overflowWrap: 'anywhere' }}>{c.country}</div>
               <div style={{ fontSize: 9, color: 'var(--cp-dim)', marginTop: 2 }}>{c.cities.join(' · ')}</div>
@@ -179,11 +171,11 @@ export default function StatsTab({ rec, todayIso, nowMs, wide, onOpen }) {
             </div>
           ))}
         </div>
-      </Fold>
+      </Panel>
     </div>
   )
 
   return wide
-    ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12, alignItems: 'start' }}>{calendar}{cards}</div>
+    ? <div><div style={{ maxWidth: 560, margin: '0 auto' }}>{calendar}</div>{cards}</div>
     : <div>{calendar}{cards}</div>
 }

@@ -65,7 +65,7 @@ function YearCalendar({ list, today, wide, onJump }) {
   )
   return (
     <div style={{ border: '1px solid var(--cp-border)', borderRadius: 4, background: 'var(--cp-bg2)', padding: 8, marginBottom: 12, fontFamily: 'var(--cb-font-mono)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, marginBottom: 8 }}>
         {arrow(-1, 'Previous year', '‹', year <= first)}
         <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.2em', color: 'var(--cp-txt)' }}>{year}</span>
         {arrow(1, 'Next year', '›', year >= last)}
