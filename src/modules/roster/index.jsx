@@ -19,14 +19,13 @@ import CrewList from './components/CrewList'
 import MonthTable from './components/MonthTable'
 import DutyDetail from './components/DutyDetail'
 import ImportSheet from './components/ImportSheet'
-import OverlapsTab from './components/OverlapsTab'
 import StatsTab from './components/StatsTab'
 import ExpiryTab from './components/ExpiryTab'
 
 const mono = 'var(--cb-font-mono)'
 const body = 'var(--cb-font-body)'
 const ROOT = { fontFamily: mono, letterSpacing: '0.04em' }
-const TABS = [{ id: 'roster', label: 'ROSTER' }, { id: 'overlaps', label: 'OVERLAPS' }, { id: 'stats', label: 'STATISTICS' }, { id: 'expiry', label: 'EXPIRY' }]
+const TABS = [{ id: 'roster', label: 'ROSTER' }, { id: 'stats', label: 'STATISTICS' }, { id: 'expiry', label: 'EXPIRY' }]
 const HIDDEN_KEY = 'cp_roster_crew_hidden'
 const LIST_PX = 344 // the crew list beside the month, with its gap
 const STATS_MAX_PX = 1078 // Statistics' columns are counted as for the widest page it had before (960px)
@@ -279,7 +278,6 @@ export default function RosterModule() {
               </div>
             </div>
           )}
-          {tab === 'overlaps' && <OverlapsTab master={master} others={others} colorOf={colorOf} todayIso={todayIso} />}
           {tab === 'stats' && <StatsTab recs={statRecs} others={others} todayIso={todayIso} />}
           {tab === 'expiry' && <ExpiryTab list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onRemove={confirmRemoveExpiry} />}
         </div>

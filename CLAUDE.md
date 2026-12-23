@@ -8,7 +8,7 @@ Guidance for working in this repository.
 plus a prayer-times module. Single-page app, tabbed calculators, deployed to
 Vercel (auto-deploys from `master`).
 
-Current version: **v4.1** — driven by `src/changelog.js`'s `current: true`
+Current version: **v4.2** — driven by `src/changelog.js`'s `current: true`
 entry (`currentVersion(CHANGELOG)` in `App.jsx`); also keep `package.json`'s
 `version` and `README.md`'s "Current version" line in sync with it.
 
@@ -452,9 +452,9 @@ when asked. The service worker caches aggressively; users get an update prompt
   (`rosterCompare.js`: `dayCell`, `freeTogether`, `liveStatus`, `covers` — a date outside a roster's period is NOT counted free).
   Day rows stay base-local, but a duty's report / release TIMES are shown in local station time as the PDF prints them (`reportTz` / `releaseTz`).
   `liveStatus` 'layover' = off duty with the last landing away from base; the crew list's flight progress bar follows rostered times only.
-  `rosterOverlap.js` (alerts: evening 14:00–20:30, same city, same hotel, both standby, just landed, crossing), `rosterStats.js`,
+  `rosterStats.js`,
   `rosterIcs.js` (master's flight / standby / training in UTC, leave all-day), `rosterWidget.js` (Home Next duty, loaded with dynamic
-  import so the main bundle stays light). UI: header, then tabs ROSTER / OVERLAPS / STATISTICS / EXPIRY via `ModeStrip`; the ROSTER tab is
+  import so the main bundle stays light). UI: header, then tabs ROSTER / STATISTICS / EXPIRY via `ModeStrip`; the ROSTER tab is
   the crew list (`CrewList.jsx`: master first, then `order`; status, countdown, ▾ details, ⋮ menu with make master / calendar file / remove;
   tap a row = move to front and compare) and the month table. "Side" mode (module ≥ 820px, landscape, over 500px high) puts the list left of
   the table with HIDE CREW / SHOW CREW (saved per device, `cp_roster_crew_hidden`); hidden, the table shows as many as all 10 and its column
@@ -466,7 +466,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   A person's colour is a number stored on the record (`color`, `giveColors` in `rosterUi.js`: kept for good, one person's months share it,
   a new person takes the lowest free one; not synced, so another device may give another colour).
   The table runs past the month's last day to the last printed duty of anyone shown (`tableDates`, small JAN under those dates);
-  statistics, overlaps and free-together days stay inside the roster's own period.
+  statistics and free-together days stay inside the roster's own period.
   The month table opens on today minus two
   (`jumpDate`), placed by a rect-measuring loop (`settle`, MonthTable) because iPad Safari scales `offsetTop` under the app's zoom; its sticky header is one open sheet with the rows (card colour, same column gap, a thin person-colour bar, soft fade; today's frame is drawn outside the row);
   roster icons in all three sets (`public/icons/set-a|set-b/roster.svg`, emoji 👥). Reset All does NOT wipe rosters (user data).

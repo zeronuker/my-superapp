@@ -404,7 +404,14 @@ export const CHANGELOG = [
     ],
   },
   {
-    v: "v4.1", date: "Dec 2026", current: true,
+    v: "v4.2", date: "Dec 2026", current: true,
+    title: "Roster: OVERLAPS tab removed",
+    notes: [
+      "IMP: The Roster tool's OVERLAPS tab is gone. The ROSTER tab still shows a green bar on days everyone shown is free.",
+    ],
+  },
+  {
+    v: "v4.1", date: "Dec 2026",
     title: "Roster: compare crew schedules",
     notes: [
       "NEW: Roster tool in Flight Operations. Import your own roster PDF (it becomes the master) and rosters other crew sent you, up to 10. Batik Air (list and calendar layouts) and Firefly are read on the device; every row it could not read is listed, never skipped quietly.",

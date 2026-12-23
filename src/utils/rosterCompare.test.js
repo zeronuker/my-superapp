@@ -165,24 +165,6 @@ describe('rosterStats', () => {
   })
 })
 
-describe('overlaps', () => {
-  it('lists the free days and orders alerts by date', async () => {
-    const { overlaps } = await import('./rosterOverlap.js')
-    const o = overlaps(AR, AS)
-    expect(o.freeDays.map(day)).toEqual([7, 15, 16, 17, 25])
-    const dates = o.alerts.map(a => a.date)
-    expect(dates).toEqual([...dates].sort())
-    expect(o.alerts.filter(a => a.type === 'evening').every(a => a.time >= '14:00' && a.time <= '20:30')).toBe(true)
-  })
-  it('finds a shared hotel and writes a line for every alert', async () => {
-    const { overlaps, alertLine } = await import('./rosterOverlap.js')
-    const twin = { ...NCK, hotels: [...(NCK.hotels ?? []), { ...AR.hotels[0] }] }
-    const o = overlaps(AR, twin)
-    expect(o.alerts.some(a => a.type === 'sameHotel' && a.port === AR.hotels[0].port)).toBe(true)
-    for (const a of overlaps(AR, PWS).alerts) expect(alertLine(a, 'Pang')).not.toBe('')
-  })
-})
-
 describe('buildIcs', () => {
   it('writes one event per busy duty plus leave days, with folded lines', async () => {
     const { buildIcs } = await import('./rosterIcs.js')
@@ -245,23 +227,6 @@ describe('dutyLogPrefill', () => {
     expect(p.crew.length).toBeLessThanOrEqual(6)
     expect(logHasDuty({ date: p.date, sectors: [{ fltNo: p.sectors[0].fltNo }] }, p)).toBe(true)
     expect(logHasDuty({ date: '2000-01-01', sectors: [{ fltNo: p.sectors[0].fltNo }] }, p)).toBe(false)
-  })
-})
-
-describe('overlap presentation', () => {
-  it('groups alerts by type in a fixed order, each by date', async () => {
-    const { groupAlerts, calendarWeeks } = await import('./rosterOverlap.js')
-    const g = groupAlerts([{ type: 'crossing', date: '2026-12-05' }, { type: 'evening', date: '2026-12-09' }, { type: 'evening', date: '2026-12-02' }])
-    expect(g.map(x => x.type)).toEqual(['evening', 'crossing'])
-    expect(g[0].items.map(a => a.date)).toEqual(['2026-12-02', '2026-12-09'])
-    expect(groupAlerts([])).toEqual([])
-    // 1 Dec 2026 is a Tuesday: one empty cell first, weeks of 7
-    const dates = Array.from({ length: 31 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`)
-    const w = calendarWeeks(dates)
-    expect(w[0][0]).toBeNull()
-    expect(w[0][1]).toBe('2026-12-01')
-    expect(w.every(x => x.length === 7)).toBe(true)
-    expect(w.flat().filter(Boolean)).toEqual(dates)
   })
 })
 

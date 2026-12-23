@@ -8,7 +8,7 @@ Everything a line pilot needs in one tab bar — weather, NOTAMs, performance ta
 
 An offline-capable PWA of aviation tools for pilots, plus a prayer times module. Runs as a single-page app with tabbed tools, installable on mobile and desktop.
 
-**Current version: v4.1**
+**Current version: v4.2**
 
 ---
 
@@ -48,7 +48,7 @@ CAAM CAD 1901 flight and duty time limitations.
 ### 👥 Roster
 Compare crew schedules. Import your own roster PDF (the master) and rosters other crew sent you (up to 10; Batik Air and Firefly).
 - Read on the device; backed up under your sync code
-- Live status side by side, the month with common days off, overlaps and alerts, statistics, your own expiry dates
+- Live status side by side, the month with common days off, statistics, your own expiry dates
 - The master's duties: per-duty CAAM CAD 1901 check, Duty Log prefill, calendar (.ics) export, Home Next duty widget
 
 ### 🛫 Duty Log
