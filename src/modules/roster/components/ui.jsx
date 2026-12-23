@@ -27,10 +27,3 @@ export const Bar = ({ label, value, max, color = 'var(--cp-acc)', text }) => (
     <span style={{ textAlign: 'right', color: 'var(--cp-txt)' }}>{text ?? value}</span>
   </div>
 )
-
-export const Chip = ({ children, color = 'var(--cp-acc)' }) => (
-  <span style={{
-    display: 'inline-block', fontFamily: mono, fontSize: 9.5, letterSpacing: '0.06em', padding: '3px 7px', borderRadius: 4,
-    color, border: `1px solid color-mix(in srgb, ${color} 55%, transparent)`, background: `color-mix(in srgb, ${color} 12%, transparent)`,
-  }}>{children}</span>
-)

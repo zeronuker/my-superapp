@@ -1,0 +1,37 @@
+// Records are one per person per month. These put a person's months together (pure).
+import { periodDates } from './rosterCompare.js'
+
+export const MAX_PEOPLE = 10
+export const KEEP_MONTHS = 12
+
+export const personKey = r => `${r.airline}:${r.person?.staffNo || r.person?.name || '?'}`
+
+/** The records of one person, oldest month first. */
+export const recordsOf = (records, key) => records.filter(r => personKey(r.roster) === key).sort((a, b) => a.roster.month.localeCompare(b.roster.month))
+
+/** One roster out of a person's months (oldest first): for "what are they doing now" and "next duty". */
+export function mergeMonths(recs) {
+  const last = recs[recs.length - 1].roster
+  if (recs.length === 1) return last
+  const duties = new Map() // a duty running over a month end is printed in both
+  for (const { roster } of recs) for (const d of roster.duties) duties.set(`${d.report}|${d.release}|${d.code}`, d)
+  const dates = recs.flatMap(r => periodDates(r.roster)).sort()
+  return {
+    ...last,
+    period: { from: dates[0], to: dates[dates.length - 1] },
+    duties: [...duties.values()].sort((a, b) => a.report.localeCompare(b.report)),
+    hotels: recs.flatMap(r => r.roster.hotels ?? []),
+  }
+}
+
+/** The month to open on: this one if there, else the latest before it, else the first after. `months` sorted. */
+export const defaultMonth = (months, thisMonth) => months.filter(m => m <= thisMonth).pop() ?? months[0] ?? null
+
+/** True when storing this roster would add one person too many. */
+export function overPeople(records, roster) {
+  const keys = new Set(records.map(r => personKey(r.roster)))
+  return !keys.has(personKey(roster)) && keys.size >= MAX_PEOPLE
+}
+
+/** Ids of a person's months beyond the newest KEEP_MONTHS. */
+export const oldMonths = (records, key) => recordsOf(records, key).slice(0, -KEEP_MONTHS).map(r => r.id)

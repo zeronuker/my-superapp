@@ -440,7 +440,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   briefing (`focusSectorId`) opens that sector. Limits stay 2 aircraft, 8 sectors (the add buttons read MAX…). The saved
   log data, the briefing links and the cloud sync are unchanged.
 - **Roster (`modules/roster/`, `utils/roster*.js`, `utils/pixelAvatar.js`, `utils/expiry.js`)** — Flight Operations tool (v4.1). The user imports
-  their own roster PDF (the MASTER = "you", first import) and other people's (max 10, `MAX_ROSTERS`); everything is read on the
+  their own roster PDF (the MASTER = "you", first import) and other people's (max 10 people, `MAX_PEOPLE`; 12 months each, `KEEP_MONTHS`); everything is read on the
   device with pdf.js (`pdfText.js` `pdfToItems`), never uploaded for parsing. Formats: Batik list (NCK/VPWS), Batik calendar grid (AR) and
   Firefly; `rosterParse.js` detects the layout and `PARSER_VERSION` (bump it with any parser fix: stored rosters are re-read from
   their saved PDF on load). Roster shape: `{format, airline, person, period, month, duties[], hotels[], printed, issues[]}`; duty kinds
@@ -470,6 +470,11 @@ when asked. The service worker caches aggressively; users get an update prompt
   The month table opens on today minus two
   (`jumpDate`), placed by a rect-measuring loop (`settle`, MonthTable) because iPad Safari scales `offsetTop` under the app's zoom; its sticky header is one open sheet with the rows (card colour, same column gap, a thin person-colour bar, soft fade; today's frame is drawn outside the row);
   roster icons in all three sets (`public/icons/set-a|set-b/roster.svg`, emoji 👥). Reset All does NOT wipe rosters (user data).
+  **Months (`utils/rosterMonths.js`)** — records stay one per person-month; the UI works in people (`personKey`). ‹ ›
+  (`MonthArrows`) on ROSTER and STATISTICS pick a month the master has; it opens on the current one. The crew list and the Home
+  widget use `mergeMonths`. REMOVE removes every month of a person.
+  **STATISTICS (`StatsTab.jsx`, `monthStory` in `rosterStats.js`)** — the master only: calendar (duty day = `DutyDetail`, day off =
+  length of that stretch off), then fold-open headline cards; two columns from 640px. "Busy" is 65+ block hours, "steady" 40+.
   Duty colours are fixed per duty type (`KIND_COLOR` + `colorKind`): non-duty days (off, RO, leave) share grey, green is only for
   "all free", and flights do not follow the accent.
   **FTL (`rosterFtl.js`)** — per duty only, through `computeFTL`: acclimatised to base, two-pilot crew (cabin rank = cabin crew), report

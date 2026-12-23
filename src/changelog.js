@@ -405,9 +405,11 @@ export const CHANGELOG = [
   },
   {
     v: "v4.2", date: "Dec 2026", current: true,
-    title: "Roster: OVERLAPS tab removed",
+    title: "Roster: month arrows and a new Statistics tab",
     notes: [
-      "IMP: The Roster tool's OVERLAPS tab is gone. The ROSTER tab still shows a green bar on days everyone shown is free.",
+      "NEW: ‹ › arrows on ROSTER and STATISTICS move between the months you have imported. It opens on the current month. A person appears once, however many months they have; 12 months are kept, for up to 10 people.",
+      "NEW: STATISTICS is your own month as a calendar with plain headlines under it: how busy, hours flown and to go, your next break, places, and all the numbers. Tap a duty day for its details. The side-by-side comparison is gone.",
+      "IMP: The OVERLAPS tab is gone.",
     ],
   },
   {

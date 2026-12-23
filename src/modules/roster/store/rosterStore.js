@@ -3,8 +3,7 @@ import { rosterDb } from '../services/rosterStorage'
 import { readRosterPdf, PARSER_VERSION } from '../../../utils/rosterParse'
 import { syncId } from '../../../utils/rosterSync'
 import { giveColors } from '../rosterUi'
-
-export const MAX_ROSTERS = 10
+import { MAX_PEOPLE, personKey, overPeople, oldMonths } from '../../../utils/rosterMonths'
 
 // One record per person-month: importing the same person's same month again replaces it.
 export const rosterId = r => `${r.airline}:${r.person?.staffNo || r.person?.name || '?'}:${r.month}`
@@ -67,8 +66,8 @@ export const useRosterStore = create((set, get) => ({
         const id = rosterId(roster)
         const s = get()
         const replaced = !!s.records[id]
-        if (!replaced && Object.keys(s.records).length >= MAX_ROSTERS) {
-          results.push({ name: file.name, error: `The app keeps up to ${MAX_ROSTERS} rosters. Remove one first.` })
+        if (overPeople(Object.values(s.records), roster)) {
+          results.push({ name: file.name, error: `The app keeps rosters for up to ${MAX_PEOPLE} people. Remove one first.` })
           continue
         }
         await get().storeRecord({ id, roster, pdf, v: PARSER_VERSION, addedAt: Date.now() })
@@ -94,6 +93,8 @@ export const useRosterStore = create((set, get) => ({
       return { records, masterId, order }
     })
     saveOrder(get())
+    // a thirteenth month pushes the oldest one out
+    for (const id of oldMonths(Object.values(get().records), personKey(rec.roster))) await get().remove(id)
   },
 
   /** Another device changed the settings later than this one: take its master, order and expiry list. */
@@ -145,7 +146,12 @@ export const useRosterStore = create((set, get) => ({
       const { [id]: _gone, ...records } = st.records
       const order = st.order.filter(x => x !== id)
       let masterId = st.masterId
-      if (id === masterId) masterId = order.shift() ?? null
+      if (id === masterId) {
+        // another month of the same person stays "you"; only then the next person
+        const key = personKey(st.records[id].roster)
+        masterId = order.find(x => personKey(records[x].roster) === key) ?? order[0] ?? null
+        return { records, order: order.filter(x => x !== masterId), masterId, settingsAt: now, removed: { ...st.removed, [syncId(id)]: now } }
+      }
       return { records, order, masterId, settingsAt: now, removed: { ...st.removed, [syncId(id)]: now } }
     })
     saveOrder(get()); saveSync(get())

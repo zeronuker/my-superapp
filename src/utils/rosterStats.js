@@ -1,6 +1,6 @@
 // Numbers for one roster (pure): hours, days, report-time spread, airports, crew. Only things inside the roster's own
 // period count, like the totals the airline prints. A leg marked deadhead is not flown, so it is left out of the hours.
-import { baseTzOf, dayCell, periodDates, cellColorKind } from './rosterCompare.js'
+import { baseTzOf, dayCell, periodDates, cellColorKind, FREE_KINDS } from './rosterCompare.js'
 import { localToMs, msToLocal, addDays } from './rosterTime.js'
 
 const min = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 60000)
@@ -64,15 +64,49 @@ export function rosterStats(r) {
   }
 }
 
-/** Flights two people share: same flight number on the same UTC departure date. [{ flt, date, from, to }] */
-export function sharedFlights(a, b) {
-  const key = s => `${s.flt}|${s.dep.slice(0, 10)}`
-  const mine = new Map()
-  for (const d of a.duties) for (const s of d.sectors) if (!s.dh) mine.set(key(s), s)
+// runs of consecutive dates that pass the test: [[first, last], …]
+function runs(dates, test) {
   const out = []
-  for (const d of b.duties) for (const s of d.sectors) {
-    const m = !s.dh && mine.get(key(s))
-    if (m) out.push({ flt: s.flt, date: s.dep.slice(0, 10), from: s.from, to: s.to })
+  let open = false
+  for (const d of dates) {
+    if (!test(d)) { open = false; continue }
+    if (open) out[out.length - 1][1] = d
+    else out.push([d, d])
+    open = true
   }
-  return out.sort((x, y) => x.date.localeCompare(y.date))
+  return out
+}
+
+export const runLength = ([from, to]) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1
+
+/** The month as it stands at nowMs: hours flown and to go, stretches off and at work, where you go most, longest flight. */
+export function monthStory(r, nowMs) {
+  const dates = periodDates(r)
+  const base = r.person?.base
+  let flownMin = 0, toGoMin = 0, longest = null
+  const left = new Set()
+  const places = new Map()
+  for (const d of r.duties) {
+    if (d.kind !== 'flight' || d.date < dates[0] || d.date > dates[dates.length - 1]) continue
+    for (const s of d.sectors) {
+      if (s.dh) continue
+      const m = s.block ?? min(s.dep, s.arr)
+      if (Date.parse(s.arr) <= nowMs) flownMin += m
+      else { toGoMin += m; left.add(d.date) }
+      if (s.to !== base) places.set(s.to, (places.get(s.to) ?? 0) + 1)
+      if (!longest || m > longest.min) longest = { min: m, port: s.to === base ? s.from : s.to }
+    }
+  }
+  const cells = new Map(dates.map(d => [d, dayCell(r, d)]))
+  return {
+    flownMin, toGoMin, flyingLeft: [...left].sort(), longest, places: top(places, 5),
+    offRuns: runs(dates, d => FREE_KINDS.has(cells.get(d).kind)),
+    workRuns: runs(dates, d => cells.get(d).busy),
+  }
+}
+
+/** The dates of a month as calendar weeks, Monday first: cells are a date or null. */
+export function calendarCells(dates) {
+  if (!dates.length) return []
+  return [...Array((new Date(`${dates[0]}T00:00:00Z`).getUTCDay() + 6) % 7).fill(null), ...dates]
 }

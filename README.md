@@ -48,7 +48,7 @@ CAAM CAD 1901 flight and duty time limitations.
 ### 👥 Roster
 Compare crew schedules. Import your own roster PDF (the master) and rosters other crew sent you (up to 10; Batik Air and Firefly).
 - Read on the device; backed up under your sync code
-- Live status side by side, the month with common days off, statistics, your own expiry dates
+- Live status side by side, the month with common days off, month-by-month statistics, your own expiry dates
 - The master's duties: per-duty CAAM CAD 1901 check, Duty Log prefill, calendar (.ics) export, Home Next duty widget
 
 ### 🛫 Duty Log

@@ -4,7 +4,8 @@ import RollDigits from '../../RollDigits'
 import ModeStrip from '../../components/ModeStrip'
 import ConfirmDeleteModal from '../../components/ConfirmDeleteModal'
 import Collapse from '../../components/Collapse'
-import { useRosterStore, MAX_ROSTERS } from './store/rosterStore'
+import { useRosterStore } from './store/rosterStore'
+import { personKey, recordsOf, mergeMonths, defaultMonth } from '../../utils/rosterMonths'
 import { syncRosters } from './services/rosterCloud'
 import { freeTogether, baseTzOf, compareCount, narrowColumns } from '../../utils/rosterCompare'
 import { msToLocal } from '../../utils/rosterTime'
@@ -20,6 +21,7 @@ import MonthTable from './components/MonthTable'
 import DutyDetail from './components/DutyDetail'
 import ImportSheet from './components/ImportSheet'
 import StatsTab from './components/StatsTab'
+import MonthArrows from './components/MonthArrows'
 import ExpiryTab from './components/ExpiryTab'
 
 const mono = 'var(--cb-font-mono)'
@@ -28,7 +30,7 @@ const ROOT = { fontFamily: mono, letterSpacing: '0.04em' }
 const TABS = [{ id: 'roster', label: 'ROSTER' }, { id: 'stats', label: 'STATISTICS' }, { id: 'expiry', label: 'EXPIRY' }]
 const HIDDEN_KEY = 'cp_roster_crew_hidden'
 const LIST_PX = 344 // the crew list beside the month, with its gap
-const STATS_MAX_PX = 1078 // Statistics' columns are counted as for the widest page it had before (960px)
+const STATS_TWO_PX = 640 // Statistics puts the calendar beside the cards from this width
 
 // The module's own width in app px; null until it has been measured (before the first paint).
 function useWidth(ref) {
@@ -109,6 +111,7 @@ export default function RosterModule() {
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(HIDDEN_KEY) === '1' } catch (_) { return false } })
   const [openRows, setOpenRows] = useState({}) // record id -> details open
   const [all, setAll] = useState(false)
+  const [picked, setPicked] = useState(null) // the month chosen with the arrows; null = the one to open on
 
   useEffect(() => { if (!ready) load() }, [ready, load])
 
@@ -128,19 +131,27 @@ export default function RosterModule() {
     return () => document.removeEventListener('visibilitychange', back)
   }, [ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const master = masterId ? records[masterId] : null
-  const others = order.map(id => records[id]).filter(Boolean)
+  // "you" and everyone else are people; each has one record per month imported
+  const main = masterId ? records[masterId] : null
+  const stored = [main, ...order.map(id => records[id])].filter(Boolean)
+  const keys = [...new Set(stored.map(r => personKey(r.roster)))]
+  const people = keys.map(key => recordsOf(stored, key))
+  const months = (people[0] ?? []).map(r => r.roster.month)
+  const baseTz = main ? baseTzOf(main.roster) : 'Asia/Kuala_Lumpur'
+  const todayIso = msToLocal(nowMs, baseTz).date
+  const month = months.includes(picked) ? picked : defaultMonth(months, todayIso.slice(0, 7))
+  const ofMonth = recs => recs.find(r => r.roster.month === month)
+  const master = main ? ofMonth(people[0]) : null
+  const others = people.slice(1).map(ofMonth).filter(Boolean) // those with a roster for the month shown
+  // the crew list shows everyone, and what they are doing now whichever month is shown
+  const crew = people.map(recs => ({ ...(ofMonth(recs) ?? recs[recs.length - 1]), roster: mergeMonths(recs) }))
   const side = landscape && width >= 820 // the crew list beside the month
   const full = side && hidden
   const tableWidth = side && !hidden ? width - LIST_PX : width
   const compared = others.slice(0, compareCount(tableWidth, others.length, { phone: !side && width < 600, full }))
   const recs = master ? [master, ...compared] : []
-  // Statistics keeps its own count: it does not follow the table to ten columns
-  const statRecs = master ? [master, ...others.slice(0, compareCount(Math.min(width, STATS_MAX_PX), others.length, { phone: width < 600 }))] : []
   const colorOf = id => personColor(records[id]?.color ?? 0)
 
-  const baseTz = master ? baseTzOf(master.roster) : 'Asia/Kuala_Lumpur'
-  const todayIso = msToLocal(nowMs, baseTz).date
   const freeNext = useMemo(() => {
     if (recs.length < 2) return null
     const next = freeTogether(recs.map(r => r.roster)).find(d => d >= todayIso)
@@ -154,11 +165,12 @@ export default function RosterModule() {
     try { localStorage.setItem(HIDDEN_KEY, hidden ? '0' : '1') } catch (_) { /* private mode: for this visit only */ }
   }
 
-  // the row pops out first (1x), then the roster goes
+  // the row pops out first (1x), then the person goes, every month of theirs
   const confirmRemove = (id) => {
+    const ids = recordsOf(stored, personKey(records[id].roster)).map(r => r.id)
     setRemoving(null)
     setLeavingId(id)
-    setTimeout(() => { remove(id); setLeavingId(null) }, animDurationMs())
+    setTimeout(async () => { for (const x of ids) await remove(x); setLeavingId(null) }, animDurationMs())
   }
 
   const confirmRemoveExpiry = (id) => {
@@ -246,10 +258,10 @@ export default function RosterModule() {
     <span key={freeNext ?? ''} className="cp-roster-fade">✦ FREE TOGETHER: {freeNext ? <span style={{ color: 'var(--cp-green)' }}>{freeNext}</span> : 'none left this month'}</span>
   )
   const list = (
-    <CrewList people={[master, ...others]} comparedIds={recs.map(r => r.id)} colorOf={colorOf} nowMs={nowMs} side={side} wide={!side && width >= 600}
+    <CrewList people={crew} comparedIds={recs.map(r => r.id)} colorOf={colorOf} nowMs={nowMs} side={side} wide={!side && width >= 600}
       openRows={openRows} onToggle={(id, open) => setOpenRows(o => ({ ...o, [id]: open }))} all={all} onAll={() => setAll(a => !a)}
       leavingId={leavingId} onPick={bringToFront} onMakeMaster={makeMaster} onRemove={setRemoving} onIcs={downloadIcs}
-      onImport={() => fileRef.current?.click()} importDisabled={busy || Object.keys(records).length >= MAX_ROSTERS} free={free} />
+      onImport={() => fileRef.current?.click()} importDisabled={busy} free={free} />
   )
 
   return (
@@ -268,24 +280,26 @@ export default function RosterModule() {
             </>
           )}
         </div>
+        {(tab === 'roster' || tab === 'stats') && <MonthArrows month={month} months={months} onChange={setPicked} />}
         <div key={tab} className={`cp-roster-tab ${tabAnim.className ?? ''}`} style={tabAnim.style}>
           {tab === 'roster' && width !== null && (
             <div className={`cp-roster-body${side ? ' is-side' : ''}`}>
               {side ? <Collapse horizontal open={!hidden} style={{ flexShrink: 0 }}><div className="cp-roster-side">{list}</div></Collapse> : list}
               <div className="cp-roster-month">
-                <MonthTable recs={recs} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(tableWidth, recs.length)} status={full}
-                  onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === masterId })} />
+                <MonthTable key={master.id} recs={recs} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(tableWidth, recs.length)} status={full}
+                  onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === master.id })} />
               </div>
             </div>
           )}
-          {tab === 'stats' && <StatsTab recs={statRecs} others={others} todayIso={todayIso} />}
+          {tab === 'stats' && width !== null && <StatsTab key={master.id} rec={master} todayIso={todayIso} nowMs={nowMs} wide={width >= STATS_TWO_PX}
+            onOpen={(rec, cell) => setDetail({ rec, cell, master: true })} />}
           {tab === 'expiry' && <ExpiryTab list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onRemove={confirmRemoveExpiry} />}
         </div>
       </div>
       {syncLine}
       <DutyDetail detail={detail} onClose={() => setDetail(null)} onOpenLog={openInDutyLog} />
       <ImportSheet results={results} onClose={() => setResults(null)} />
-      <ConfirmDeleteModal open={!!removing} what="roster" name={removing ? records[removing]?.roster.person?.name : ''}
+      <ConfirmDeleteModal open={!!removing} what="roster" name={removing && records[removing] ? `${records[removing].roster.person?.name} · ${recordsOf(stored, personKey(records[removing].roster)).length} month(s)` : ''}
         onConfirm={() => confirmRemove(removing)} onCancel={() => setRemoving(null)} />
     </div>
   )

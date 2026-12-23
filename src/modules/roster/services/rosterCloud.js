@@ -5,7 +5,8 @@
 import { fetchTimeout } from '../../../utils/fetchTimeout'
 import useDutyLogStore from '../../dutylog/store/dutylogStore'
 import { readRosterPdf, PARSER_VERSION } from '../../../utils/rosterParse'
-import { useRosterStore, MAX_ROSTERS } from '../store/rosterStore'
+import { useRosterStore } from '../store/rosterStore'
+import { overPeople } from '../../../utils/rosterMonths'
 import { SETTINGS_ID, syncId, toB64, fromB64, mergeSettings, droppedByDeletion, toPull, toPush, staleRemote } from '../../../utils/rosterSync'
 
 async function call(code, method, id, body, label) {
@@ -48,11 +49,10 @@ async function pass() {
 
   let pulled = 0
   for (const item of toPull(items, store().records, removed)) {
-    if (Object.keys(store().records).length >= MAX_ROSTERS) break
     try {
       const pdf = fromB64((await call(code, 'GET', item.id)).text)
       const roster = await readRosterPdf(pdf.slice(0))
-      if (roster.error) continue
+      if (roster.error || overPeople(Object.values(store().records), roster)) continue
       await store().storeRecord({ id: `${roster.airline}:${roster.person?.staffNo || roster.person?.name || '?'}:${roster.month}`, roster, pdf, v: PARSER_VERSION, addedAt: item.sentAt })
       pulled++
     } catch (_) { /* one bad entry must not stop the others */ }

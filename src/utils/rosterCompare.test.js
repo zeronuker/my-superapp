@@ -158,10 +158,22 @@ describe('rosterStats', () => {
     expect(s.nightDuties).toBeGreaterThan(0)
     expect(s.longestMin).toBeGreaterThan(s.dutyMin / s.flightDuties)
   })
-  it('finds flights two rosters share', async () => {
-    const { sharedFlights } = await import('./rosterStats.js')
-    const shared = sharedFlights(AR, NCK)
-    expect(shared.every(f => f.flt && f.date)).toBe(true)
+})
+
+describe('monthStory', () => {
+  it('splits the month into flown and to go, and finds stretches off and at work', async () => {
+    const { monthStory, calendarCells, rosterStats, runLength } = await import('./rosterStats.js')
+    const before = monthStory(AR, Date.parse('2026-11-30T00:00:00Z'))
+    const after = monthStory(AR, Date.parse('2027-01-02T00:00:00Z'))
+    expect(before.flownMin).toBe(0)
+    expect(after.toGoMin).toBe(0)
+    expect(before.toGoMin).toBe(after.flownMin)
+    expect(after.flownMin).toBe(rosterStats(AR).blockMin)
+    expect(after.offRuns.flatMap(run => run).every(d => !dayCell(AR, d).busy)).toBe(true)
+    expect(after.workRuns.every(run => runLength(run) >= 1)).toBe(true)
+    expect(after.places.length).toBeGreaterThan(0)
+    // 1 Dec 2026 is a Tuesday: one empty cell before it
+    expect(calendarCells(['2026-12-01', '2026-12-02'])).toEqual([null, '2026-12-01', '2026-12-02'])
   })
 })
 

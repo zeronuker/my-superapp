@@ -9,6 +9,9 @@ const pad = n => String(n).padStart(2, '0')
 /** 'KUL' -> 'Asia/Kuala_Lumpur', or null for an airport we do not know. */
 // Airports the airport list lacks (Chengdu Tianfu opened in 2021).
 const EXTRA_ZONES = { TFU: 'Asia/Shanghai', DAC: 'Asia/Dhaka' }
+/** 'DPS' -> 'Kuta' (the airport's city, without the district), else the code itself. */
+export const cityOfIata = iata => AIRPORTS[IATA[iata]]?.city?.split(/[,(/]/)[0].trim() || iata
+
 export function zoneOfIata(iata) {
   const code = String(iata || '').toUpperCase()
   const icao = IATA[code]
