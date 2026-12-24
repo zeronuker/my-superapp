@@ -5,10 +5,11 @@ import { SETTINGS_ID } from './rosterSync.js'
 
 export const MAX_VIEW_CODES = 5
 
-/** The codes list with this one in it: a code already there keeps its place (and takes the new name). [{ code, name }] */
-export function rememberCode(list, code, name) {
-  if (list.some(c => c.code === code)) return list.map(c => (c.code === code ? { code, name } : c))
-  return [...list, { code, name }].slice(-MAX_VIEW_CODES)
+/** The codes list with this one in it: a code already there keeps its place (and takes the new name). `seed` draws the owner's face.
+ *  [{ code, name, seed }] */
+export function rememberCode(list, code, name, seed) {
+  if (list.some(c => c.code === code)) return list.map(c => (c.code === code ? { code, name, seed } : c))
+  return [...list, { code, name, seed }].slice(-MAX_VIEW_CODES)
 }
 
 /** 'CAPT' for its chip; two codes of the same owner are told apart by the code's last four. */

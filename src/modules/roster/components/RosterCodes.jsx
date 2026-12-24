@@ -1,21 +1,24 @@
 // Viewing other sync codes: the row that switches between your roster and theirs, and the box to add a code.
-const mono = 'var(--cb-font-mono)'
+import PixelAvatar from './PixelAvatar'
 
-const chip = on => ({
-  display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0, fontSize: 10, letterSpacing: '0.08em', padding: '8px 10px',
-  boxShadow: 'var(--cp-key)', ...(on ? { color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)' } : {}),
+const keycap = (on, square) => ({
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, minWidth: 0, flexShrink: 0, padding: 0, borderRadius: square ? 4 : '50%',
+  boxShadow: on ? '0 0 0 2px var(--cp-acc), var(--cp-key)' : 'var(--cp-key)', ...(on ? { color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)' } : {}),
 })
+const QR = 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 20h1M17 20v1M20 14v3'
 
-export function CodeRow({ chips, current, hasOwn, onPick, onAdd }) {
-  const button = (key, on, label, click) => (
-    <button key={key} type="button" className="cp-btn cp-roster-fade" aria-pressed={on} onClick={click} style={chip(on)}>{label}</button>
+export function CodeRow({ chips, current, own, onPick, onAdd }) {
+  const button = (key, on, label, click, inside, square) => (
+    <button key={key} type="button" className="cp-btn cp-roster-fade" aria-pressed={on} aria-label={label} title={label} onClick={click} style={keycap(on, square)}>{inside}</button>
   )
+  const face = (person, square) => <span style={{ display: 'flex', width: '100%', height: '100%', borderRadius: square ? 4 : '50%', overflow: 'hidden' }}><PixelAvatar person={person} square={square} /></span>
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, minWidth: 0 }}>
-      {hasOwn && button('own', !current, 'MY ROSTER', () => onPick(null))}
+      {own && button('own', !current, 'My roster', () => onPick(null), face(own, true), true)}
       {/* tapping the open one closes it */}
-      {chips.map(c => button(c.code, current === c.code, c.label, () => onPick(current === c.code ? null : c.code)))}
-      {button('add', false, '+ CODE', onAdd)}
+      {chips.map(c => button(c.code, current === c.code, c.label, () => onPick(current === c.code ? null : c.code), face({ staffNo: c.seed, name: c.name })))}
+      {button('add', false, 'Add a sync code', onAdd,
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={QR} /></svg>)}
     </div>
   )
 }

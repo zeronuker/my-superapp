@@ -142,7 +142,7 @@ export default function RosterModule() {
   const wanted = useRef(null) // the code asked for last: an older answer is dropped
   const hasOwn = !!masterId
   const viewing = !!viewCode
-  const chips = codes.map(c => ({ code: c.code, label: chipName(codes, c) }))
+  const chips = codes.map(c => ({ ...c, label: chipName(codes, c) }))
 
   const keepCodes = (list) => { setCodes(list); saveCodes(list) }
   const loadView = async (code, fresh) => {
@@ -154,8 +154,9 @@ export default function RosterModule() {
       if (wanted.current !== code) return
       setView({ code, ...got })
       setViewCode(code)
-      const owner = firstName(got.records[got.masterId].roster.person?.name ?? 'ROSTER').toUpperCase()
-      keepCodes(rememberCode(loadCodes(), code, owner))
+      const person = got.records[got.masterId].roster.person
+      const owner = firstName(person?.name ?? 'ROSTER').toUpperCase()
+      keepCodes(rememberCode(loadCodes(), code, owner, person?.staffNo || person?.name))
       if (fresh) { setAdding(false); setCodeInput(''); setTab('roster') }
     } catch (e) {
       if (wanted.current === code) setViewError(e.message)
@@ -278,7 +279,7 @@ export default function RosterModule() {
 
   if (!ready) return <div ref={rootRef} style={ROOT}>{header}<TabLoading compact /></div>
 
-  const codeRow = (viewing || codes.length > 0 || hasOwn) && <CodeRow chips={chips} current={viewCode} hasOwn={hasOwn} onPick={pickCode} onAdd={() => { setViewError(''); setAdding(true) }} />
+  const codeRow = (viewing || codes.length > 0 || hasOwn) && <CodeRow chips={chips} current={viewCode} own={records[masterId]?.roster.person} onPick={pickCode} onAdd={() => { setViewError(''); setAdding(true) }} />
   const boxProps = { chips, value: codeInput, onChange: setCodeInput, onView: viewTyped, onScan: () => { setAdding(false); setScanning(true) }, onForget: forgetCode, busy: viewBusy, error: viewError }
   const codeWindows = (
     <>
@@ -356,7 +357,7 @@ export default function RosterModule() {
           {(shownTab === 'roster' || shownTab === 'stats') && (
             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
               {codeRow}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginLeft: 'auto', flex: phone ? '1 1 240px' : undefined }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginLeft: 'auto', flex: phone ? '1 1 170px' : undefined }}>
                 <div style={{ minWidth: 0, flex: phone ? 1 : undefined }}>
                   <MonthPicker month={month} months={months} thisMonth={defaultMonth(months, todayIso.slice(0, 7))} short={phone} onChange={setPicked} />
                 </div>
