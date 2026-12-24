@@ -26,7 +26,7 @@ import { CodeRow, CodeBox } from './components/RosterCodes'
 import Sheet from './components/Sheet'
 import QrScanner from '../dutylog/components/QrScanner'
 import { CODE_RE } from '../dutylog/services/sync'
-import { fetchView, loadCodes, saveCodes } from './services/rosterViewCloud'
+import { fetchView, loadCodes, saveCodes, loadOpen, saveOpen } from './services/rosterViewCloud'
 import { rememberCode, chipName } from '../../utils/rosterView'
 
 const mono = 'var(--cb-font-mono)'
@@ -154,6 +154,7 @@ export default function RosterModule() {
       if (wanted.current !== code) return
       setView({ code, ...got })
       setViewCode(code)
+      saveOpen(code)
       const owner = firstName(got.records[got.masterId].roster.person?.name ?? 'ROSTER').toUpperCase()
       keepCodes(rememberCode(loadCodes(), code, owner))
       if (fresh) { setAdding(false); setCodeInput(''); setTab('roster') }
@@ -170,7 +171,7 @@ export default function RosterModule() {
   }
   const pickCode = (code) => {
     setViewError('')
-    if (!code) { wanted.current = null; setViewBusy(false); setViewCode(null); return }
+    if (!code) { wanted.current = null; setViewBusy(false); setViewCode(null); saveOpen(null); return }
     setViewCode(code)
     setTab('roster')
     loadView(code)
@@ -183,9 +184,10 @@ export default function RosterModule() {
   const scanned = useRef(null)
   scanned.current = (data) => { setScanning(false); setCodeInput(data ?? ''); setAdding(true); viewTyped(data ?? '') }
   const onScanned = useCallback(data => scanned.current(data), [])
-  // a device with no roster of its own opens on the first code it remembers
+  // a device with no roster of its own goes back to the code it was viewing, unless that view was closed
   useEffect(() => {
-    if (ready && !hasOwn && viewCode === undefined && codes.length) pickCode(codes[0].code)
+    const open = loadOpen()
+    if (ready && !hasOwn && viewCode === undefined && codes.some(c => c.code === open)) pickCode(open)
   }, [ready]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const back = () => { if (document.visibilityState === 'visible' && viewCode) loadView(viewCode) }
@@ -291,8 +293,9 @@ export default function RosterModule() {
     </>
   )
   const viewNote = viewing && (
-    <div key={viewCode} className="cp-roster-fade" style={{ border: `1px solid ${viewError ? 'var(--cp-red)' : 'var(--cp-orange)'}`, color: viewError ? 'var(--cp-red)' : 'var(--cp-orange)', borderRadius: 4, padding: '7px 10px', fontSize: 10, letterSpacing: '0.1em', marginBottom: 12 }}>
-      {viewError ? `COULD NOT LOAD · ${viewError}` : `VIEW ONLY · ${viewCode}${viewBusy ? ' · LOADING…' : ''}`}
+    <div key={viewCode} className="cp-roster-fade" style={{ border: `1px solid ${viewError ? 'var(--cp-red)' : 'var(--cp-orange)'}`, color: viewError ? 'var(--cp-red)' : 'var(--cp-orange)', borderRadius: 4, padding: '5px 6px 5px 10px', fontSize: 10, letterSpacing: '0.1em', marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+      <span style={{ minWidth: 0 }}>{viewError ? `COULD NOT LOAD · ${viewError}` : `VIEW ONLY · ${viewCode}${viewBusy ? ' · LOADING…' : ''}`}</span>
+      <button type="button" className="cp-btn" onClick={() => pickCode(null)} style={{ boxShadow: 'var(--cp-key)', flexShrink: 0, fontSize: 10, padding: '7px 10px' }}>CLOSE VIEW</button>
     </div>
   )
 
