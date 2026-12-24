@@ -8,7 +8,7 @@ import { useGlide } from './useGlide'
 // (The Calculator and B737 Performance still carry their own copy of this markup.)
 export default function ModeStrip({ options, value, onChange, marginBottom = 20 }) {
   // One highlight glides to the chosen tab (useGlide); the tabs themselves stay plain.
-  const { rowRef, indicator } = useGlide(value)
+  const { rowRef, indicator } = useGlide(value, { box: true })
   const tint = options.find(o => o.id === value)?.color
   return (
     <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom }}>
@@ -38,7 +38,7 @@ export default function ModeStrip({ options, value, onChange, marginBottom = 20 
               background: 'transparent',
               color: on ? tone : 'var(--cp-dim)',
               transition: 'all 0.12s',
-              display: 'flex', alignItems: 'center', gap: 6,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
               whiteSpace: 'nowrap', flexShrink: 0, position: 'relative', zIndex: 1,
             }}>
               {icon && <TabIcon id={id} emoji={icon} size={13} />}

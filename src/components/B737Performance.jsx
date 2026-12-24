@@ -43,7 +43,7 @@ export default function B737Performance({ animStyle }) {
           padding: 3,
           gap: 3,
           maxWidth: '100%',
-          overflowX: 'auto',
+          flexWrap: 'wrap', // four long names: a second line rather than a cut-off tab
         }}>
           {indicator}
           {MODES.map(({ id, label, icon }) => (
@@ -67,6 +67,7 @@ export default function B737Performance({ animStyle }) {
                 transition: 'all 0.12s',
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: 4,
                 whiteSpace: 'nowrap',
                 flexShrink: 0,

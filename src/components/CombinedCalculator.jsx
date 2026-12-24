@@ -77,6 +77,7 @@ export default function CombinedCalculator({ animStyle, modes = MODES.map(m => m
                 transition: 'all 0.12s',
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: 4,
                 whiteSpace: 'nowrap',
                 flexShrink: 0,

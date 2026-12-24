@@ -16,24 +16,29 @@ export function useGlide(active, { underline = false, box = false } = {}) {
     if (!row) return // a row that is only shown sometimes
     const measure = () => {
       const el = row.querySelector('[aria-selected="true"]')
-      // Position from on-screen rects, converted back to the row's own pixels with the tab's rendered/layout width
-      // ratio. offsetLeft/offsetTop are not reliable under the app's CSS `zoom` (Font size setting): iPad Safari
-      // returns them already scaled, which pushed the highlight off its tab. offsetWidth is fine there.
+      // Every figure comes from on-screen rects and is stored as a PERCENT of the row, so it holds whatever the app's
+      // CSS `zoom` is (Text size, and the 0.82 card on a landscape iPad): iPad Safari reports offsetLeft / offsetWidth
+      // and rects in different sizes there, which put the highlight off its tab and clipped it on the last one.
       let next = null
-      if (el) {
-        const rr = row.getBoundingClientRect(), tr = el.getBoundingClientRect()
-        const k = el.offsetWidth ? tr.width / el.offsetWidth : 1
-        const px = n => Math.round(n * 10) / 10
-        next = { left: px((tr.left - rr.left) / k + row.scrollLeft), // + scrollLeft: a strip wider than its box scrolls
-          width: el.offsetWidth, bottom: px((tr.bottom - rr.top) / k), top: px((tr.top - rr.top) / k), height: el.offsetHeight }
+      const rr = row.getBoundingClientRect()
+      if (el && rr.width && rr.height) {
+        const tr = el.getBoundingClientRect(), cs = getComputedStyle(row)
+        const [bl, br, bt, bb] = ['Left', 'Right', 'Top', 'Bottom'].map(side => parseFloat(cs[`border${side}Width`]) || 0)
+        const w = rr.width - bl - br, h = rr.height - bt - bb // the padding box: what an absolute child's % is of
+        const pc = n => Math.round(n * 1e5) / 1e3
+        // a strip wider than its box scrolls: add how far, as its own ratio
+        next = { left: pc((tr.left - rr.left - bl) / w + (row.scrollLeft / row.clientWidth || 0)), width: pc(tr.width / w),
+          top: pc((tr.top - rr.top - bt) / h), height: pc(tr.height / h), bottom: pc((tr.bottom - rr.top - bt) / h) }
       }
-      setInd(p => (p && next && p.left === next.left && p.width === next.width && p.bottom === next.bottom && p.height === next.height ? p : next))
+      setInd(p => (p && next && Object.keys(next).every(k => p[k] === next[k]) ? p : next))
     }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(row)
+    row.querySelectorAll('[role="tab"]').forEach(t => ro.observe(t))
     document.fonts?.ready.then(measure)
-    return () => ro.disconnect()
+    document.addEventListener('animationend', measure, true) // a window or tool that flipped or zoomed in
+    return () => { ro.disconnect(); document.removeEventListener('animationend', measure, true) }
   }, [active]) // tab or badge width changes are caught by the ResizeObserver
 
   useEffect(() => { setArmed(true) }, [])
@@ -41,8 +46,9 @@ export function useGlide(active, { underline = false, box = false } = {}) {
   const cls = underline ? 'cp-sub-ind' : 'cp-bf-ind'
   const indicator = ind && (
     <i className={`${cls}${armed ? ` ${cls}-go` : ''}`} aria-hidden="true"
-      style={box ? { width: ind.width, height: ind.height, top: -1, bottom: 'auto', transform: `translate(${ind.left}px, ${ind.top}px)` }
-        : { width: ind.width, transform: underline ? `translate(${ind.left}px, ${ind.bottom - 2}px)` : `translateX(${ind.left}px)` }} />
+      style={{ left: `${ind.left}%`, width: `${ind.width}%`,
+        ...(box && { top: `${ind.top}%`, height: `${ind.height}%`, bottom: 'auto' }),
+        ...(underline && { top: `calc(${ind.bottom}% - 2px)` }) }} />
   )
   return { rowRef, indicator }
 }

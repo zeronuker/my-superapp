@@ -142,14 +142,14 @@ button[style*="var(--cp-key)"]:disabled { --cp-key: 0 0 0 transparent; }
   border-radius: 4px 4px 0 0;
   box-shadow: var(--oxy-hi), 0 8px 22px color-mix(in srgb, var(--cp-acc) 20%, transparent);
 }
-.cp-bf-ind-go { transition: transform calc(var(--oxy-d) * 2.2) var(--oxy-spring), width calc(var(--oxy-d) * 1.8) var(--oxy-ease); }
+.cp-bf-ind-go { transition: left calc(var(--oxy-d) * 2.2) var(--oxy-spring), top calc(var(--oxy-d) * 2.2) var(--oxy-spring), width calc(var(--oxy-d) * 1.8) var(--oxy-ease); }
 .cp-bf-tab:hover { color: var(--cp-muted) !important; }
 
 /* Underline variant of useGlide (`underline`): the accent underline glides (and follows onto a wrapped line) */
 .cp-sub-ind {
   position: absolute; left: 0; top: 0; height: 2px; z-index: 0; pointer-events: none; background: var(--cp-acc);
 }
-.cp-sub-ind-go { transition: transform calc(var(--oxy-d) * 2.2) var(--oxy-spring), width calc(var(--oxy-d) * 1.8) var(--oxy-ease); }
+.cp-sub-ind-go { transition: left calc(var(--oxy-d) * 2.2) var(--oxy-spring), top calc(var(--oxy-d) * 2.2) var(--oxy-spring), width calc(var(--oxy-d) * 1.8) var(--oxy-ease); }
 
 /* ── 10. Live-alert pill: a dot grows into a pill, holds, shrinks back (LiveAlert.jsx) ── */
 .live-alert {
