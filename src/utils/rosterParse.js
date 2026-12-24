@@ -2,12 +2,15 @@
 // result against the figures the roster prints about itself. Nothing is dropped silently:
 // anything not understood or not adding up goes into `issues` for the import sheet.
 import { pdfToItems } from './pdfText.js'
+import { periodDates, dayCell } from './rosterCompare.js'
+import { wholeDay } from './rosterBatik.js'
+import { zoneOfIata } from './rosterTime.js'
 import { parseFirefly } from './rosterFirefly.js'
 import { parseBatikList } from './rosterBatikList.js'
 import { parseBatikGrid } from './rosterBatikGrid.js'
 
 /** Bump when a parser changes: stored rosters are then read again from their saved PDF. */
-export const PARSER_VERSION = 3
+export const PARSER_VERSION = 4
 
 /** 'firefly' | 'batik-grid' | 'batik-list' | null, from the page's own header text. */
 export function detectRosterFormat(items) {
@@ -53,13 +56,45 @@ export function checkRoster(r) {
   return out
 }
 
-/** items from pdfToItems -> a roster, or { error } when the layout is not one we know. */
+/**
+ * A duty a parser saw but could not read must never leave its day looking free. `unread` holds its dates; null = the date
+ * itself was not read, so every day of the period with nothing on it is suspect (only Firefly, which prints every day).
+ */
+function keepUnread(r, unread) {
+  const tz = zoneOfIata(r.person?.base) ?? 'Asia/Kuala_Lumpur'
+  const dates = new Set(unread.filter(Boolean))
+  if (unread.includes(null)) for (const d of periodDates(r)) if (dayCell(r, d).kind === 'none') dates.add(d)
+  for (const date of dates) {
+    if (dayCell(r, date).busy) continue
+    const span = wholeDay(date, tz)
+    r.duties.push({ date, kind: 'other', code: 'UNREAD', label: null, report: span.start, release: span.end, sectors: [], crew: [], flags: '' })
+  }
+  r.duties.sort((a, b) => a.report.localeCompare(b.report))
+}
+
+const NOT_READ = 'This roster could not be read. Nothing was saved and your other rosters are unchanged. Please send the PDF so it can be fixed.'
+
+/** items from pdfToItems -> a roster, or { error } when it cannot be read. */
 export function parseRoster(items) {
   const format = detectRosterFormat(items)
   if (!format) return { error: 'This PDF is not a roster layout the app knows yet (Batik Air and Firefly are supported).' }
-  const r = format === 'firefly' ? parseFirefly(items) : format === 'batik-grid' ? parseBatikGrid(items) : parseBatikList(items)
-  r.issues = [...r.issues, ...checkRoster(r)]
-  return r
+  try {
+    const r = format === 'firefly' ? parseFirefly(items) : format === 'batik-grid' ? parseBatikGrid(items) : parseBatikList(items)
+    // without its dates and duties there is nothing to file it under
+    if (!r.month || !periodDates(r).length) return { error: NOT_READ }
+    const checks = checkRoster(r)
+    const unread = r.unread ?? []
+    // Firefly's own count says a duty is missing although every block seemed to be read
+    const count = k => r.duties.filter(d => d.kind === k).length
+    const short = r.format === 'firefly' && [['flight', 'flightDuties'], ['standby', 'standby'], ['off', 'off'], ['leave', 'leave']].some(([k, p]) => count(k) < r.printed?.[p])
+    keepUnread(r, short ? [...unread, null] : unread)
+    delete r.unread
+    if (!r.duties.length) return { error: NOT_READ }
+    r.issues = [...r.issues, ...checks]
+    return r
+  } catch (e) {
+    return { error: `${NOT_READ} (${e.message})` }
+  }
 }
 
 /** A PDF file's bytes -> a roster (reads the text on the device; nothing is uploaded). */

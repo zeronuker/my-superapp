@@ -112,9 +112,10 @@ export function parseFirefly(items) {
   else if (groups.length) issues.push({ raw: `${groups.length} crew lists, ${operating.length} flights`, reason: 'Crew lists could not be matched to flights' })
 
   const duties = []
+  const unread = [] // dates of duties seen but not read (null: the date was not read either)
   let duty = null
   const num = (hm) => hmToMin(hm) ?? 0
-  for (const b of blocks) {
+  const addDuty = b => {
     const type = (b.type || '').trim()
     const kind = /^OP\b/.test(type) ? 'flight' : /^DH\b/.test(type) ? 'flight' : /^STB\b/.test(type) ? 'standby'
       : /^OFF\b/.test(type) ? 'off' : /^AL\b/.test(type) ? 'leave' : 'other'
@@ -122,7 +123,12 @@ export function parseFirefly(items) {
     const ed = b.zDates?.end ? yearFor(b.zDates.end) : sd
     const lsd = b.ldates?.start ? yearFor(b.ldates.start) : null
     const led = b.ldates?.end ? yearFor(b.ldates.end) : lsd
-    if (!sd || !b.ltimes || !lsd) { issues.push({ raw: `${type} ${b.flt || ''} ${b.route || ''}`.trim(), reason: 'Block is missing its times' }); continue }
+    if (!sd || !b.ltimes || !lsd) {
+      duty = null
+      unread.push(lsd ?? sd)
+      issues.push({ raw: `${type} ${b.flt || ''} ${b.route || ''}`.trim(), reason: 'Block is missing its times' })
+      return
+    }
     const start = dateTime(sd, b.zStart.slice(0, 5))
     const end = dateTime(ed, (b.zEnd || b.zStart).slice(0, 5))
     const reportIso = b.reportZ ? dateTime(yearFor(b.reportZ.date), b.reportZ.time) : null
@@ -134,7 +140,7 @@ export function parseFirefly(items) {
         date: lsd, kind, code: type, report: reportIso || start, release: end,
         reportLocal: b.ltimes.start?.slice(0, 5) ?? null, sectors: [], crew: b.crew ?? [],
       })
-      continue
+      return
     }
     const [from, to] = (b.route || '-').split('-')
     const sector = {
@@ -159,6 +165,13 @@ export function parseFirefly(items) {
     duty.release = end
     if (b.ftotal) duty.printedFlight = num(b.ftotal)
     for (const c of sector.crew) if (!duty.crew.some(k => k.id === c.id)) duty.crew.push(c)
+  }
+  for (const b of blocks) {
+    try { addDuty(b) } catch {
+      duty = null
+      unread.push(null)
+      issues.push({ raw: `${b.type || ''} ${b.flt || ''}`.trim(), reason: 'This duty could not be read' })
+    }
   }
 
   // printed statistics
@@ -189,6 +202,6 @@ export function parseFirefly(items) {
     period: { from: dates[0] ?? null, to: dates[dates.length - 1] ?? null },
     month: dates[0] ? dates[0].slice(0, 7) : null,
     days: markers.map((m, i) => ({ date: dates[i], n: m.n })),
-    duties, hotels: [], printed, issues,
+    duties, hotels: [], printed, issues, unread,
   }
 }

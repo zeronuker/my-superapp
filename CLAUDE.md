@@ -451,6 +451,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   their saved PDF on load). Roster shape: `{format, airline, person, period, month, duties[], hotels[], printed, issues[]}`; duty kinds
   flight / standby / training / off / leave / ro / awol / other (RO = request off = free; AWOL and unknown codes are busy and flagged
   "to check"; every row the parser could not read is in `issues` and shown on the import sheet, never dropped). Batik times are local
+  Rule for every parser: a duty it sees but cannot read goes in `unread` (its date, or null) and `rosterParse.keepUnread` turns
+  it into a busy 'UNREAD' day; one bad duty is caught on its own, never the whole file (`rosterParse.test.js` damages the fixtures to hold this).
   and turned to UTC through the airport's zone (`rosterTime.js`, airports.json + iata.json). Real roster PDFs are never committed:
   tests use anonymised pdf.js-item JSON in `utils/__fixtures__/`. Stored in IndexedDB `cb-rosters` (`rosters`: id `AIRLINE:staffNo:month`,
   `{roster, pdf, v, addedAt}`; `meta`: `order` = strip order + master, `expiry`, `sync`). Day logic is in the owner's base-local zone

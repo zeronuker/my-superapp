@@ -5,7 +5,7 @@
 // are matched in reading order instead (each starts with its PIC), which is exact.
 import { groupRows, globalY } from './rosterItems.js'
 import { zoneOfIata, localToMs, isoOf, addDays } from './rosterTime.js'
-import { readHeader, readStats, readHotels, parseCrewEntry, splitCrewByCentre, chainTimes, KIND_OF_CODE, wholeDay, dmyToIso } from './rosterBatik.js'
+import { readHeader, readStats, readHotels, safe, parseCrewEntry, splitCrewByCentre, chainTimes, KIND_OF_CODE, wholeDay, dmyToIso } from './rosterBatik.js'
 
 const FLIGHT = /^([A-Z]{2}\d{1,4})(?: \[([A-Z0-9]+)\])?$/
 const strip = s => s.replace(/⁺./g, '').trim()
@@ -15,6 +15,7 @@ const inX = (c, lo, hi) => c.x >= lo && c.x < hi
 export function parseBatikList(items) {
   const rows = groupRows(items)
   const issues = []
+  const unread = [] // dates of duties seen but not read
   const { person, period, generated } = readHeader(rows)
   const baseTz = zoneOfIata(person?.base) ?? 'Asia/Kuala_Lumpur'
 
@@ -47,7 +48,12 @@ export function parseBatikList(items) {
   const duties = []
   let above = []
   let pending = null
-  const orphan = rec => issues.push({ raw: rec.raw.slice(0, 80), reason: 'Flight not tied to a date row' })
+  // a flight with no date row of its own: the nearest date row says which day to hold
+  const orphan = rec => {
+    const near = recs.filter(x => x.date).sort((a, b) => Math.abs(a.y - rec.y) - Math.abs(b.y - rec.y))[0]
+    unread.push(near?.date ?? null)
+    issues.push({ raw: rec.raw.slice(0, 80), reason: 'Flight not tied to a date row' })
+  }
   for (const rec of recs) {
     if (rec.flight && !rec.date) {
       if (pending && pending.left > 0) { pending.duty.rows.push(rec); pending.left-- } else above.push(rec)
@@ -97,10 +103,10 @@ export function parseBatikList(items) {
   // 3. build the roster's duties
   const out = []
   let fi = 0
-  for (const d of duties) {
+  const addDuty = d => {
     const head = d.head
     if (!d.rows.length) {
-      const code = head.code
+      const code = head.code ?? 'UNREAD'
       const kind = KIND_OF_CODE(code)
       if (kind === 'other') issues.push({ raw: `${d.date} ${code}`, reason: `Duty code "${code}" is not known: shown as "to check"` })
       const station = /- ([A-Z]{3})$/.exec(head.detail || '')?.[1]
@@ -117,7 +123,7 @@ export function parseBatikList(items) {
         span = { start: t[0].iso, end: t[1].iso }
       } else span = wholeDay(d.date, tz)
       out.push({ date: d.date, kind, code, label: head.detail, report: span.start, release: span.end, sectors: [], crew: [], flags: d.flags })
-      continue
+      return
     }
     // flying duty
     const sectors = []
@@ -131,8 +137,9 @@ export function parseBatikList(items) {
     }
     if (!ok || !sectors.length || !d.head.report || !d.head.debrief) {
       if (ok) issues.push({ raw: d.date, reason: 'Flying duty has no report or debrief time' })
+      unread.push(d.date)
       fi++
-      continue
+      return
     }
     const evs = [{ iata: sectors[0].from, time: strip(d.head.report) }]
     for (const s of sectors) { evs.push({ iata: s.from, time: s.depT }); evs.push({ iata: s.to, time: s.arrT }) }
@@ -153,11 +160,19 @@ export function parseBatikList(items) {
       crew,
     })
   }
+  for (const d of duties) {
+    const before = fi
+    try { addDuty(d) } catch {
+      unread.push(d.date)
+      issues.push({ raw: d.date, reason: 'This duty could not be read' })
+      if (d.rows.length) fi = before + 1 // the next duty keeps its own crew list
+    }
+  }
 
   return {
     format: 'batik-list', airline: 'OD',
     person: person && { staffNo: person.staffNo, name: person.name, rank: person.rank, base: person.base, aircraft: person.aircraft },
     period, month: period?.from?.slice(0, 7) ?? null, generated,
-    days: [], duties: out, hotels: readHotels(rows), printed: readStats(rows), issues,
+    days: [], duties: out, hotels: safe(() => readHotels(rows), []), printed: safe(() => readStats(rows), {}), issues, unread,
   }
 }

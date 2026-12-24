@@ -4,6 +4,7 @@ import listA from './__fixtures__/roster-batik-list-a.json'
 import listB from './__fixtures__/roster-batik-list-b.json'
 import firefly from './__fixtures__/roster-firefly.json'
 import { detectRosterFormat, parseRoster } from './rosterParse.js'
+import { dayCell } from './rosterCompare.js'
 
 // Fixtures are the real December 2026 PDFs' text items with names and staff numbers replaced.
 const items = rows => rows.map(([str, x, y, w, page]) => ({ str, x, y, w, h: 8, page }))
@@ -87,7 +88,7 @@ describe('Batik calendar grid: made-up columns', () => {
   // one token per line down each day column, as the calendar prints them
   const grid = columns => {
     const at = (str, col, y) => ({ str, x: 40 + col * 40, y, w: 20, h: 8, page: 1 })
-    const out = [at('Personal Crew Schedule Report', 0, 700)]
+    const out = [at('Personal Crew Schedule Report', 0, 700), at('01/01/2026 - 31/01/2026', 0, 680)]
     for (let i = 0; i < 31; i++) out.push(at(`${String(i + 1).padStart(2, '0')}/01`, i, 500), at('Mon', i, 490))
     columns.forEach((tokens, i) => tokens.forEach((s, n) => out.push(at(s, i, 470 - n * 10))))
     return parseRoster(out)
@@ -101,6 +102,12 @@ describe('Batik calendar grid: made-up columns', () => {
 
   it('keeps a day with a start time and nothing else as busy, to check', () => {
     expect(grid([['13:45', '19:45']]).duties[0]).toMatchObject({ kind: 'other', sectors: [] })
+  })
+
+  it('keeps a flying duty it cannot read as a busy day, never a free one', () => {
+    const r = grid([['13:45', 'OD1', '15:00', 'KUL']])
+    expect(dayCell(r, '2026-01-01')).toMatchObject({ busy: true, kind: 'other' })
+    expect(r.duties[0]).toMatchObject({ code: 'UNREAD', date: '2026-01-01' })
   })
 
   it('carries a duty to the next day when it lands before midnight and flies again after', () => {
@@ -198,4 +205,40 @@ describe('Firefly', () => {
     expect(d.crew.length).toBe(5)
     expect(duty(r, '2026-12-25', 'off').crew).toEqual([])
   })
+})
+
+describe('a file that cannot be read at all', () => {
+  it('gives a plain message instead of crashing', () => {
+    const r = parseRoster(items([['Personal Crew Schedule Report', 0, 700, 20, 1]]))
+    expect(r.error).toMatch(/could not be read/)
+  })
+})
+
+describe('damaged rosters (stress)', () => {
+  const files = [['grid', grid], ['list A', listA], ['list B', listB], ['firefly', firefly]]
+  // the same "random" damage on every run
+  const random = seed => () => (seed = (seed * 48271) % 2147483647) / 2147483647
+
+  it.each(files)('%s: never crashes, whatever is missing from the page', (_, file) => {
+    const all = items(file)
+    for (let seed = 1; seed <= 150; seed++) {
+      const next = random(seed)
+      const share = [0.005, 0.03, 0.2][seed % 3]
+      const r = parseRoster(all.filter(() => next() > share))
+      if (!r.error) expect(r.duties.every(d => d.date && d.report && d.release)).toBe(true)
+    }
+  })
+
+  it.each(files)('%s: a duty time that goes missing never leaves a flying day looking free', (_, file) => {
+    const all = items(file)
+    const flying = [...new Set(parseRoster(all).duties.filter(d => d.kind === 'flight').map(d => d.date))]
+    const times = all.map((t, i) => (/^\d\d:\d\d/.test(t.str) ? i : -1)).filter(i => i >= 0)
+    const freed = []
+    for (const i of times) {
+      const r = parseRoster(all.filter((_, k) => k !== i))
+      if (r.error) continue
+      for (const date of flying) if (!dayCell(r, date).busy) freed.push(`${date} without ${all[i].str}`)
+    }
+    expect(freed).toEqual([])
+  }, 30000)
 })

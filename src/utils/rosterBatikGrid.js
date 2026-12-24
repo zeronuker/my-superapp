@@ -6,7 +6,7 @@
 // column. Crew comes from the "Other Crew" table below, matched by flight and UTC date.
 import { groupRows, globalY } from './rosterItems.js'
 import { zoneOfIata, dateOfMs } from './rosterTime.js'
-import { readHeader, readStats, readHotels, parseCrewEntry, chainTimes, KIND_OF_CODE, wholeDay, dmyToIso } from './rosterBatik.js'
+import { readHeader, readStats, readHotels, safe, parseCrewEntry, chainTimes, KIND_OF_CODE, wholeDay, dmyToIso } from './rosterBatik.js'
 
 const TIME = /^\d\d:\d\d$/
 const FLIGHT = /^[A-Z]{2}\d{1,4}$/
@@ -19,6 +19,7 @@ const star = s => s.startsWith('*')
 export function parseBatikGrid(items) {
   const rows = groupRows(items)
   const issues = []
+  const unread = [] // dates of duties seen but not read
   const { person, period, generated } = readHeader(rows)
   const baseTz = zoneOfIata(person?.base) ?? 'Asia/Kuala_Lumpur'
   const year = +(period?.from ?? '2026').slice(0, 4)
@@ -91,7 +92,7 @@ export function parseBatikGrid(items) {
     }
     if (carries) open.push(d)
   }
-  cols.forEach(col => {
+  const readColumn = col => {
     const t = col.tokens
     if (!t.length) return // nothing printed: a rest day with no duty
     const first = t[0].s
@@ -100,12 +101,12 @@ export function parseBatikGrid(items) {
       // the next day of a duty that runs past midnight (or a night standby)
       if (openStandby && t.length === 2 && isTime(t[1])) { openStandby.endTime = t[1].s; openStandby = null; return }
       const d = open.pop()
-      if (!d) { issues.push({ raw: col.date, reason: 'Continuation with nothing to continue' }); return }
+      if (!d) { unread.push(col.date); issues.push({ raw: col.date, reason: 'Continuation with nothing to continue' }); return }
       const s = d.sectors[d.sectors.length - 1]
       let i = 1
       if (s?.open) { // a flight in the air over midnight: its arrival comes first
         const [a, at] = t.slice(1)
-        if (!a || !AIRPORT.test(a.s) || !isTime(at)) { issues.push({ raw: `${col.date} ${t.slice(1).map(x => x.s).join(' ')}`, reason: 'Arrival of a night flight not understood' }); return }
+        if (!a || !AIRPORT.test(a.s) || !isTime(at)) { unread.push(d.date, col.date); issues.push({ raw: `${col.date} ${t.slice(1).map(x => x.s).join(' ')}`, reason: 'Arrival of a night flight not understood' }); return }
         s.to = code3(a.s); s.dh ||= star(a.s); s.arrT = at.s; s.open = false
         i = 3
       }
@@ -129,7 +130,11 @@ export function parseBatikGrid(items) {
     const d = { date: col.date, flags, code: first, times }
     duties.push(d)
     if (/^(SBY|SBD)/.test(first) && times.length === 1) openStandby = d
-  })
+  }
+  // one bad day must not take the month with it
+  for (const col of cols) {
+    try { readColumn(col) } catch { unread.push(col.date); issues.push({ raw: col.date, reason: 'This day could not be read' }) }
+  }
 
   // crew -> sectors, by flight and UTC date
   const unmatched = new Set(tableRows)
@@ -142,20 +147,21 @@ export function parseBatikGrid(items) {
   }
 
   const out = []
-  for (const d of duties) {
+  const addDuty = d => {
     if (d.sectors && !d.sectors.length) {
       // a start time with no flight number (a ground duty, or text not read): keep the day busy and say so
       issues.push({ raw: `${d.date} ${d.report}${d.debrief ? `-${d.debrief}` : ''}`, reason: 'A duty with no flight number: shown as "to check"' })
       const span = d.debrief ? wholeDay(d.date, baseTz, d.report, d.debrief) : wholeDay(d.date, baseTz)
       out.push({ date: d.date, kind: 'other', code: 'DUTY', label: null, report: span.start, release: span.end, sectors: [], crew: [], flags: d.flags })
-      continue
+      return
     }
     if (d.sectors) {
       const lastAc = [...d.sectors].reverse().find(x => x.ac)?.ac
       for (const x of d.sectors) if (!x.ac) x.ac = lastAc ?? null
       if (d.sectors.some(s => !s.from || !s.to || !s.depT || !s.arrT) || !d.debrief) {
+        unread.push(d.date)
         issues.push({ raw: `${d.date} ${d.sectors.map(s => s.flt).join(' ')}`, reason: 'Flying duty is missing airports or times' })
-        continue
+        return
       }
       const evs = [{ iata: d.sectors[0].from, time: d.report }]
       for (const s of d.sectors) { evs.push({ iata: s.from, time: s.depT }); evs.push({ iata: s.to, time: s.arrT }) }
@@ -176,7 +182,7 @@ export function parseBatikGrid(items) {
         date: d.date, kind: 'flight', code: sectors[0].flt, label: null, flags: d.flags,
         report: tt[0].iso, reportLocal: tt[0].local.time, release: tt[tt.length - 1].iso, sectors, crew: crewAll,
       })
-      continue
+      return
     }
     const kind = KIND_OF_CODE(d.code)
     if (kind === 'other') issues.push({ raw: `${d.date} ${d.code}`, reason: `Duty code "${d.code}" is not known: shown as "to check"` })
@@ -189,6 +195,9 @@ export function parseBatikGrid(items) {
     else span = wholeDay(d.date, baseTz)
     out.push({ date: d.date, kind, code: d.code, label: null, report: span.start, release: span.end, sectors: [], crew: [], flags: d.flags })
   }
+  for (const d of duties) {
+    try { addDuty(d) } catch { unread.push(d.date); issues.push({ raw: d.date, reason: 'This duty could not be read' }) }
+  }
   // a flight home after the last day is in the crew table but not in the day columns
   for (const t of unmatched) if (!(period?.to && t.date > period.to)) issues.push({ raw: `${t.date} ${t.flt}`, reason: 'Crew list not matched to a flight' })
 
@@ -196,6 +205,6 @@ export function parseBatikGrid(items) {
     format: 'batik-grid', airline: 'OD',
     person: person && { staffNo: person.staffNo, name: person.name, rank: person.rank, base: person.base, aircraft: person.aircraft },
     period, month: period?.from?.slice(0, 7) ?? null, generated,
-    days: cols.map(c => ({ date: c.date })), duties: out, hotels: readHotels(rows), printed: readStats(rows), issues,
+    days: cols.map(c => ({ date: c.date })), duties: out, hotels: safe(() => readHotels(rows), []), printed: safe(() => readStats(rows), {}), issues, unread,
   }
 }

@@ -4,6 +4,9 @@ import { zoneOfIata, localToMs, msToLocal, isoOf, addDays, hmToMin } from './ros
 import { globalY } from './rosterItems.js'
 
 const pad = n => String(n).padStart(2, '0')
+/** An extra (statistics, hotels) that cannot be read must not stop the roster. */
+export const safe = (read, fallback) => { try { return read() } catch { return fallback } }
+
 export const dmyToIso = s => { const m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(s); return m ? `${m[3]}-${m[2]}-${m[1]}` : null }
 
 /** "5218 AMIR RASHID BIN ABDUL RAHMAN KUL-CPT-M738" -> person. Also reads the period line. */
