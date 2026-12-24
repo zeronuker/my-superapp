@@ -490,8 +490,9 @@ when asked. The service worker caches aggressively; users get an update prompt
   time in base-local, preceding rest from the previous busy duty's release, planned FDP = report to last arrival; no weekly / monthly /
   yearly limits. The detail sheet says so. 'tight' = within 30 minutes of the maximum.
   **View by sync code (`utils/rosterView.js`, `services/rosterViewCloud.js`, `components/RosterCodes.jsx`)** — a row above the roster
-  switches between MY ROSTER and up to 5 remembered codes (`cp_roster_view_codes`, named after the owner); + CODE adds one, a device
-  with no roster has the box on its empty screen. Viewing only GETs the `kind=roster` backup and keeps it in memory: no tabs, no add,
+  switches between MY ROSTER and up to 5 remembered codes (`cp_roster_view_codes`, named after the owner); + CODE adds one, tapping the
+  open code closes it. The module always opens on your own roster; a device with none opens on the add roster screen, which has the
+  code box (no switching row there). Viewing only GETs the `kind=roster` backup and keeps it in memory: no tabs, no add,
   no menu, own rosters untouched. The owner is whoever backs up under the code; anyone holding the code can also see its duty logs.
   **Duty map (`utils/rosterMap.js`, `DutyDetail.jsx`)** — a flight duty's window starts with its route on the Briefing's `CartoRouteMap`
   (`legs` = sector numbers, `lineColor`, `still` = no gestures, so a finger scrolls the window); offline it offers the outline map.

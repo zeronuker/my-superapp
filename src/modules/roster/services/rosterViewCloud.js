@@ -1,5 +1,5 @@
 // Read-only: fetches the rosters backed up under a sync code and reads them on this device. It only ever GETs,
-// and stores nothing but the list of codes and the one being viewed (localStorage).
+// and stores nothing but the list of codes (localStorage).
 import { fetchTimeout } from '../../../utils/fetchTimeout'
 import { readRosterPdf } from '../../../utils/rosterParse'
 import { SETTINGS_ID, fromB64 } from '../../../utils/rosterSync'
@@ -8,10 +8,6 @@ import { buildView } from '../../../utils/rosterView'
 const KEY = 'cp_roster_view_codes'
 export const loadCodes = () => { try { return JSON.parse(localStorage.getItem(KEY)) || [] } catch (_) { return [] } }
 export const saveCodes = list => { try { localStorage.setItem(KEY, JSON.stringify(list)) } catch (_) { /* private mode: for this visit only */ } }
-
-const OPEN_KEY = 'cp_roster_view_open'
-export const loadOpen = () => { try { return localStorage.getItem(OPEN_KEY) } catch (_) { return null } }
-export const saveOpen = code => { try { code ? localStorage.setItem(OPEN_KEY, code) : localStorage.removeItem(OPEN_KEY) } catch (_) { /* private mode */ } }
 
 async function get(code, id) {
   const params = new URLSearchParams({ code, kind: 'roster' })

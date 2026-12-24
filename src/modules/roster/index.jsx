@@ -26,7 +26,7 @@ import { CodeRow, CodeBox } from './components/RosterCodes'
 import Sheet from './components/Sheet'
 import QrScanner from '../dutylog/components/QrScanner'
 import { CODE_RE } from '../dutylog/services/sync'
-import { fetchView, loadCodes, saveCodes, loadOpen, saveOpen } from './services/rosterViewCloud'
+import { fetchView, loadCodes, saveCodes } from './services/rosterViewCloud'
 import { rememberCode, chipName } from '../../utils/rosterView'
 
 const mono = 'var(--cb-font-mono)'
@@ -130,7 +130,7 @@ export default function RosterModule() {
 
   // Viewing another sync code (read-only): its rosters stand in for this device's own, which are not touched.
   const [codes, setCodes] = useState(loadCodes)
-  const [viewCode, setViewCode] = useState(undefined) // undefined: not chosen yet; null: your own
+  const [viewCode, setViewCode] = useState(null) // null: your own
   const [view, setView] = useState(null) // { code, records, masterId, order }
   const [viewBusy, setViewBusy] = useState(false)
   const [viewError, setViewError] = useState('')
@@ -154,7 +154,6 @@ export default function RosterModule() {
       if (wanted.current !== code) return
       setView({ code, ...got })
       setViewCode(code)
-      saveOpen(code)
       const owner = firstName(got.records[got.masterId].roster.person?.name ?? 'ROSTER').toUpperCase()
       keepCodes(rememberCode(loadCodes(), code, owner))
       if (fresh) { setAdding(false); setCodeInput(''); setTab('roster') }
@@ -171,7 +170,7 @@ export default function RosterModule() {
   }
   const pickCode = (code) => {
     setViewError('')
-    if (!code) { wanted.current = null; setViewBusy(false); setViewCode(null); saveOpen(null); return }
+    if (!code) { wanted.current = null; setViewBusy(false); setViewCode(null); return }
     setViewCode(code)
     setTab('roster')
     loadView(code)
@@ -184,11 +183,6 @@ export default function RosterModule() {
   const scanned = useRef(null)
   scanned.current = (data) => { setScanning(false); setCodeInput(data ?? ''); setAdding(true); viewTyped(data ?? '') }
   const onScanned = useCallback(data => scanned.current(data), [])
-  // a device with no roster of its own goes back to the code it was viewing, unless that view was closed
-  useEffect(() => {
-    const open = loadOpen()
-    if (ready && !hasOwn && viewCode === undefined && codes.some(c => c.code === open)) pickCode(open)
-  }, [ready]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const back = () => { if (document.visibilityState === 'visible' && viewCode) loadView(viewCode) }
     document.addEventListener('visibilitychange', back)
@@ -293,9 +287,8 @@ export default function RosterModule() {
     </>
   )
   const viewNote = viewing && (
-    <div key={viewCode} className="cp-roster-fade" style={{ border: `1px solid ${viewError ? 'var(--cp-red)' : 'var(--cp-orange)'}`, color: viewError ? 'var(--cp-red)' : 'var(--cp-orange)', borderRadius: 4, padding: '5px 6px 5px 10px', fontSize: 10, letterSpacing: '0.1em', marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-      <span style={{ minWidth: 0 }}>{viewError ? `COULD NOT LOAD · ${viewError}` : `VIEW ONLY · ${viewCode}${viewBusy ? ' · LOADING…' : ''}`}</span>
-      <button type="button" className="cp-btn" onClick={() => pickCode(null)} style={{ boxShadow: 'var(--cp-key)', flexShrink: 0, fontSize: 10, padding: '7px 10px' }}>CLOSE VIEW</button>
+    <div key={viewCode} className="cp-roster-fade" style={{ border: `1px solid ${viewError ? 'var(--cp-red)' : 'var(--cp-orange)'}`, color: viewError ? 'var(--cp-red)' : 'var(--cp-orange)', borderRadius: 4, padding: '7px 10px', fontSize: 10, letterSpacing: '0.1em', marginBottom: 12 }}>
+      {viewError ? `COULD NOT LOAD · ${viewError}` : `VIEW ONLY · ${viewCode}${viewBusy ? ' · LOADING…' : ''}`}
     </div>
   )
 
@@ -303,7 +296,7 @@ export default function RosterModule() {
     return (
       <div ref={rootRef} style={ROOT}>
         {header}
-        {codeRow}
+        <div style={{ marginBottom: 12 }}>{codeRow}</div>
         {viewNote}
         {viewBusy && <TabLoading compact />}
         {codeWindows}
@@ -315,7 +308,6 @@ export default function RosterModule() {
     return (
       <div ref={rootRef} style={ROOT}>
         {header}
-        {codes.length > 0 && codeRow}
         {input}
         {loadError && <div style={{ fontFamily: body, color: 'var(--cp-red)', fontSize: 12, marginBottom: 10 }}>{loadError}</div>}
         <div style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg2)', borderRadius: 4, padding: '28px 18px', textAlign: 'center' }}>
@@ -352,22 +344,28 @@ export default function RosterModule() {
     <div ref={rootRef} style={ROOT}>
       <div className={shownTab === 'roster' ? 'cp-roster-page' : undefined}>
         {header}
-        {codeRow}
-        {viewNote}
         {input}
-        {/* side by side: tabs left, month right. Otherwise the month gets a row of its own, with the add button at its right (a phone has it in the title bar) */}
-        <div style={{ display: 'flex', flexDirection: side || (!phone && shownTab === 'expiry') ? 'row' : 'column', alignItems: side || (!phone && shownTab === 'expiry') ? 'center' : 'stretch', flexWrap: side ? 'wrap' : 'nowrap', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
-          {!viewing && <div className="cp-roster-tabs" style={{ minWidth: 0 }}><ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={0} /></div>}
-          {!phone && shownTab === 'expiry' && <div ref={setTitleSlot} style={{ display: 'flex', marginLeft: 'auto' }} />}
+        {/* tabs on top; under them your roster and the codes on the left, the month on the right (a phone wraps it onto its own line) */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
+          {!viewing && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <div className="cp-roster-tabs" style={{ minWidth: 0, flex: phone ? 1 : undefined }}><ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={0} /></div>
+              {!phone && tab === 'expiry' && <div ref={setTitleSlot} style={{ display: 'flex', marginLeft: 'auto' }} />}
+            </div>
+          )}
           {(shownTab === 'roster' || shownTab === 'stats') && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginLeft: side ? 'auto' : 0 }}>
-              <div style={{ minWidth: 0, flex: phone ? 1 : undefined }}>
-                <MonthPicker month={month} months={months} thisMonth={defaultMonth(months, todayIso.slice(0, 7))} short={phone} onChange={setPicked} />
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              {codeRow}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginLeft: 'auto', flex: phone ? '1 1 240px' : undefined }}>
+                <div style={{ minWidth: 0, flex: phone ? 1 : undefined }}>
+                  <MonthPicker month={month} months={months} thisMonth={defaultMonth(months, todayIso.slice(0, 7))} short={phone} onChange={setPicked} />
+                </div>
+                {!side && !phone && !viewing && shownTab === 'roster' && addButton}
               </div>
-              {!side && !phone && !viewing && shownTab === 'roster' && addButton}
             </div>
           )}
         </div>
+        {viewNote}
         <div key={shownTab} className={`cp-roster-tab ${tabAnim.className ?? ''}`} style={tabAnim.style}>
           {shownTab === 'roster' && width !== null && (
             <div className={`cp-roster-body${side ? ' is-side' : ''}`}>

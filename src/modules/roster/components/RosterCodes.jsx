@@ -11,9 +11,10 @@ export function CodeRow({ chips, current, hasOwn, onPick, onAdd }) {
     <button key={key} type="button" className="cp-btn cp-roster-fade" aria-pressed={on} onClick={click} style={chip(on)}>{label}</button>
   )
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, minWidth: 0 }}>
       {hasOwn && button('own', !current, 'MY ROSTER', () => onPick(null))}
-      {chips.map(c => button(c.code, current === c.code, c.label, () => onPick(c.code)))}
+      {/* tapping the open one closes it */}
+      {chips.map(c => button(c.code, current === c.code, c.label, () => onPick(current === c.code ? null : c.code)))}
       {button('add', false, '+ CODE', onAdd)}
     </div>
   )
