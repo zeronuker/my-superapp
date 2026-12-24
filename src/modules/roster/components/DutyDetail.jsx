@@ -1,4 +1,7 @@
+import { lazy, Suspense } from 'react'
 import Sheet from './Sheet'
+import { dutyMap } from '../../../utils/rosterMap'
+import { useCalculatorStore } from '../../../store/calculatorStore'
 import { dutyFtl } from '../../../utils/rosterFtl'
 import { baseTzOf, routeOf, colorKind, reportTz, releaseTz, reportPort, releasePort } from '../../../utils/rosterCompare'
 import { zoneOfIata, msToLocal } from '../../../utils/rosterTime'
@@ -34,6 +37,20 @@ function Ftl({ r, duty }) {
   )
 }
 
+const CartoRouteMap = lazy(() => import('../../../components/CartoRouteMap'))
+
+// The same map as the Briefing tab, held still so a finger on it scrolls the window.
+function DutyMap({ map }) {
+  const styleKey = useCalculatorStore(s => s.darkMode) ? 'dark' : 'light'
+  return (
+    <div style={{ height: 230, marginBottom: 8, border: '1px solid var(--cp-border)', borderRadius: 4, overflow: 'hidden', background: 'var(--cp-bg3)' }}>
+      <Suspense fallback={null}>
+        <CartoRouteMap {...map} styleKey={styleKey} isOffline={!navigator.onLine} lineColor={KIND_COLOR.flight} still />
+      </Suspense>
+    </div>
+  )
+}
+
 export default function DutyDetail({ detail, onClose }) {
   const open = !!detail
   const { rec, cell, master } = detail ?? {}
@@ -48,8 +65,10 @@ export default function DutyDetail({ detail, onClose }) {
         const from = reportTz(r, d), to = releaseTz(r, d)
         // the airport is named when its clock is not the base's
         const at = (zone, port) => (zone === tz ? '' : ` ${port}`)
+        const map = d.kind === 'flight' ? dutyMap(d) : null
         return (
         <div key={i} style={{ marginBottom: 14 }}>
+          {map && <DutyMap map={map} />}
           <div style={{ fontFamily: mono, fontSize: 12, fontWeight: 500, color: KIND_COLOR[colorKind(d.kind, d.code)], marginBottom: 4 }}>
             {d.code}{d.kind === 'flight' ? ` · ${routeOf(d)}` : ''}{d.label ? ` · ${d.label}` : ''}
           </div>
@@ -61,7 +80,7 @@ export default function DutyDetail({ detail, onClose }) {
           {d.sectors.map((s, k) => (
             <div key={k} style={{ ...row, flexDirection: 'column', gap: 2 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: mono, fontWeight: 500 }}>
-                <span>{s.flt} {s.from}–{s.to}{s.dh ? ' · DH' : ''}</span>
+                <span>{map && <span style={{ display: 'inline-block', width: 16, height: 16, lineHeight: '14px', boxSizing: 'border-box', textAlign: 'center', fontSize: 9, borderRadius: '50%', border: `1px solid ${KIND_COLOR.flight}`, marginRight: 6 }}>{k + 1}</span>}{s.flt} {s.from}–{s.to}{s.dh ? ' · DH' : ''}</span>
                 <span style={{ color: 'var(--cp-dim)', fontWeight: 400 }}>{s.ac ?? ''}</span>
               </div>
               <div style={{ fontFamily: mono, fontSize: 11, color: 'var(--cp-dim)' }}>

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ModuleHeader } from '../../components/ModuleChrome'
 import ModeStrip from '../../components/ModeStrip'
 import ConfirmDeleteModal from '../../components/ConfirmDeleteModal'
@@ -6,12 +6,12 @@ import Collapse from '../../components/Collapse'
 import { useRosterStore } from './store/rosterStore'
 import { personKey, recordsOf, mergeMonths, defaultMonth } from '../../utils/rosterMonths'
 import { syncRosters } from './services/rosterCloud'
-import { baseTzOf, compareCount, narrowColumns } from '../../utils/rosterCompare'
+import { baseTzOf, compareCount, narrowColumns, firstName } from '../../utils/rosterCompare'
 import { msToLocal } from '../../utils/rosterTime'
 import { buildIcs, icsName } from '../../utils/rosterIcs'
 import useDutyLogStore from '../dutylog/store/dutylogStore'
 import { useCalculatorStore } from '../../store/calculatorStore'
-import { animDurationMs, useTransitionAnim } from '../../useTransitionAnim'
+import { animDurationMs, useTransitionAnim, usePresence } from '../../useTransitionAnim'
 import TabLoading from '../../components/TabLoading'
 import { personColor, monthLabel } from './rosterUi'
 import CrewList from './components/CrewList'
@@ -22,6 +22,12 @@ import StatsTab from './components/StatsTab'
 import MonthPicker from './components/MonthPicker'
 import ExpiryTab from './components/ExpiryTab'
 import { qualName } from '../../utils/expiryItems'
+import { CodeRow, CodeBox } from './components/RosterCodes'
+import Sheet from './components/Sheet'
+import QrScanner from '../dutylog/components/QrScanner'
+import { CODE_RE } from '../dutylog/services/sync'
+import { fetchView, loadCodes, saveCodes } from './services/rosterViewCloud'
+import { rememberCode, chipName } from '../../utils/rosterView'
 
 const mono = 'var(--cb-font-mono)'
 const body = 'var(--cb-font-body)'
@@ -122,9 +128,77 @@ export default function RosterModule() {
     return () => document.removeEventListener('visibilitychange', back)
   }, [ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Viewing another sync code (read-only): its rosters stand in for this device's own, which are not touched.
+  const [codes, setCodes] = useState(loadCodes)
+  const [viewCode, setViewCode] = useState(undefined) // undefined: not chosen yet; null: your own
+  const [view, setView] = useState(null) // { code, records, masterId, order }
+  const [viewBusy, setViewBusy] = useState(false)
+  const [viewError, setViewError] = useState('')
+  const [codeInput, setCodeInput] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [scanning, setScanning] = useState(false)
+  const scan = usePresence(scanning)
+  const seen = useRef(new Map())
+  const wanted = useRef(null) // the code asked for last: an older answer is dropped
+  const hasOwn = !!masterId
+  const viewing = !!viewCode
+  const chips = codes.map(c => ({ code: c.code, label: chipName(codes, c) }))
+
+  const keepCodes = (list) => { setCodes(list); saveCodes(list) }
+  const loadView = async (code, fresh) => {
+    wanted.current = code
+    setViewBusy(true)
+    setViewError('')
+    try {
+      const got = await fetchView(code, seen.current)
+      if (wanted.current !== code) return
+      setView({ code, ...got })
+      setViewCode(code)
+      const owner = firstName(got.records[got.masterId].roster.person?.name ?? 'ROSTER').toUpperCase()
+      keepCodes(rememberCode(loadCodes(), code, owner))
+      if (fresh) { setAdding(false); setCodeInput(''); setTab('roster') }
+    } catch (e) {
+      if (wanted.current === code) setViewError(e.message)
+    } finally {
+      if (wanted.current === code) setViewBusy(false)
+    }
+  }
+  const viewTyped = (text) => {
+    const code = text.trim().toUpperCase()
+    if (!CODE_RE.test(code)) { setViewError('A sync code looks like XXXX-XXXX-XXXX.'); return }
+    loadView(code, true)
+  }
+  const pickCode = (code) => {
+    setViewError('')
+    if (!code) { wanted.current = null; setViewBusy(false); setViewCode(null); return }
+    setViewCode(code)
+    setTab('roster')
+    loadView(code)
+  }
+  const forgetCode = (code) => {
+    keepCodes(codes.filter(c => c.code !== code))
+    if (viewCode === code) pickCode(null)
+  }
+  // the scanner restarts its camera when this changes, so it is one function for good
+  const scanned = useRef(null)
+  scanned.current = (data) => { setScanning(false); setCodeInput(data ?? ''); setAdding(true); viewTyped(data ?? '') }
+  const onScanned = useCallback(data => scanned.current(data), [])
+  // a device with no roster of its own opens on the first code it remembers
+  useEffect(() => {
+    if (ready && !hasOwn && viewCode === undefined && codes.length) pickCode(codes[0].code)
+  }, [ready]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const back = () => { if (document.visibilityState === 'visible' && viewCode) loadView(viewCode) }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [viewCode]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const shown = viewing ? (view?.code === viewCode ? view : { records: {}, masterId: null, order: [] }) : { records, masterId, order }
+  const shownTab = viewing ? 'roster' : tab
+
   // "you" and everyone else are people; each has one record per month imported
-  const main = masterId ? records[masterId] : null
-  const stored = [main, ...order.map(id => records[id])].filter(Boolean)
+  const main = shown.masterId ? shown.records[shown.masterId] : null
+  const stored = [main, ...shown.order.map(id => shown.records[id])].filter(Boolean)
   const keys = [...new Set(stored.map(r => personKey(r.roster)))]
   const people = keys.map(key => recordsOf(stored, key))
   const months = (people[0] ?? []).map(r => r.roster.month)
@@ -141,7 +215,7 @@ export default function RosterModule() {
   const tableWidth = side ? width - (hidden ? RAIL_PX : LIST_PX) : width
   const compared = others.slice(0, compareCount(tableWidth, others.length, { phone: !side && width < 600, full }))
   const recs = master ? [master, ...compared] : []
-  const colorOf = id => personColor(records[id]?.color ?? 0)
+  const colorOf = id => personColor(shown.records[id]?.color ?? 0)
   const phone = !side && ((width !== null && width < 600) || lowLandscape)
 
   const toggleCrew = () => {
@@ -196,7 +270,7 @@ export default function RosterModule() {
   )
   // on a phone the add button sits in the title bar; an upright tablet has it beside the month, side mode under the crew list
   // (only on the Roster tab; Qualifications puts its own buttons there, Statistics has none)
-  const action = !phone || !master ? null : tab === 'expiry' ? <div ref={setTitleSlot} style={{ display: 'flex' }} /> : tab === 'roster' ? addButton : null
+  const action = !phone || !master || viewing ? null : tab === 'expiry' ? <div ref={setTitleSlot} style={{ display: 'flex' }} /> : tab === 'roster' ? addButton : null
   const header = <ModuleHeader title="ROSTER" subtitle="CREW SCHEDULES" action={action} />
 
   const SYNC_TEXT = { off: 'DEVICE ONLY · SET A SYNC CODE IN SETTINGS TO BACK UP', idle: 'SYNC CODE SET', busy: 'SYNCING…', done: 'BACKED UP UNDER YOUR SYNC CODE', error: `SYNC FAILED · ${sync.error}` }
@@ -208,10 +282,37 @@ export default function RosterModule() {
 
   if (!ready) return <div ref={rootRef} style={ROOT}>{header}<TabLoading compact /></div>
 
+  const codeRow = (viewing || codes.length > 0 || hasOwn) && <CodeRow chips={chips} current={viewCode} hasOwn={hasOwn} onPick={pickCode} onAdd={() => { setViewError(''); setAdding(true) }} />
+  const boxProps = { chips, value: codeInput, onChange: setCodeInput, onView: viewTyped, onScan: () => { setAdding(false); setScanning(true) }, onForget: forgetCode, busy: viewBusy, error: viewError }
+  const codeWindows = (
+    <>
+      <Sheet open={adding} onClose={() => setAdding(false)} title="ADD A SYNC CODE" subtitle="VIEW ONLY"><CodeBox {...boxProps} /></Sheet>
+      {scan.mounted && <QrScanner onResult={onScanned} onClose={() => setScanning(false)} closing={scan.closing} />}
+    </>
+  )
+  const viewNote = viewing && (
+    <div key={viewCode} className="cp-roster-fade" style={{ border: `1px solid ${viewError ? 'var(--cp-red)' : 'var(--cp-orange)'}`, color: viewError ? 'var(--cp-red)' : 'var(--cp-orange)', borderRadius: 4, padding: '7px 10px', fontSize: 10, letterSpacing: '0.1em', marginBottom: 12 }}>
+      {viewError ? `COULD NOT LOAD · ${viewError}` : `VIEW ONLY · ${viewCode}${viewBusy ? ' · LOADING…' : ''}`}
+    </div>
+  )
+
+  if (viewing && !master) {
+    return (
+      <div ref={rootRef} style={ROOT}>
+        {header}
+        {codeRow}
+        {viewNote}
+        {viewBusy && <TabLoading compact />}
+        {codeWindows}
+      </div>
+    )
+  }
+
   if (!master) {
     return (
       <div ref={rootRef} style={ROOT}>
         {header}
+        {codes.length > 0 && codeRow}
         {input}
         {loadError && <div style={{ fontFamily: body, color: 'var(--cp-red)', fontSize: 12, marginBottom: 10 }}>{loadError}</div>}
         <div style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg2)', borderRadius: 4, padding: '28px 18px', textAlign: 'center' }}>
@@ -224,18 +325,20 @@ export default function RosterModule() {
           <button onClick={() => fileRef.current?.click()} disabled={busy} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)', letterSpacing: '0.1em' }}>
             {busy ? 'READING…' : '+ IMPORT ROSTER PDF'}
           </button>
+          <div style={{ borderTop: '1px solid var(--cp-border)', margin: '22px auto 0', paddingTop: 18, maxWidth: 420 }}><CodeBox {...boxProps} /></div>
         </div>
         {syncLine}
         <ImportSheet results={results} onClose={() => setResults(null)} />
+        {codeWindows}
       </div>
     )
   }
 
   const list = (
-    <CrewList people={crew} comparedIds={recs.map(r => r.id)} colorOf={colorOf} nowMs={nowMs} side={side} wide={!side && width >= 600}
+    <CrewList people={crew} comparedIds={recs.map(r => r.id)} colorOf={colorOf} nowMs={nowMs} side={side} wide={!side && width >= 600} readOnly={viewing}
       openRows={openRows} onToggle={(id, open) => setOpenRows(o => ({ ...o, [id]: open }))} all={all} onAll={() => setAll(a => !a)}
-      leavingId={leavingId} onPick={bringToFront} onMakeMaster={makeMaster} onRemove={setRemoving} onIcs={downloadIcs}
-      footer={side && (
+      leavingId={leavingId} onPick={viewing ? id => setView(v => ({ ...v, order: [id, ...v.order.filter(x => x !== id)] })) : bringToFront} onMakeMaster={makeMaster} onRemove={setRemoving} onIcs={downloadIcs}
+      footer={side && !viewing && (
         <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '10px', marginBottom: 12, border: '1px dashed var(--cp-acc)', color: 'var(--cp-acc)', background: 'var(--cp-accdim)', opacity: busy ? 0.4 : 1 }}>
           <Icon d={ADD_ICON} /> {busy ? 'READING…' : 'ADD ROSTER'}
         </button>
@@ -244,24 +347,26 @@ export default function RosterModule() {
 
   return (
     <div ref={rootRef} style={ROOT}>
-      <div className={tab === 'roster' ? 'cp-roster-page' : undefined}>
+      <div className={shownTab === 'roster' ? 'cp-roster-page' : undefined}>
         {header}
+        {codeRow}
+        {viewNote}
         {input}
         {/* side by side: tabs left, month right. Otherwise the month gets a row of its own, with the add button at its right (a phone has it in the title bar) */}
-        <div style={{ display: 'flex', flexDirection: side || (!phone && tab === 'expiry') ? 'row' : 'column', alignItems: side || (!phone && tab === 'expiry') ? 'center' : 'stretch', flexWrap: side ? 'wrap' : 'nowrap', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
-          <div className="cp-roster-tabs" style={{ minWidth: 0 }}><ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={0} /></div>
-          {!phone && tab === 'expiry' && <div ref={setTitleSlot} style={{ display: 'flex', marginLeft: 'auto' }} />}
-          {(tab === 'roster' || tab === 'stats') && (
+        <div style={{ display: 'flex', flexDirection: side || (!phone && shownTab === 'expiry') ? 'row' : 'column', alignItems: side || (!phone && shownTab === 'expiry') ? 'center' : 'stretch', flexWrap: side ? 'wrap' : 'nowrap', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
+          {!viewing && <div className="cp-roster-tabs" style={{ minWidth: 0 }}><ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={0} /></div>}
+          {!phone && shownTab === 'expiry' && <div ref={setTitleSlot} style={{ display: 'flex', marginLeft: 'auto' }} />}
+          {(shownTab === 'roster' || shownTab === 'stats') && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginLeft: side ? 'auto' : 0 }}>
               <div style={{ minWidth: 0, flex: phone ? 1 : undefined }}>
                 <MonthPicker month={month} months={months} thisMonth={defaultMonth(months, todayIso.slice(0, 7))} short={phone} onChange={setPicked} />
               </div>
-              {!side && !phone && tab === 'roster' && addButton}
+              {!side && !phone && !viewing && shownTab === 'roster' && addButton}
             </div>
           )}
         </div>
-        <div key={tab} className={`cp-roster-tab ${tabAnim.className ?? ''}`} style={tabAnim.style}>
-          {tab === 'roster' && width !== null && (
+        <div key={shownTab} className={`cp-roster-tab ${tabAnim.className ?? ''}`} style={tabAnim.style}>
+          {shownTab === 'roster' && width !== null && (
             <div className={`cp-roster-body${side ? ' is-side' : ''}`}>
               {side ? (
                 <div style={{ display: 'flex', flexShrink: 0, gap: 0 }}>
@@ -273,20 +378,21 @@ export default function RosterModule() {
                 </div>
               ) : list}
               <div className="cp-roster-month">
-                <MonthTable key={master.id} recs={recs} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(tableWidth, recs.length)} status={full}
+                <MonthTable key={`${viewCode ?? ''}${master.id}`} recs={recs} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(tableWidth, recs.length)} status={full}
                   onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === master.id })} />
               </div>
             </div>
           )}
-          {tab === 'stats' && width !== null && <StatsTab key={master.id} rec={master} todayIso={todayIso} nowMs={nowMs} wide={width >= STATS_TWO_PX}
+          {shownTab === 'stats' && width !== null && <StatsTab key={master.id} rec={master} todayIso={todayIso} nowMs={nowMs} wide={width >= STATS_TWO_PX}
             onOpen={(rec, cell) => setDetail({ rec, cell, master: true })} />}
-          {tab === 'expiry' && <ExpiryTab slot={titleSlot} wide={width >= STATS_TWO_PX} list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onRemove={setRemovingExp} />}
+          {shownTab === 'expiry' && <ExpiryTab slot={titleSlot} wide={width >= STATS_TWO_PX} list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onRemove={setRemovingExp} />}
         </div>
       </div>
-      {(tab !== 'stats' || sync.state === 'error') && syncLine}{/* Statistics stays clean; a failed backup still shows */}
+      {!viewing && (tab !== 'stats' || sync.state === 'error') && syncLine}{/* Statistics stays clean; a failed backup still shows */}
       <ConfirmDeleteModal open={!!removingExp} what="qualification" name={(() => { const e = expiry.find(x => x.id === removingExp); return e && qualName(e) })()}
         onConfirm={() => confirmRemoveExpiry(removingExp)} onCancel={() => setRemovingExp(null)} />
       <DutyDetail detail={detail} onClose={() => setDetail(null)} />
+      {codeWindows}
       <ImportSheet results={results} onClose={() => setResults(null)} />
       <ConfirmDeleteModal open={!!replacing?.open} title={replacing?.title} name={replacing?.name} action="Replace"
         onConfirm={() => replacing.answer(true)} onCancel={() => replacing.answer(false)} />

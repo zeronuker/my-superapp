@@ -147,7 +147,7 @@ function Row({ rec, color, nowMs, master, compared, wide, open, onToggle, onPick
                 </div>
               </div>
             ) : <div style={{ flex: 1, color: 'var(--cp-dim)' }}>{c.none}</div>}
-            <MenuChip trigger="⋮" ariaLabel={`Actions for ${p.name}`} beside items={menu} />
+            {menu.length > 0 && <MenuChip trigger="⋮" ariaLabel={`Actions for ${p.name}`} beside items={menu} />}
           </div>
         </div>
       </Collapse>
@@ -161,7 +161,7 @@ const tops = el => {
 }
 
 // Everyone imported, master first. Tapping a row moves it to the front, so it is compared with the master.
-export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wide, openRows, onToggle, all, onAll, leavingId, onPick, onMakeMaster, onRemove, onIcs, footer }) {
+export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wide, openRows, onToggle, all, onAll, leavingId, onPick, onMakeMaster, onRemove, onIcs, footer, readOnly }) {
   const listRef = useRef(null)
   const key = people.map(r => r.id).join('|')
   const before = useRef({ key, tops: null })
@@ -198,7 +198,7 @@ export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wi
             <Collapse open={!folds || all || i < SHOWN}>
               <Row rec={rec} color={colorOf(rec.id)} nowMs={nowMs} master={master} compared={comparedIds.includes(rec.id)} wide={wide}
                 open={openRows[rec.id] ?? master} onToggle={open => onToggle(rec.id, open)} onPick={onPick}
-                menu={[
+                menu={readOnly ? [] : [
                   master ? { label: 'Download .ics', onClick: onIcs } : { label: 'Make master', onClick: () => onMakeMaster(rec.id) },
                   { label: 'Remove', color: 'var(--cp-red)', onClick: () => onRemove(rec.id) },
                 ]} />

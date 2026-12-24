@@ -194,6 +194,15 @@ function makeMarkerEl(m) {
   return el
 }
 
+// The number of a sector, on its leg of the line (the roster's duty map).
+function makeLegEl(text, color) {
+  const el = document.createElement('div')
+  el.style.cssText = `min-width:16px; height:16px; padding:0 3px; box-sizing:border-box; border-radius:999px; border:1px solid ${color};
+    background:var(--cp-bg3); color:var(--cp-txt); font-family:var(--cb-font-mono); font-size:9px; line-height:14px; text-align:center; pointer-events:none;`
+  el.textContent = text
+  return el
+}
+
 // The airport dots + ICAO labels are MapLibre `Marker`s — plain DOM elements
 // CSS-positioned on top of the canvas, not drawn into it — so a canvas
 // snapshot (see getSnapshot below) never captures them. Redraws the same
@@ -284,7 +293,7 @@ function drawMarkersOnSnapshot(map, baseCanvas, markers, routeLine, fixLayout, {
   return out
 }
 
-const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, showFixNames, styleKey, isOffline, mapSnapshot, sigmets, sigmetsAt }, ref) {
+const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, showFixNames, styleKey, isOffline, mapSnapshot, sigmets, sigmetsAt, legs, lineColor, still }, ref) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const markersRef = useRef([])
@@ -436,8 +445,8 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
     const map = mapRef.current
     if (!map || status !== 'ready') return
     const handlers = [map.dragPan, map.scrollZoom, map.dragRotate, map.touchZoomRotate, map.doubleClickZoom, map.keyboard, map.boxZoom, map.touchPitch]
-    handlers.forEach(h => (isOffline ? h.disable() : h.enable()))
-  }, [isOffline, status])
+    handlers.forEach(h => (isOffline || still ? h.disable() : h.enable()))
+  }, [isOffline, still, status])
 
   // Draw the route line + airport markers, and fit bounds, once the map is ready.
   useEffect(() => {
@@ -458,6 +467,9 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
         .setLngLat([m.lng, m.lat])
         .addTo(map)
     )
+    for (const l of legs ?? []) {
+      markersRef.current.push(new Marker({ element: makeLegEl(l.text, lineColor), anchor: 'center' }).setLngLat([l.lng, l.lat]).addTo(map))
+    }
     const fixItems = []
     if (showFixNames && routeLine) {
       for (const p of routeLine.points) {
@@ -492,7 +504,7 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
       map.addLayer({
         id: 'route-line', type: 'line', source: 'route',
         // solid for a pasted route, dashed for the estimated direct line
-        paint: { 'line-color': ink, 'line-width': ROUTE_WIDTH, 'line-opacity': 0.85, ...(routeLine ? {} : { 'line-dasharray': [3, 2] }) },
+        paint: { 'line-color': lineColor ? cssColor(lineColor) : ink, 'line-width': ROUTE_WIDTH, 'line-opacity': 0.85, ...(routeLine ? {} : { 'line-dasharray': [3, 2] }) },
       })
     }
 
@@ -501,7 +513,7 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
       new LngLatBounds([markers[0].lng, markers[0].lat], [markers[0].lng, markers[0].lat])
     )
     if (routeLine) routeLine.points.forEach(p => bounds.extend([p.lng, p.lat]))
-    map.fitBounds(bounds, { padding: 60, maxZoom: 9, duration: 0 })
+    map.fitBounds(bounds, { padding: legs ? 34 : 60, maxZoom: legs ? 6 : 9, duration: 0 })
 
     // Place the fix names now, and again whenever the zoom (or size) changes.
     const relayout = () => { fixLayoutRef.current = layoutFixLabels(map, markers, fixItems, routeLine) }
@@ -614,7 +626,7 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
 
       {status === 'error' && !mapSnapshot && fallbackChoice === 'accepted' && (
         <div style={{ position: 'absolute', inset: 0 }}>
-          <OfflineCoastlineMap markers={markers} />
+          <OfflineCoastlineMap markers={markers} routeLine={legs ? routeLine : undefined} lineColor={lineColor} />
         </div>
       )}
 

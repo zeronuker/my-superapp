@@ -19,7 +19,7 @@ function computeMapBounds(points) {
 // tab) — needs no network access at all, so it's the fallback shown when the
 // CARTO/MapLibre map genuinely fails to load. This is the map the Route &
 // Alternates card used before CARTO's vector basemaps replaced it.
-export default function OfflineCoastlineMap({ markers }) {
+export default function OfflineCoastlineMap({ markers, routeLine, lineColor }) {
   const projected = markers.map(m => ({ ...m, ...projectLatLng(m.lat, m.lng) }))
   const bounds = computeMapBounds(projected)
 
@@ -44,6 +44,11 @@ export default function OfflineCoastlineMap({ markers }) {
       {routePath && (
         <path d={routePath} fill="none" stroke="var(--cp-txt)" strokeWidth={bounds.w / 300}
           strokeDasharray={`${bounds.w / 130} ${bounds.w / 180}`} opacity={0.85} />
+      )}
+
+      {routeLine && (
+        <polyline points={routeLine.points.map(p => { const { x, y } = projectLatLng(p.lat, p.lng); return `${x},${y}` }).join(' ')}
+          fill="none" stroke={lineColor} strokeWidth={bounds.w / 200} />
       )}
 
       {projected.map(m => {
