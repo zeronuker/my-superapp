@@ -32,17 +32,18 @@ export default function ConfirmDeleteModal({ open, what, name, onConfirm, onCanc
           {shown.name && <div style={{ fontFamily: 'var(--cb-font-mono)', color: 'var(--cp-txt)', marginBottom: 4, wordBreak: 'break-word' }}>{shown.name}</div>}
           This cannot be undone.
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <button onClick={onConfirm} style={{ boxShadow: 'var(--cp-key)',
-            padding: '10px 14px', borderRadius: 4, cursor: 'pointer', textAlign: 'left',
-            border: '1px solid rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.10)', color: 'var(--cp-red)',
-            fontFamily: mono, fontSize: 12, letterSpacing: '0.03em',
-          }}>{shown.action}</button>
+        {/* Cancel on the left, the action on the right (DESIGN.md) */}
+        <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={onCancel} style={{ boxShadow: 'var(--cp-key)',
-            padding: '10px 14px', borderRadius: 4, cursor: 'pointer', textAlign: 'center',
+            padding: '10px 14px', borderRadius: 4, cursor: 'pointer', textAlign: 'center', flex: 1,
             border: '1px solid var(--cb-line-2)', background: 'var(--cb-surface-2)', color: 'var(--cp-dim)',
-            fontFamily: mono, fontSize: 12, letterSpacing: '0.03em',
+            fontFamily: 'var(--cb-font-mono)', fontSize: 12, letterSpacing: '0.03em',
           }}>Cancel</button>
+          <button onClick={onConfirm} style={{ boxShadow: 'var(--cp-key)',
+            padding: '10px 14px', borderRadius: 4, cursor: 'pointer', textAlign: 'center', flex: 1,
+            border: '1px solid var(--cb-danger)', background: 'color-mix(in srgb, var(--cb-danger) 10%, var(--cb-surface-2))', color: 'var(--cb-danger)',
+            fontFamily: 'var(--cb-font-mono)', fontSize: 12, letterSpacing: '0.03em',
+          }}>{shown.action}</button>
         </div>
       </ChamferFrame>
     </div>,

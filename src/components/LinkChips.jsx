@@ -32,7 +32,7 @@ export function MenuChip({ label, items, disabled, align = 'right', empty, trigg
           {open && <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 9 }} />}
           <div role="menu" className={`cp-drop-in${presence.closing ? ' is-closing' : ''}`} style={{
             position: 'absolute', ...(beside ? { right: 'calc(100% + 6px)', bottom: 0 } : { [align]: 0, top: 'calc(100% + 4px)' }), zIndex: 10, minWidth: beside ? 200 : 180,
-            background: 'var(--cp-bg3)', border: '1px solid var(--cp-border)', borderRadius: 4, boxShadow: '0 6px 20px rgba(0,0,0,0.4)', overflow: 'hidden',
+            background: 'var(--cp-bg3)', border: '1px solid var(--cp-border)', borderRadius: 4, boxShadow: 'var(--cb-sh2)', overflow: 'hidden',
           }}>
             {items.map(it => it.heading ? (
               <div key={it.heading} style={{ padding: '8px 12px 2px', fontFamily: mono, fontSize: 9, letterSpacing: '0.06em', color: 'var(--cp-dim)' }}>{it.heading}</div>

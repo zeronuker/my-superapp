@@ -915,6 +915,13 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
   html { scroll-padding-top: 0; }
 }
 
+/* Header at large text on a narrow phone: the title block may shrink, so nothing pushes the page sideways */
+.cp-collapse > .cp-collapse-in { min-width: 0; }
+.cp-header-row .cb-banner { max-width: 100%; }
+.cp-header-row .cb-banner > div:last-child { min-width: 0; }
+.cp-header-row .cb-banner-wordmark { max-width: 100%; height: auto; }
+.cp-header-row .cb-banner > div:last-child > div:last-child { font-size: min(10px, calc(2.6vw / var(--cb-zoom, 1))) !important; }
+
 /* ── Title bar hide (tap the logo) ──────────────────────────────────────────
    The header and the top row each sit in a .cp-collapse: a one-cell grid whose row goes 1fr <-> 0fr, which
    animates height without measuring it. data-bar-anim is on only while a hide/show plays, so opening a tool
@@ -1060,6 +1067,8 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
 /* three tabs, the longest "QUALIFICATIONS", beside the icon buttons: sized by their words, tighter on a phone */
 .cp-roster-tabs .cp-mode-strip.cp-mode-strip-row { grid-auto-columns: auto; }
 @media (max-width: 520px) { .cp-roster-tabs .cp-mode-btn { font-size: 9.5px !important; padding: 8px 3px !important; letter-spacing: 0 !important; } }
+/* ModeStrip's gliding highlight: useGlide's box, shaped to the boxed strip (left -1px = the strip's border) */
+.cp-mode-strip .cp-bf-ind { left: -1px; top: 3px; bottom: 3px; background: var(--mode-fill); border: 1px solid var(--mode-tone); border-radius: 4px; box-shadow: none; }
 /* Statistics "All the numbers": two across until five fit with readable labels */
 .cp-roster-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 @container (min-width: 440px) { .cp-roster-numbers { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
