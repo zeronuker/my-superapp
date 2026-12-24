@@ -480,8 +480,9 @@ when asked. The service worker caches aggressively; users get an update prompt
   **The table places a flight on the day it departs** (`dayView` in `rosterCompare.js`; local date as printed), so a night duty is not
   written on both days: a date with departures shows just those legs; a date with none, away from base with the next flight leaving
   from that station within 7 days, reads LAYOVER (busy, so never free); a flight that only lands that day reads "↓ … lands".
-  A date that both flies and night-stops (lands away that day, next leg leaves from there 5 h or more later) adds a teal
-  `LAYOVER XXX` line under the flight (`stay`).
+  A date that both flies and night-stops (lands away that day, next leg leaves from there 5 h or more later) adds a
+  `LAYOVER XXX` line under the flight (`stay`). `LAYOVER` and `DH` labels are drawn as chips (`label` in `MonthTable.jsx`).
+  Deadhead legs are named on their own `DH AAA-BBB` line.
   Table only: statistics, the crew list and the widget still go by duty.
   The table is continuous: it runs from the picked month through `settings.rosterMonths` months (1-6, default 2, Settings → Modules →
   Roster; `monthWindow` / `windowDates` in `rosterMonths.js`), one column a person (all their months merged, `has(date)` says which

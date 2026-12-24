@@ -65,6 +65,8 @@ function legText(r, cell, narrow) {
   const route = ports.length <= 4 ? ports.join('-') : `${ports[0]}…${ports[ports.length - 1]} · ${cell.legs.length}`
   const times = `${hm(startIso, startTz)}–${hm(endIso, endTz)}${msToLocal(Date.parse(endIso), endTz).date > cell.date ? ' ⁺¹' : ''}`
   const lines = narrow ? [first.sector.flt, route, times] : [`${first.sector.flt} ${route}`, times]
+  const dh = cell.legs.filter(l => l.sector.dh)
+  if (dh.length) lines.push(`DH ${dh.map(l => `${l.sector.from}-${l.sector.to}`).join(', ')}`)
   return cell.stay ? [...lines, `LAYOVER ${cell.stay}`] : lines
 }
 

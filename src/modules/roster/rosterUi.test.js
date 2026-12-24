@@ -18,6 +18,12 @@ describe('blockText', () => {
     expect(blockText(rec, cell)).toEqual(['OD171 KUL-DPS-SYD', '16:00–09:45 ⁺¹'])
     expect(blockText(rec, cell, true)).toEqual(['OD171', 'KUL-DPS-SYD', '16:00–09:45 ⁺¹'])
   })
+  it('names deadhead legs on their own line, whether all or some are', () => {
+    const dayOf = dhs => ({ roster: { person: { base: 'KUL' }, duties: [{ ...flight, sectors: flight.sectors.map((s, i) => ({ ...s, dh: dhs[i] })) }] } })
+    const text = dhs => blockText(dayOf(dhs), dayView(dayOf(dhs).roster, '2026-12-21'))
+    expect(text([true, true])).toEqual(['OD171 KUL-DPS-SYD', '16:00–09:45 ⁺¹', 'DH KUL-DPS, DPS-SYD'])
+    expect(text([false, true])).toEqual(['OD171 KUL-DPS-SYD', '16:00–09:45 ⁺¹', 'DH DPS-SYD'])
+  })
   it('shows only the landing on a day with no departure', () => {
     expect(blockText(rec, dayView(rec.roster, '2026-12-22'))).toEqual(['↓ OD171', 'lands SYD 08:00'])
   })

@@ -22,6 +22,14 @@ function settle(box, head, el) {
   }
 }
 
+// "LAYOVER XXX" and "DH AAA-BBB" labels show as chips.
+function label(line) {
+  const chip = (text, color) => <span style={{ ...masterChip(color), maxWidth: '100%', boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis' }}>{text}</span>
+  if (line.startsWith('LAYOVER ')) return chip(line, KIND_COLOR.layover)
+  if (/^DH [A-Z]{3}-/.test(line)) return chip(line, 'var(--cp-dim)')
+  return line
+}
+
 // `narrow`: three short lines in small type, nothing wrapping.
 function Block({ rec, cell, blank, master, big, narrow, onOpen }) {
   const color = KIND_COLOR[cellColorKind(cell)]
@@ -42,9 +50,9 @@ function Block({ rec, cell, blank, master, big, narrow, onOpen }) {
   const wrap = big && !narrow
   const inner = (
     <>
-      <span style={{ ...cut, fontSize: narrow ? 11 : big ? 15 : master ? 13 : 11, fontWeight: master ? 700 : 500, letterSpacing: narrow ? 0 : '0.04em', color: master ? 'var(--cp-txt)' : undefined, ...(wrap ? { whiteSpace: 'normal', overflowWrap: 'anywhere' } : {}) }}>{top}</span>
+      <span style={{ ...cut, fontSize: narrow ? 11 : big ? 15 : master ? 13 : 11, fontWeight: master ? 700 : 500, letterSpacing: narrow ? 0 : '0.04em', color: master ? 'var(--cp-txt)' : undefined, ...(wrap ? { whiteSpace: 'normal', overflowWrap: 'anywhere' } : {}) }}>{label(top)}</span>
       {rest.map((line, i) => (
-        <span key={i} style={{ ...cut, fontSize: narrow ? 9.5 : big ? 12 : master ? 11 : 10, letterSpacing: narrow ? '-0.045em' : undefined, marginTop: wrap ? 3 : 1, color: cell.stay && i === rest.length - 1 ? KIND_COLOR.layover : master ? 'var(--cp-txt)' : 'var(--cp-dim)', opacity: master ? 0.8 : 1 }}>{line}</span>
+        <span key={i} style={{ ...cut, fontSize: narrow ? 9.5 : big ? 12 : master ? 11 : 10, letterSpacing: narrow ? '-0.045em' : undefined, marginTop: /^(LAYOVER|DH) /.test(line) ? 4 : wrap ? 3 : 1, color: master ? 'var(--cp-txt)' : 'var(--cp-dim)', opacity: master ? 0.8 : 1 }}>{label(line)}</span>
       ))}
     </>
   )
