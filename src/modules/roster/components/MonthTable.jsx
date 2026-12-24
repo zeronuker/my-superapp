@@ -4,7 +4,7 @@ import PixelAvatar from './PixelAvatar'
 import Collapse from '../../../components/Collapse'
 import { liveColumn, ProgressBar } from './CrewList'
 import { animDurationMs } from '../../../useTransitionAnim'
-import { dayCell, jumpDate, cellColorKind, firstName } from '../../../utils/rosterCompare'
+import { dayView, jumpDate, cellColorKind, firstName } from '../../../utils/rosterCompare'
 import { KIND_COLOR, dowOf, dayNum, blockText, shortDate, masterChip, monthLabel } from '../rosterUi'
 
 const mono = 'var(--cb-font-mono)'
@@ -26,7 +26,7 @@ function settle(box, head, el) {
 function Block({ rec, cell, blank, master, big, narrow, onOpen }) {
   const color = KIND_COLOR[cellColorKind(cell)]
   const [top, ...rest] = blank ? ['NO ROSTER'] : blockText(rec, cell, narrow)
-  const tappable = cell.duties.length > 0
+  const tappable = cell.duties.length > 0 || cell.kind === 'layover'
   const common = {
     display: 'block', width: '100%', minWidth: 0, textAlign: 'left', borderRadius: 4, fontFamily: mono, cursor: tappable ? 'pointer' : 'default', overflow: 'hidden',
     padding: narrow ? (big ? '10px 3px 10px 5px' : '5px 3px 5px 5px') : big ? '12px 12px' : master ? '8px 10px' : '6px 8px',
@@ -174,7 +174,7 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
   }
   const grid = `52px repeat(${n}, minmax(0, 1fr))`
   const row = (date, at) => {
-    const cells = recs.map(rec => dayCell(rec.roster, date))
+    const cells = recs.map(rec => dayView(rec.roster, date))
     const allFree = n > 1 && cells.every((c, i) => !c.busy && recs[i].has(date))
     const today = date === todayIso
     const weekend = ['Sat', 'Sun'].includes(dowOf(date))

@@ -4,7 +4,7 @@ import listA from './__fixtures__/roster-batik-list-a.json'
 import listB from './__fixtures__/roster-batik-list-b.json'
 import firefly from './__fixtures__/roster-firefly.json'
 import { parseRoster } from './rosterParse.js'
-import { dayCell, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, colorKind, flightProgress, reportTz, releaseTz, compareCount, narrowColumns } from './rosterCompare.js'
+import { dayCell, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, colorKind, flightProgress, reportTz, releaseTz, compareCount, narrowColumns, dayView } from './rosterCompare.js'
 import { msToLocal, zoneOfIata } from './rosterTime.js'
 
 const items = rows => rows.map(([str, x, y, w, page]) => ({ str, x, y, w, h: 8, page }))
@@ -301,5 +301,36 @@ describe('duties past the last day of the month', () => {
     expect(liveStatus(NCK, Date.parse('2027-01-01T04:00:00Z'))).toMatchObject({ state: 'layover', where: 'TFU' })
     expect(liveStatus(NCK, Date.parse('2027-01-02T05:00:00Z')).state).toBe('out')
     expect(liveStatus(AR, Date.parse('2027-01-01T04:00:00Z')).state).toBe('out')
+  })
+})
+
+describe('dayView: a flight belongs to the day it departs', () => {
+  const leg = (flt, from, to, depDate, depT, arrDate, arrT) => ({
+    flt, from, to, dep: `${depDate}T${depT}:00Z`, arr: `${arrDate}T${arrT}:00Z`,
+    depLocal: { date: depDate, time: depT }, arrLocal: { date: arrDate, time: arrT },
+  })
+  const duty = (date, report, release, ...sectors) => ({ date, kind: 'flight', code: sectors[0].flt, report, release, sectors })
+  const r = {
+    person: { base: 'KUL' },
+    duties: [
+      duty('2027-01-16', '2027-01-16T12:20:00Z', '2027-01-16T18:35:00Z', leg('OD672', 'KUL', 'TFU', '2027-01-16', '13:35', '2027-01-17', '02:20')),
+      duty('2027-01-18', '2027-01-17T18:25:00Z', '2027-01-18T00:10:00Z', leg('OD673', 'TFU', 'KUL', '2027-01-18', '03:25', '2027-01-18', '07:55')),
+      duty('2027-01-20', '2027-01-20T12:15:00Z', '2027-01-20T23:15:00Z',
+        leg('OD231', 'KUL', 'COK', '2027-01-20', '13:30', '2027-01-20', '17:35'), leg('OD232', 'COK', 'KUL', '2027-01-21', '00:05', '2027-01-21', '07:00')),
+    ],
+  }
+  const flights = date => dayView(r, date).legs?.map(l => l.sector.flt)
+
+  it('splits a duty over midnight by departure date', () => {
+    expect(flights('2027-01-20')).toEqual(['OD231'])
+    expect(flights('2027-01-21')).toEqual(['OD232'])
+  })
+  it('shows a layover away from base, busy, not a second copy of the flight', () => {
+    expect(dayView(r, '2027-01-17')).toMatchObject({ kind: 'layover', busy: true, at: 'TFU', landed: '02:20' })
+    expect(flights('2027-01-18')).toEqual(['OD673'])
+  })
+  it('does not call it a layover once home, or with no flight back from there', () => {
+    expect(dayView(r, '2027-01-19').kind).toBe('none')
+    expect(dayView({ ...r, duties: r.duties.slice(0, 1) }, '2027-01-19').kind).toBe('none')
   })
 })

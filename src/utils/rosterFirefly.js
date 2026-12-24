@@ -2,8 +2,9 @@
 // Every block carries its own Z and L times, so no airport zone is needed. A block is
 // found by its Z start time; the date row above it, the local rows below it and the crew
 // list beside it (printed centred on the block) are attached by position.
-import { groupRows, globalY } from './rosterItems.js'
+import { groupRows } from './rosterItems.js'
 import { dayMonToIso, hmToMin } from './rosterTime.js'
+import { splitCrewByCentre } from './rosterBatik.js'
 
 const Z = /^(\d\d):(\d\d)\(Z\)$/
 const L = /^(\d\d):(\d\d)\(L\)$/
@@ -16,6 +17,11 @@ const START = [214, 236]
 const END = [241, 262]
 const isIn = (c, [lo, hi]) => c.x >= lo && c.x < hi
 
+// A height that runs on across pages. A crew list and its block sit side by side, so this only has to be close
+// to one printed page's table height, to keep a list cut by a page break together.
+const PRINTED = 750
+const downY = row => row.y - (row.page - 1) * PRINTED
+
 const dateTime = (ymd, hhmm) => `${ymd}T${hhmm}:00Z`
 
 export function parseFirefly(items) {
@@ -26,12 +32,15 @@ export function parseFirefly(items) {
   const crewEntries = []
   let name = null
   let pendingDates = null
+  let pendingDatesAt = null
+  const early = []
   let cur = null
   let statsAt = -1
 
   rows.forEach((row, ri) => {
     if (statsAt >= 0) return
-    if (row.y < 55) return // the page footer (address, date, "Page n of 5")
+    // the page footer (address, date, "Page n of 5"); the table can reach down to about 50, so height alone is not enough
+    if (row.y < 40 || (row.y < 55 && row.cells.some(c => /https?:|Page \d|^\d\d\/\d\d\/\d{4}/.test(c.str)))) return
     if (row.page === 1 && row.y > 745) {
       const n = row.cells.find(c => c.x > 400 && !/CREW DAILY ROSTER/.test(c.str))
       if (n) name = n.str
@@ -45,9 +54,9 @@ export function parseFirefly(items) {
     // Crew list (right-hand column): "(ID) NAME (RANK)", a long name wraps onto the next line.
     if (right.length) {
       const text = right.map(c => c.str).join(' ')
-      const gy = globalY(row)
-      if (text.startsWith('(') && !/^\([A-Z]{2,5}\)$/.test(text)) crewEntries.push({ y: gy, text })
-      else if (crewEntries.length) crewEntries[crewEntries.length - 1].text += ` ${text}`
+      const gy = downY(row)
+      if (text.startsWith('(') && !/^\([A-Z]{2,5}\)$/.test(text)) crewEntries.push({ top: gy, bottom: gy, text })
+      else if (crewEntries.length) { const e = crewEntries[crewEntries.length - 1]; e.text += ` ${text}`; e.bottom = gy }
     }
 
     const zStart = left.find(c => isIn(c, START) && Z.test(c.str))
@@ -57,19 +66,23 @@ export function parseFirefly(items) {
     if (marker && markerDate) markers.push({ n: +marker.str, date: markerDate.str })
 
     if (zStart) {
-      cur = { y: globalY(row), page: row.page, zDates: pendingDates, zStart: zStart.str, zEnd: zEnd?.str ?? null, ldates: null, ltimes: null }
+      cur = { top: pendingDatesAt ?? downY(row), bottom: downY(row), zDates: pendingDates, zStart: zStart.str, zEnd: zEnd?.str ?? null, ldates: null, ltimes: null }
       pendingDates = null
+      pendingDatesAt = null
       blocks.push(cur)
     }
     const dates = left.filter(c => (isIn(c, START) || isIn(c, END)) && DATE.test(c.str))
     if (dates.length && !zStart) {
       const pair = { start: dates.find(c => isIn(c, START))?.str, end: dates.find(c => isIn(c, END))?.str }
-      if (!cur || cur.ldates) pendingDates = pair
+      if (!cur || cur.ldates) { pendingDates = pair; pendingDatesAt = downY(row) }
       else cur.ldates = pair
     }
     if (!cur) return
 
-    for (const c of left) {
+    // rows between a block's date row and its Z start time are already that block's (at the top of a page the flight
+    // number and report time come first)
+    if (pendingDates) { early.push(...left); return }
+    for (const c of zStart ? [...early.splice(0), ...left] : left) {
       if (!zStart || c !== zStart) {
         if (c.x >= 140 && c.x < 166 && FLT.test(c.str) && cur.zStart && !cur.flt && !cur.route && !ROUTE.test(c.str)) cur.flt = c.str
         if (c.x >= 140 && c.x < 166 && ROUTE.test(c.str)) cur.route = c.str
@@ -84,6 +97,7 @@ export function parseFirefly(items) {
       }
     }
     const times = left.filter(c => (isIn(c, START) || isIn(c, END)) && L.test(c.str))
+    if (times.length) cur.bottom = downY(row)
     if (times.length) cur.ltimes = { start: times.find(c => isIn(c, START))?.str, end: times.find(c => isIn(c, END))?.str }
   })
 
@@ -98,18 +112,18 @@ export function parseFirefly(items) {
       .sort((a, b) => Math.abs(Date.parse(a) - Date.parse(startIso)) - Math.abs(Date.parse(b) - Date.parse(startIso)))[0]
   }
 
-  // Crew lists come in the same order as the operating blocks and each starts with its captain.
-  const groups = []
+  // Each operating block has one crew list printed centred beside it, in the same order. A list need not start with
+  // its captain, so the lists are told apart by where they sit on the page.
+  const entries = []
   for (const e of crewEntries) {
     const m = CREW.exec(e.text.replace(/\s+/g, ' ').trim())
     if (!m) { issues.push({ raw: e.text, reason: 'Crew entry not understood' }); continue }
-    const person = { id: m[1], name: m[2], rank: m[3] }
-    if (m[3] === 'CAPT' || !groups.length) groups.push({ y: e.y, list: [person] })
-    else groups[groups.length - 1].list.push(person)
+    entries.push({ top: e.top, bottom: e.bottom, entry: { id: m[1], name: m[2], rank: m[3] } })
   }
   const operating = blocks.filter(b => /^OP\b/.test(b.type || ''))
-  if (groups.length === operating.length) operating.forEach((b, i) => { b.crew = groups[i].list })
-  else if (groups.length) issues.push({ raw: `${groups.length} crew lists, ${operating.length} flights`, reason: 'Crew lists could not be matched to flights' })
+  const groups = splitCrewByCentre(entries, operating.map(b => (b.top + b.bottom) / 2))
+  if (groups && entries.length) operating.forEach((b, i) => { b.crew = groups[i] })
+  else if (entries.length) issues.push({ raw: `${entries.length} crew entries, ${operating.length} flights`, reason: 'Crew lists could not be matched to flights' })
 
   const duties = []
   const unread = [] // dates of duties seen but not read (null: the date was not read either)

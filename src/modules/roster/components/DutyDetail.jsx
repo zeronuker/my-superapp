@@ -56,11 +56,13 @@ export default function DutyDetail({ detail, onClose }) {
   const { rec, cell, master } = detail ?? {}
   const r = rec?.roster
   const tz = r ? baseTzOf(r) : 'UTC'
+  const layover = cell?.kind === 'layover'
   return (
     <Sheet open={open} onClose={onClose} large
       title={cell ? `${dowOf(cell.date).toUpperCase()} ${shortDate(cell.date).toUpperCase()}` : ''}
       subtitle={r ? `${r.person?.name ?? ''} · ${KIND_LABEL[cell.kind]}` : ''}>
-      {cell && cell.duties.length === 0 && <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-dim)' }}>No duty on this day.</div>}
+      {cell && !layover && cell.duties.length === 0 && <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-dim)' }}>No duty on this day.</div>}
+      {layover && <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 13, color: 'var(--cp-txt)', marginBottom: 14 }}>Layover in {cell.at}{cell.landed ? `, landed ${cell.landed} local` : ''}.</div>}
       {cell && cell.duties.map((d, i) => {
         const from = reportTz(r, d), to = releaseTz(r, d)
         // the airport is named when its clock is not the base's

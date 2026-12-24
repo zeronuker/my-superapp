@@ -1,26 +1,28 @@
 import { describe, it, expect } from 'vitest'
 import { blockText } from './rosterUi'
-import { dayCell } from '../../utils/rosterCompare'
+import { dayView } from '../../utils/rosterCompare'
 
+const sec = (flt, from, to, depDate, depT, arrDate, arrT) => ({
+  flt, from, to, dep: `${depDate}T${depT}:00Z`, arr: `${arrDate}T${arrT}:00Z`,
+  depLocal: { date: depDate, time: depT }, arrLocal: { date: arrDate, time: arrT },
+})
 const flight = {
   date: '2026-12-21', kind: 'flight', code: 'OD171', report: '2026-12-21T08:00:00Z', release: '2026-12-21T22:45:00Z',
-  sectors: [{ from: 'KUL', to: 'DPS' }, { from: 'DPS', to: 'SYD' }],
+  sectors: [sec('OD171', 'KUL', 'DPS', '2026-12-21', '17:00', '2026-12-21', '20:00'), sec('OD171', 'DPS', 'SYD', '2026-12-21', '21:00', '2026-12-22', '08:00')],
 }
 const rec = { roster: { person: { base: 'KUL' }, duties: [flight] } }
 
 describe('blockText', () => {
   it('joins flight and route when wide, splits them when narrow', () => {
-    const cell = dayCell(rec.roster, '2026-12-21')
+    const cell = dayView(rec.roster, '2026-12-21')
     expect(blockText(rec, cell)).toEqual(['OD171 KUL-DPS-SYD', '16:00–09:45 ⁺¹'])
     expect(blockText(rec, cell, true)).toEqual(['OD171', 'KUL-DPS-SYD', '16:00–09:45 ⁺¹'])
   })
-  it('drops "until" from a carried-over day when narrow', () => {
-    const cell = dayCell(rec.roster, '2026-12-22')
-    expect(blockText(rec, cell)[1]).toBe('↓ until 09:45')
-    expect(blockText(rec, cell, true)[2]).toBe('↓ 09:45')
+  it('shows only the landing on a day with no departure', () => {
+    expect(blockText(rec, dayView(rec.roster, '2026-12-22'))).toEqual(['↓ OD171', 'lands SYD 08:00'])
   })
   it('gives one line for a day with nothing to add', () => {
-    expect(blockText(rec, dayCell(rec.roster, '2026-12-25'))).toEqual(['—'])
+    expect(blockText(rec, dayView(rec.roster, '2026-12-25'))).toEqual(['—'])
   })
 })
 

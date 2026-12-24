@@ -453,6 +453,9 @@ when asked. The service worker caches aggressively; users get an update prompt
   "to check"; every row the parser could not read is in `issues` and shown on the import sheet, never dropped). Batik times are local
   Rule for every parser: a duty it sees but cannot read goes in `unread` (its date, or null) and `rosterParse.keepUnread` turns
   it into a busy 'UNREAD' day; one bad duty is caught on its own, never the whole file (`rosterParse.test.js` damages the fixtures to hold this).
+  Firefly print quirks (`rosterFirefly.js`): a page can end as low as y≈50 (only footer text is skipped there), the next page
+  can put a flight number above its start time, and a crew list need not start with its captain (lists are split by where they
+  sit, `splitCrewByCentre`).
   and turned to UTC through the airport's zone (`rosterTime.js`, airports.json + iata.json). Real roster PDFs are never committed:
   tests use anonymised pdf.js-item JSON in `utils/__fixtures__/`. Stored in IndexedDB `cb-rosters` (`rosters`: id `AIRLINE:staffNo:month`,
   `{roster, pdf, v, addedAt}`; `meta`: `order` = strip order + master, `expiry`, `sync`). Day logic is in the owner's base-local zone
@@ -474,6 +477,10 @@ when asked. The service worker caches aggressively; users get an update prompt
   uppercase labels; avatars are 16x16 pixel faces from a hash of the staff number (`pixelAvatar.js`, palette is artwork, not theme);
   A person's colour is a number stored on the record (the Duty Log's 8 sector colours, then grey and brown; `color`, `giveColors` in `rosterUi.js`: kept for good, one person's months share it,
   a new person takes the lowest free one; not synced, so another device may give another colour).
+  **The table places a flight on the day it departs** (`dayView` in `rosterCompare.js`; local date as printed), so a night duty is not
+  written on both days: a date with departures shows just those legs; a date with none, away from base with the next flight leaving
+  from that station within 7 days, reads LAYOVER (busy, so never free); a flight that only lands that day reads "↓ … lands".
+  Table only: statistics, the crew list and the widget still go by duty.
   The table is continuous: it runs from the picked month through `settings.rosterMonths` months (1-6, default 2, Settings → Modules →
   Roster; `monthWindow` / `windowDates` in `rosterMonths.js`), one column a person (all their months merged, `has(date)` says which
   dates a roster speaks for: the rest read NO ROSTER and never count as free), a month heading before each month.

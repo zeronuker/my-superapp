@@ -207,6 +207,33 @@ describe('Firefly', () => {
   })
 })
 
+describe('Firefly: a duty at the edge of a page (made-up names)', () => {
+  // [text, x, y, page]: page 1 ends low on the sheet, page 2 starts with the next duty's flight number above its start time
+  const page = [
+    ['CREW DAILY ROSTER', 228, 757, 1], ['TEST CREW', 428, 757, 1],
+    ['1', 46, 90, 1], ['07-Jan-2027', 65, 90, 1],
+    ['06-Jan', 222, 88, 1], ['07-Jan', 249, 88, 1], ['(2) TEST PILOT (CAPT)', 471, 88, 1],
+    ['OP - (FSS)', 109, 80, 1], ['FY100', 148, 80, 1], ['06-Jan 22:35(Z)', 175, 80, 1], ['23:20(Z)', 220, 80, 1], ['00:25(Z)', 247, 80, 1], ['(3) TEST ONE (FSS)', 471, 80, 1],
+    ['(7) TEST FIVE (FSS)', 471, 72, 1], ['SZB-PEN', 147, 72, 1], ['07-Jan', 222, 72, 1], ['07-Jan', 249, 72, 1],
+    ['07:20(L)', 220, 64, 1], ['08:25(L)', 247, 64, 1],
+    ['(4) TEST TWO (FO)', 471, 50, 1],
+    ['https://example.invalid/roster', 36, 28, 1],
+    ['07-Jan', 222, 800, 2], ['08-Jan', 249, 800, 2], ['(5) TEST THREE (CAPT)', 471, 800, 2],
+    ['FY200', 148, 794, 2], ['07-Jan 22:30(Z)', 175, 794, 2],
+    ['23:45(Z)', 220, 791, 2], ['03:15(Z)', 247, 791, 2], ['(6) TEST FOUR (FSS)', 471, 791, 2],
+    ['OP - (ICC)', 109, 789, 2], ['KUL-HAK', 146, 785, 2], ['08-Jan 06:30(L)', 176, 785, 2],
+    ['(8) TEST SIX (FSS)', 471, 783, 2], ['08-Jan', 222, 783, 2], ['08-Jan', 249, 783, 2],
+    ['07:45(L)', 220, 774, 2], ['11:15(L)', 247, 774, 2],
+    ['2', 47, 764, 2], ['08-Jan-2027', 65, 764, 2],
+  ].map(([str, x, y, p]) => ({ str, x, y, w: 20, h: 8, page: p }))
+
+  it('keeps the two days apart, and a crew list that does not start with the captain', () => {
+    const r = parseRoster(page)
+    expect(r.duties.map(d => `${d.date} ${d.sectors.map(s => s.flt).join()}`)).toEqual(['2027-01-07 FY100', '2027-01-08 FY200'])
+    expect(r.duties.map(d => d.crew.map(c => c.id).join())).toEqual(['2,3,7', '4,5,6,8'])
+  })
+})
+
 describe('a file that cannot be read at all', () => {
   it('gives a plain message instead of crashing', () => {
     const r = parseRoster(items([['Personal Crew Schedule Report', 0, 700, 20, 1]]))
