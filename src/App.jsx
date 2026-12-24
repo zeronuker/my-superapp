@@ -404,7 +404,7 @@ export default function App() {
           style={{
             maxWidth: activeCalculator === 'roster' ? 1600 : 960, margin: '0 auto', width: '100%', // the month table has a column per person
             ...(isCalcFullScreen
-              ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '8px 12px 12px' }
+              ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '8px 12px 12px', overflowY: 'auto' } // scrolls when too short for the keys
               : {
                   padding: landscapeCompact ? '12px 24px 24px' : '24px 24px 48px',
                   ...(showResumePill ? {
@@ -427,7 +427,7 @@ export default function App() {
               // widen the page for a moment.
               overflowX: 'clip',
               ...(isCalcFullScreen
-                ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '10px' }
+                ? { flex: '1 0 auto', display: 'flex', flexDirection: 'column', padding: '10px' } // fills the space, never shrinks under the keys
                 : { padding: landscapeCompact ? '16px' : '24px', zoom: landscapeCompact ? 0.82 : undefined,
                     // the last three: what .cp-roster-page needs to fit the screen
                     ...(landscapeCompact ? { '--cb-top-chrome': 'calc(var(--cb-top-chrome-base, 0px) / 0.82)', '--cb-card-zoom': 0.82, '--cb-card-pad': '16px', '--cb-main-top': '12px' } : {}) }),

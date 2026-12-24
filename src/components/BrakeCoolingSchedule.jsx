@@ -183,7 +183,7 @@ const BrakeCoolingSchedule = forwardRef(function BrakeCoolingSchedule(props, ref
         <>
           <div>
             <SectionHeader title={`Step ${stepConditions} — Conditions`} />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16, alignItems: 'end' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16, marginBottom: 16, alignItems: 'end' }}>
               <div>
                 <div className="cp-label" style={{ marginBottom: 6 }}>Aircraft Weight</div>
                 <input
@@ -271,7 +271,7 @@ const BrakeCoolingSchedule = forwardRef(function BrakeCoolingSchedule(props, ref
             </div>
 
             {bc.mode === 'chain' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
                 <div>
                   <div className="cp-label" style={{ marginBottom: 6 }}>Residual Energy (millions ft-lb/brake)</div>
                   <input
@@ -344,7 +344,7 @@ const BrakeCoolingSchedule = forwardRef(function BrakeCoolingSchedule(props, ref
                 </div>
 
                 {(r.schedule.zone === 'none' || r.schedule.zone === 'noSpecialProcedure') && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 12 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16, marginBottom: 12 }}>
                     <div>
                       <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--cp-acc)', fontFamily: 'var(--cb-font-mono)', lineHeight: 1, marginBottom: 4 }}>
                         {fmt(r.schedule.gearDownMinutes)}
