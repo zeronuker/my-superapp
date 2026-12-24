@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react'
 import { TabIcon } from './TabIcon'
+import { useGlide } from './useGlide'
 import EDTOCalculator from './EDTOCalculator'
 import GoAroundClimbGradient from './GoAroundClimbGradient'
 import QuickTurnaroundLimitWeight from './QuickTurnaroundLimitWeight'
@@ -25,12 +26,16 @@ export default function B737Performance({ animStyle }) {
     brakecooling: useRef(null),
   }
 
+  const { rowRef, indicator } = useGlide(mode, { box: true })
   const handleReset = () => modeRefs[mode].current?.reset()
 
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
       <div className="cp-mode-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, flexShrink: 0 }}>
-        <div className="cp-mode-strip" style={{
+        <div ref={rowRef} role="tablist" className="cp-mode-strip" style={{
+          '--mode-tone': 'var(--cp-acc)',
+          '--mode-fill': 'var(--cp-accdim)',
+          position: 'relative',
           display: 'inline-flex',
           background: 'var(--cp-bg3)',
           border: '1px solid var(--cp-border)',
@@ -40,9 +45,12 @@ export default function B737Performance({ animStyle }) {
           maxWidth: '100%',
           overflowX: 'auto',
         }}>
+          {indicator}
           {MODES.map(({ id, label, icon }) => (
             <button
               key={id}
+              role="tab"
+              aria-selected={mode === id}
               className="cp-mode-btn"
               onClick={() => setMode(id)}
               style={{
@@ -52,9 +60,9 @@ export default function B737Performance({ animStyle }) {
                 letterSpacing: '0.04em',
                 padding: '7px 10px',
                 borderRadius: 4,
-                border: `1px solid ${mode === id ? 'var(--cp-acc)' : 'transparent'}`,
+                border: '1px solid transparent',
                 cursor: 'pointer',
-                background: mode === id ? 'var(--cp-accdim)' : 'transparent',
+                background: 'transparent',
                 color: mode === id ? 'var(--cp-acc)' : 'var(--cp-dim)',
                 transition: 'all 0.12s',
                 display: 'flex',
@@ -62,6 +70,8 @@ export default function B737Performance({ animStyle }) {
                 gap: 4,
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
+                position: 'relative',
+                zIndex: 1,
               }}
             >
               <TabIcon id={id} emoji={icon} size={12} />
