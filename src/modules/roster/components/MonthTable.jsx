@@ -44,7 +44,7 @@ function Block({ rec, cell, blank, master, big, narrow, onOpen }) {
     <>
       <span style={{ ...cut, fontSize: narrow ? 11 : big ? 15 : master ? 13 : 11, fontWeight: master ? 700 : 500, letterSpacing: narrow ? 0 : '0.04em', color: master ? 'var(--cp-txt)' : undefined, ...(wrap ? { whiteSpace: 'normal', overflowWrap: 'anywhere' } : {}) }}>{top}</span>
       {rest.map((line, i) => (
-        <span key={i} style={{ ...cut, fontSize: narrow ? 9.5 : big ? 12 : master ? 11 : 10, letterSpacing: narrow ? '-0.045em' : undefined, marginTop: wrap ? 3 : 1, color: master ? 'var(--cp-txt)' : 'var(--cp-dim)', opacity: master ? 0.8 : 1 }}>{line}</span>
+        <span key={i} style={{ ...cut, fontSize: narrow ? 9.5 : big ? 12 : master ? 11 : 10, letterSpacing: narrow ? '-0.045em' : undefined, marginTop: wrap ? 3 : 1, color: cell.stay && i === rest.length - 1 ? KIND_COLOR.layover : master ? 'var(--cp-txt)' : 'var(--cp-dim)', opacity: master ? 0.8 : 1 }}>{line}</span>
       ))}
     </>
   )

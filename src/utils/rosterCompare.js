@@ -78,11 +78,14 @@ export function dayCell(r, date) {
 
 // further ahead than this, a missing flight home is more likely than a layover
 const MAX_LAYOVER_DAYS = 7
+// shorter than this on the ground away from base is a turnaround, not a night stop
+const MIN_STAY_MS = 5 * 3600000
 
 /**
  * What the month table shows on a date: dayCell, but a flight belongs to the date it DEPARTS (local, as the roster prints it),
  * so a night duty is not written out on both of its days. `legs` = that date's departures; kind 'layover' = no departure,
  * the person is away from base and their next flight leaves from there (`at`; `landed` = arrival time if they got in that day).
+ * `stay` = a date with departures that ends in a night stop: the station they land at that day and leave from later.
  */
 export function dayView(r, date) {
   const cell = dayCell(r, date)
@@ -92,7 +95,11 @@ export function dayView(r, date) {
   const legs = all.filter(l => l.sector.depLocal.date === date)
   if (legs.length) {
     const duties = [...new Set([...cell.duties.filter(d => BUSY_KINDS.has(d.kind)), ...legs.map(l => l.duty)])]
-    return { ...cell, kind: 'flight', busy: true, duties, legs }
+    const end = legs[legs.length - 1]
+    const out = all[all.indexOf(end) + 1]
+    const stays = out && end.sector.to !== r.person?.base && end.sector.arrLocal.date === date && out.sector.from === end.sector.to
+      && Date.parse(out.sector.dep) - Date.parse(end.sector.arr) >= MIN_STAY_MS && out.sector.depLocal.date <= addDays(date, MAX_LAYOVER_DAYS)
+    return { ...cell, kind: 'flight', busy: true, duties, legs, ...(stays && { stay: end.sector.to }) }
   }
   // something of this date's own (standby, report before a midnight departure) comes before a layover
   if (cell.own.some(d => BUSY_KINDS.has(d.kind))) return cell

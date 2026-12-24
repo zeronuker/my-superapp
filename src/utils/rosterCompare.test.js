@@ -316,7 +316,7 @@ describe('dayView: a flight belongs to the day it departs', () => {
       duty('2027-01-16', '2027-01-16T12:20:00Z', '2027-01-16T18:35:00Z', leg('OD672', 'KUL', 'TFU', '2027-01-16', '13:35', '2027-01-17', '02:20')),
       duty('2027-01-18', '2027-01-17T18:25:00Z', '2027-01-18T00:10:00Z', leg('OD673', 'TFU', 'KUL', '2027-01-18', '03:25', '2027-01-18', '07:55')),
       duty('2027-01-20', '2027-01-20T12:15:00Z', '2027-01-20T23:15:00Z',
-        leg('OD231', 'KUL', 'COK', '2027-01-20', '13:30', '2027-01-20', '17:35'), leg('OD232', 'COK', 'KUL', '2027-01-21', '00:05', '2027-01-21', '07:00')),
+        leg('OD231', 'KUL', 'COK', '2027-01-20', '13:30', '2027-01-20', '17:35'), { ...leg('OD232', 'COK', 'KUL', '2027-01-21', '00:05', '2027-01-21', '07:00'), dep: '2027-01-20T18:35:00Z' }),
     ],
   }
   const flights = date => dayView(r, date).legs?.map(l => l.sector.flt)
@@ -328,6 +328,18 @@ describe('dayView: a flight belongs to the day it departs', () => {
   it('shows a layover away from base, busy, not a second copy of the flight', () => {
     expect(dayView(r, '2027-01-17')).toMatchObject({ kind: 'layover', busy: true, at: 'TFU', landed: '02:20' })
     expect(flights('2027-01-18')).toEqual(['OD673'])
+  })
+  it('marks a night stop on the day flown in, not a turnaround', () => {
+    expect(dayView(r, '2027-01-16').stay).toBeUndefined() // lands the next day: that day reads LAYOVER
+    expect(dayView(r, '2027-01-20').stay).toBeUndefined() // an hour on the ground at COK
+    const night = { ...r, duties: [
+      duty('2027-01-01', '2027-01-01T09:00:00Z', '2027-01-01T15:00:00Z', leg('FY1', 'KUL', 'BKI', '2027-01-01', '18:20', '2027-01-01', '22:15')),
+      duty('2027-01-02', '2027-01-02T03:00:00Z', '2027-01-02T07:00:00Z', leg('FY2', 'BKI', 'KUL', '2027-01-02', '11:55', '2027-01-02', '14:35')),
+    ] }
+    night.duties[0].sectors[0].arr = '2027-01-01T14:15:00Z'
+    night.duties[1].sectors[0].dep = '2027-01-02T03:55:00Z'
+    expect(dayView(night, '2027-01-01').stay).toBe('BKI')
+    expect(dayView(night, '2027-01-02').stay).toBeUndefined()
   })
   it('does not call it a layover once home, or with no flight back from there', () => {
     expect(dayView(r, '2027-01-19').kind).toBe('none')

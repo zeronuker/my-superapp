@@ -64,7 +64,8 @@ function legText(r, cell, narrow) {
   const ports = cell.legs.reduce((all, l) => (all[all.length - 1] === l.sector.from ? [...all, l.sector.to] : [...all, l.sector.from, l.sector.to]), [])
   const route = ports.length <= 4 ? ports.join('-') : `${ports[0]}…${ports[ports.length - 1]} · ${cell.legs.length}`
   const times = `${hm(startIso, startTz)}–${hm(endIso, endTz)}${msToLocal(Date.parse(endIso), endTz).date > cell.date ? ' ⁺¹' : ''}`
-  return narrow ? [first.sector.flt, route, times] : [`${first.sector.flt} ${route}`, times]
+  const lines = narrow ? [first.sector.flt, route, times] : [`${first.sector.flt} ${route}`, times]
+  return cell.stay ? [...lines, `LAYOVER ${cell.stay}`] : lines
 }
 
 /** What one month-table block says, as lines. Times are local station times, as the roster prints them.

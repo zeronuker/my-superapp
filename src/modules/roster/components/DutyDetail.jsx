@@ -63,6 +63,7 @@ export default function DutyDetail({ detail, onClose }) {
       subtitle={r ? `${r.person?.name ?? ''} · ${KIND_LABEL[cell.kind]}` : ''}>
       {cell && !layover && cell.duties.length === 0 && <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-dim)' }}>No duty on this day.</div>}
       {layover && <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 13, color: 'var(--cp-txt)', marginBottom: 14 }}>Layover in {cell.at}{cell.landed ? `, landed ${cell.landed} local` : ''}.</div>}
+      {cell?.stay && <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 13, color: 'var(--cp-txt)', marginBottom: 14 }}>Night stop in {cell.stay}.</div>}
       {cell && cell.duties.map((d, i) => {
         const from = reportTz(r, d), to = releaseTz(r, d)
         // the airport is named when its clock is not the base's
