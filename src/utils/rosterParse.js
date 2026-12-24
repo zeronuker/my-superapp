@@ -7,7 +7,7 @@ import { parseBatikList } from './rosterBatikList.js'
 import { parseBatikGrid } from './rosterBatikGrid.js'
 
 /** Bump when a parser changes: stored rosters are then read again from their saved PDF. */
-export const PARSER_VERSION = 2
+export const PARSER_VERSION = 3
 
 /** 'firefly' | 'batik-grid' | 'batik-list' | null, from the page's own header text. */
 export function detectRosterFormat(items) {

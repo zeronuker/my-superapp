@@ -70,6 +70,51 @@ describe('Batik calendar grid', () => {
   })
 })
 
+describe('Batik calendar grid: a day with a time but no flight number', () => {
+  it('is kept as a busy day to check, and does not stop the import', () => {
+    const all = items(grid)
+    const day = parseRoster(all).duties.find(d => d.kind === 'flight')
+    const flts = new Set(day.sectors.map(s => s.flt))
+    const first = all.find(i => i.str === day.sectors[0].flt && i.x > 40)
+    const cut = all.filter(i => !(flts.has(i.str) && i.page === first.page && Math.abs(i.x + i.w / 2 - first.x - first.w / 2) < 14))
+    const r = parseRoster(cut)
+    expect(r.duties.find(d => d.date === day.date)).toMatchObject({ kind: 'other', sectors: [] })
+    expect(r.issues.some(i => i.raw.startsWith(day.date) && /no flight number/.test(i.reason))).toBe(true)
+  })
+})
+
+describe('Batik calendar grid: made-up columns', () => {
+  // one token per line down each day column, as the calendar prints them
+  const grid = columns => {
+    const at = (str, col, y) => ({ str, x: 40 + col * 40, y, w: 20, h: 8, page: 1 })
+    const out = [at('Personal Crew Schedule Report', 0, 700)]
+    for (let i = 0; i < 31; i++) out.push(at(`${String(i + 1).padStart(2, '0')}/01`, i, 500), at('Mon', i, 490))
+    columns.forEach((tokens, i) => tokens.forEach((s, n) => out.push(at(s, i, 470 - n * 10))))
+    return parseRoster(out)
+  }
+
+  it('reads a simulator day as training with its own times', () => {
+    const r = grid([['13:45', 'SIM', '15:15', '19:15', '19:45']])
+    expect(r.duties[0]).toMatchObject({ kind: 'training', code: 'SIM', report: '2026-01-01T05:45:00Z', release: '2026-01-01T11:45:00Z' })
+    expect(r.issues.filter(i => i.level !== 'warn')).toEqual([])
+  })
+
+  it('keeps a day with a start time and nothing else as busy, to check', () => {
+    expect(grid([['13:45', '19:45']]).duties[0]).toMatchObject({ kind: 'other', sectors: [] })
+  })
+
+  it('carries a duty to the next day when it lands before midnight and flies again after', () => {
+    const r = grid([
+      ['20:15', 'OD231', '21:30', 'KUL', 'COK', '23:05', '[M738]', '→'],
+      ['↓', 'OD232', '00:05', 'COK', 'KUL', '07:00', '[M738]', '07:15'],
+    ])
+    expect(r.duties).toHaveLength(1)
+    expect(r.duties[0].sectors.map(s => `${s.flt} ${s.from}-${s.to}`)).toEqual(['OD231 KUL-COK', 'OD232 COK-KUL'])
+    expect(r.duties[0].release).toBe('2026-01-01T23:15:00Z')
+    expect(r.issues.filter(i => i.level !== 'warn')).toEqual([])
+  })
+})
+
 describe('Batik list', () => {
   const a = parseRoster(items(listA))
   const b = parseRoster(items(listB))
