@@ -24,7 +24,8 @@ export function useGlide(active, { underline = false, box = false } = {}) {
         const rr = row.getBoundingClientRect(), tr = el.getBoundingClientRect()
         const k = el.offsetWidth ? tr.width / el.offsetWidth : 1
         const px = n => Math.round(n * 10) / 10
-        next = { left: px((tr.left - rr.left) / k), width: el.offsetWidth, bottom: px((tr.bottom - rr.top) / k), top: px((tr.top - rr.top) / k), height: el.offsetHeight }
+        next = { left: px((tr.left - rr.left) / k + row.scrollLeft), // + scrollLeft: a strip wider than its box scrolls
+          width: el.offsetWidth, bottom: px((tr.bottom - rr.top) / k), top: px((tr.top - rr.top) / k), height: el.offsetHeight }
       }
       setInd(p => (p && next && p.left === next.left && p.width === next.width && p.bottom === next.bottom && p.height === next.height ? p : next))
     }
