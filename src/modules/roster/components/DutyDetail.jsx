@@ -57,7 +57,7 @@ export default function DutyDetail({ detail, onClose }) {
   const r = rec?.roster
   const tz = r ? baseTzOf(r) : 'UTC'
   return (
-    <Sheet open={open} onClose={onClose}
+    <Sheet open={open} onClose={onClose} large
       title={cell ? `${dowOf(cell.date).toUpperCase()} ${shortDate(cell.date).toUpperCase()}` : ''}
       subtitle={r ? `${r.person?.name ?? ''} · ${KIND_LABEL[cell.kind]}` : ''}>
       {cell && cell.duties.length === 0 && <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-dim)' }}>No duty on this day.</div>}

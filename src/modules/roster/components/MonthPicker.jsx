@@ -20,9 +20,11 @@ export default function MonthPicker({ month, months, thisMonth, short, onChange 
     fontFamily: 'var(--cb-font-mono)', fontSize: short ? 13 : 15, fontWeight: 700, letterSpacing: '0.08em', padding: short ? '0 6px' : '0 10px',
   }
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: short ? 6 : 8 }}>
+    <div className={short ? 'cp-month-box' : undefined}>
+    <div className="cp-month-row" style={{ display: 'flex', alignItems: 'center', gap: short ? 6 : 8 }}>
       {btn('Go to this month', month === thisMonth, () => onChange(null), 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM16 2v4M8 2v4M3 10h18')}
       {btn('Previous month', !months[at - 1], () => onChange(months[at - 1]), 'M15 18l-6-6 6-6')}
+      <div className="cp-month-lists" style={{ display: 'flex', gap: short ? 6 : 8, minWidth: 0, ...(short ? { flex: 1 } : {}) }}>
       <Select aria-label="Month" value={month} onChange={onChange} style={{ ...select, minWidth: short ? 0 : 140, ...(short ? { flex: 1 } : {}) }}
         options={months.filter(m => m.startsWith(year)).map(m => {
           const name = MONTHS[Number(m.slice(5)) - 1]
@@ -30,7 +32,9 @@ export default function MonthPicker({ month, months, thisMonth, short, onChange 
         })} />
       <Select aria-label="Year" value={year} onChange={y => onChange(pickYear(months, month, y))} style={{ ...select, minWidth: short ? 0 : 90, ...(short ? { flex: 1 } : {}) }}
         options={years.map(y => ({ value: y, label: y }))} />
+      </div>
       {btn('Next month', !months[at + 1], () => onChange(months[at + 1]), 'M9 18l6-6-6-6')}
+    </div>
     </div>
   )
 }

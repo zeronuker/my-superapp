@@ -8,7 +8,7 @@ import { daysLeft, band, yearShare, sortByDate, expiryError, leftText, calendarY
 import { MONTHS } from '../../../utils/rosterMonths'
 import { shortDate } from '../rosterUi'
 import { animDurationMs } from '../../../useTransitionAnim'
-import { Label } from './ui'
+import { Label, Fade } from './ui'
 import Sheet from './Sheet'
 import Collapse from '../../../components/Collapse'
 import { MenuChip } from '../../../components/LinkChips'
@@ -193,8 +193,8 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onRemove, slo
           )}
           <Collapse open={!never}><DatePicker className="cp-input" style={{ fontSize: 12 }} value={date} onChange={v => { setDate(v); setError('') }} aria-label="Expiry date" /></Collapse>
           <button type="button" onClick={() => { setNever(n => !n); setError('') }} aria-pressed={never} className={`cp-btn${never ? ' active' : ''}`} style={{ boxShadow: 'var(--cp-key)', letterSpacing: '0.1em' }}>{never ? '✓ ' : ''}NO EXPIRY</button>
-          {error && <span role="alert" style={{ fontFamily: mono, fontSize: 10.5, color: 'var(--cp-red)' }}>{error}</span>}
-          <button type="button" onClick={add} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)', letterSpacing: '0.1em' }}>ADD</button>
+          <Fade show={error} role="alert" style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10.5, color: 'var(--cp-red)' }}>{error}</Fade>
+          <button type="button" onClick={add} className="cp-btn cp-primary" style={{ letterSpacing: '0.1em' }}>ADD</button>
         </div>
       </Sheet>
     </div>

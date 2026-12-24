@@ -1,3 +1,6 @@
+import { useRef } from 'react'
+import { usePresence } from '../../../useTransitionAnim'
+
 // Small building blocks shared by the Roster tabs, in the app's own look (mono, dim 9px labels, 4px corners).
 const mono = 'var(--cb-font-mono)'
 
@@ -5,15 +8,24 @@ export const Card = ({ children, style, accent, className }) => (
   <div className={className} style={{ border: `1px solid ${accent ?? 'var(--cp-border)'}`, background: 'var(--cp-bg2)', borderRadius: 4, padding: 12, marginBottom: 12, ...style }}>{children}</div>
 )
 
+// A line or bar that fades in, and fades out with what it last showed.
+export function Fade({ show, style, children, ...rest }) {
+  const presence = usePresence(!!show)
+  const last = useRef({})
+  if (show) last.current = { style, children }
+  if (!presence.mounted) return null
+  const shown = show ? { style, children } : last.current
+  return <div {...rest} className={`cp-roster-fade${presence.closing ? ' is-closing' : ''}`} style={shown.style}>{shown.children}</div>
+}
+
 export const Label = ({ children, style }) => (
   <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--cp-dim)', marginBottom: 6, ...style }}>{children}</div>
 )
 
-// `fit`: the text scales with the box round the tiles (give it containerType 'inline-size'), for many tiles across.
-export const Tile = ({ label, value, sub, fit }) => (
-  <div style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg3)', borderRadius: 4, padding: fit ? '8px 2px' : '8px 6px', minWidth: 0, textAlign: 'center' }}>
-    <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: fit ? 'clamp(6px, 2.2cqi, 8.5px)' : 8.5, letterSpacing: fit ? '0.02em' : '0.12em', color: 'var(--cp-dim)' }}>{label}</div>
-    <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: fit ? 'clamp(11px, 4.4cqi, 18px)' : 18, fontWeight: 500, color: 'var(--cp-txt)', marginTop: 2 }}>{value}</div>
-    {sub && <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: fit ? 'clamp(6px, 2.3cqi, 9px)' : 9, color: 'var(--cp-dim)', marginTop: 1 }}>{sub}</div>}
+export const Tile = ({ label, value, sub }) => (
+  <div style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg3)', borderRadius: 4, padding: '8px 6px', minWidth: 0, textAlign: 'center' }}>
+    <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 8.5, letterSpacing: '0.08em', color: 'var(--cp-dim)' }}>{label}</div>
+    <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 18, fontWeight: 500, color: 'var(--cp-txt)', marginTop: 2 }}>{value}</div>
+    {sub && <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 9, color: 'var(--cp-dim)', marginTop: 1 }}>{sub}</div>}
   </div>
 )

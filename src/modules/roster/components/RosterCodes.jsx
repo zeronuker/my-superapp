@@ -1,5 +1,6 @@
 // Viewing other sync codes: the row that switches between your roster and theirs, and the box to add a code.
 import PixelAvatar from './PixelAvatar'
+import { Fade } from './ui'
 
 const keycap = (on, square) => ({
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, minWidth: 0, flexShrink: 0, padding: 0, borderRadius: square ? 4 : '50%',
@@ -8,15 +9,15 @@ const keycap = (on, square) => ({
 const QR = 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 20h1M17 20v1M20 14v3'
 
 export function CodeRow({ chips, current, own, onPick, onAdd }) {
-  const button = (key, on, label, click, inside, square) => (
-    <button key={key} type="button" className="cp-btn cp-roster-fade" aria-pressed={on} aria-label={label} title={label} onClick={click} style={keycap(on, square)}>{inside}</button>
+  const button = (key, on, label, click, inside, square, leaving) => (
+    <button key={key} type="button" className={`cp-btn cp-roster-fade${leaving ? ' is-closing' : ''}`} aria-pressed={on} aria-label={label} title={label} onClick={click} style={keycap(on, square)}>{inside}</button>
   )
   const face = (person, square) => <span style={{ display: 'flex', width: '100%', height: '100%', borderRadius: square ? 4 : '50%', overflow: 'hidden' }}><PixelAvatar person={person} square={square} /></span>
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, minWidth: 0 }}>
       {own && button('own', !current, 'My roster', () => onPick(null), face(own, true), true)}
       {/* tapping the open one closes it */}
-      {chips.map(c => button(c.code, current === c.code, c.label, () => onPick(current === c.code ? null : c.code), face({ staffNo: c.seed, name: c.name })))}
+      {chips.map(c => button(c.code, current === c.code, c.label, () => onPick(current === c.code ? null : c.code), face({ staffNo: c.seed, name: c.name }), false, c.leaving))}
       {button('add', false, 'Add a sync code', onAdd,
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={QR} /></svg>)}
     </div>
@@ -33,11 +34,11 @@ export function CodeBox({ chips, value, onChange, onView, onScan, onForget, busy
         <button type="submit" className="cp-btn" disabled={busy || !value.trim()} style={{ flexShrink: 0, minWidth: 64, padding: '8px 10px' }}>{busy ? '…' : 'VIEW'}</button>
       </form>
       <button type="button" className="cp-btn" onClick={onScan} style={{ width: '100%', marginTop: 8, padding: '8px 10px' }}>SCAN QR</button>
-      {error && <div className="cp-roster-fade" style={{ fontSize: 11, color: 'var(--cp-red)', marginTop: 8 }}>{error}</div>}
+      <Fade show={error} style={{ fontSize: 11, color: 'var(--cp-red)', marginTop: 8 }}>{error}</Fade>
       {chips.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
           {chips.map(c => (
-            <span key={c.code} className="cp-roster-fade" style={{ display: 'inline-flex', alignItems: 'center', fontSize: 10, border: '1px solid var(--cp-border2)', background: 'var(--cp-bg3)', borderRadius: 4 }}>
+            <span key={c.code} className={`cp-roster-fade${c.leaving ? ' is-closing' : ''}`} style={{ display: 'inline-flex', alignItems: 'center', fontSize: 10, border: '1px solid var(--cp-border2)', background: 'var(--cp-bg3)', borderRadius: 4 }}>
               <button type="button" onClick={() => onView(c.code)} disabled={busy} style={{ background: 'none', border: 'none', color: 'var(--cp-txt)', font: 'inherit', padding: '7px 4px 7px 9px', cursor: 'pointer' }}>{c.label} · {c.code}</button>
               <button type="button" onClick={() => onForget(c.code)} aria-label={`Forget ${c.code}`} style={{ background: 'none', border: 'none', color: 'var(--cp-dim)', font: 'inherit', fontSize: 13, padding: '5px 9px', cursor: 'pointer' }}>×</button>
             </span>

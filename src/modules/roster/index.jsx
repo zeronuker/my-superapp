@@ -24,6 +24,7 @@ import ExpiryTab from './components/ExpiryTab'
 import { qualName } from '../../utils/expiryItems'
 import { CodeRow, CodeBox } from './components/RosterCodes'
 import Sheet from './components/Sheet'
+import { Fade } from './components/ui'
 import QrScanner from '../dutylog/components/QrScanner'
 import { CODE_RE } from '../dutylog/services/sync'
 import { fetchView, loadCodes, saveCodes } from './services/rosterViewCloud'
@@ -138,11 +139,12 @@ export default function RosterModule() {
   const [adding, setAdding] = useState(false)
   const [scanning, setScanning] = useState(false)
   const scan = usePresence(scanning)
+  const [leavingCode, setLeavingCode] = useState(null)
   const seen = useRef(new Map())
   const wanted = useRef(null) // the code asked for last: an older answer is dropped
   const hasOwn = !!masterId
   const viewing = !!viewCode
-  const chips = codes.map(c => ({ ...c, label: chipName(codes, c) }))
+  const chips = codes.map(c => ({ ...c, label: chipName(codes, c), leaving: c.code === leavingCode }))
 
   const keepCodes = (list) => { setCodes(list); saveCodes(list) }
   const loadView = async (code, fresh) => {
@@ -176,9 +178,11 @@ export default function RosterModule() {
     setTab('roster')
     loadView(code)
   }
+  // it fades out (1x), then goes
   const forgetCode = (code) => {
-    keepCodes(codes.filter(c => c.code !== code))
     if (viewCode === code) pickCode(null)
+    setLeavingCode(code)
+    setTimeout(() => { keepCodes(loadCodes().filter(c => c.code !== code)); setLeavingCode(null) }, animDurationMs())
   }
   // the scanner restarts its camera when this changes, so it is one function for good
   const scanned = useRef(null)
@@ -287,19 +291,23 @@ export default function RosterModule() {
       {scan.mounted && <QrScanner onResult={onScanned} onClose={() => setScanning(false)} closing={scan.closing} />}
     </>
   )
-  const viewNote = viewing && (
-    <div key={viewCode} className="cp-roster-fade" style={{ border: `1px solid ${viewError ? 'var(--cp-red)' : 'var(--cp-orange)'}`, color: viewError ? 'var(--cp-red)' : 'var(--cp-orange)', borderRadius: 4, padding: '7px 10px', fontSize: 10, letterSpacing: '0.1em', marginBottom: 12 }}>
+  const viewNote = (
+    <Fade show={viewing} style={{ border: `1px solid ${viewError ? 'var(--cp-red)' : 'var(--cp-orange)'}`, color: viewError ? 'var(--cp-red)' : 'var(--cp-orange)', borderRadius: 4, padding: '7px 10px', fontSize: 10, letterSpacing: '0.1em', marginBottom: 12 }}>
       {viewError ? `COULD NOT LOAD · ${viewError}` : `VIEW ONLY · ${viewCode}${viewBusy ? ' · LOADING…' : ''}`}
-    </div>
+    </Fade>
   )
 
   if (viewing && !master) {
     return (
       <div ref={rootRef} style={ROOT}>
-        {header}
-        <div style={{ marginBottom: 12 }}>{codeRow}</div>
-        {viewNote}
-        {viewBusy && <TabLoading compact />}
+        {/* header, file input, row, bar in the same places as the other two screens, so the bar can fade out between them */}
+        <div>
+          {header}
+          {input}
+          <div style={{ marginBottom: 12 }}>{codeRow}</div>
+          {viewNote}
+          {viewBusy && <TabLoading compact />}
+        </div>
         {codeWindows}
       </div>
     )
@@ -308,8 +316,11 @@ export default function RosterModule() {
   if (!master) {
     return (
       <div ref={rootRef} style={ROOT}>
+        <div>
         {header}
         {input}
+        {null}
+        {viewNote}
         {loadError && <div style={{ fontFamily: body, color: 'var(--cp-red)', fontSize: 12, marginBottom: 10 }}>{loadError}</div>}
         <div style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg2)', borderRadius: 4, padding: '28px 18px', textAlign: 'center' }}>
           <EmptyIcon />
@@ -318,12 +329,13 @@ export default function RosterModule() {
             Import your own roster PDF first: it becomes the master. Then add rosters other crew sent you to see who is free when, and what each person is doing now.
             Supported: Batik Air (list and calendar layouts) and Firefly. The PDFs are read on this device only.
           </div>
-          <button onClick={() => fileRef.current?.click()} disabled={busy} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)', letterSpacing: '0.1em' }}>
+          <button onClick={() => fileRef.current?.click()} disabled={busy} className="cp-btn cp-primary" style={{ letterSpacing: '0.1em' }}>
             {busy ? 'READING…' : '+ IMPORT ROSTER PDF'}
           </button>
           <div style={{ borderTop: '1px solid var(--cp-border)', margin: '22px auto 0', paddingTop: 18, maxWidth: 420 }}><CodeBox {...boxProps} /></div>
         </div>
         {syncLine}
+        </div>
         <ImportSheet results={results} onClose={() => setResults(null)} />
         {codeWindows}
       </div>

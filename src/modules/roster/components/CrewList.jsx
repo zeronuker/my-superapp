@@ -102,7 +102,7 @@ function Row({ rec, color, nowMs, master, compared, wide, open, onToggle, onPick
     </span>
   )
   const nameLine = (
-    <span style={{ ...oneLine, fontSize: 12.5, fontWeight: 500, letterSpacing: '0.06em', color: 'var(--cp-txt)' }}>
+    <span style={{ ...oneLine, ...(!wide && open ? { whiteSpace: 'normal', overflowWrap: 'anywhere' } : {}), fontSize: 12.5, fontWeight: 500, letterSpacing: '0.06em', color: 'var(--cp-txt)' }}>
       {master ? <span style={masterChip(color)}>{name}</span> : name}{(wide || open) && <span style={{ ...dim, marginLeft: 7 }}>{who}</span>}
     </span>
   )

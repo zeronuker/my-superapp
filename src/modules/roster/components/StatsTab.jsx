@@ -126,18 +126,18 @@ export default function StatsTab({ rec, todayIso, nowMs, wide, onOpen }) {
   const cards = (
     <div style={wide ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 12 } : undefined}>{/* two rows of two */}
       <Panel label="All the numbers" title={s.printedMismatch.length ? <span style={{ color: 'var(--cp-orange)' }}>These don’t quite match your roster.</span> : <>Your month, by the numbers.</>}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 4, containerType: 'inline-size' }}>
-          <Tile fit label="BLOCK HOURS" value={minToHm(s.blockMin)} />
-          <Tile fit label="DUTY HOURS" value={minToHm(s.dutyMin)} />
-          <Tile fit label="SECTORS" value={s.sectors} sub={`over ${s.flightDuties} duties`} />
-          <Tile fit label="LONGEST DUTY" value={minToHm(s.longestMin)} />
-          <Tile fit label="LONGEST WORK RUN" value={days(s.longestWorkRun)} />
-          <Tile fit label="EARLY STARTS" value={s.earlyStarts} />
-          <Tile fit label="NIGHT DUTIES" value={s.nightDuties} />
-          <Tile fit label="NIGHTS AWAY" value={s.nightsAway} sub="from home" />
-          <Tile fit label="COUNTRIES VISITED" value={s.countries} />
-          <Tile fit label="AIRPORTS VISITED" value={s.airports} />
-        </div>
+        <div style={{ containerType: 'inline-size' }}><div className="cp-roster-numbers">
+          <Tile label="BLOCK HOURS" value={minToHm(s.blockMin)} />
+          <Tile label="DUTY HOURS" value={minToHm(s.dutyMin)} />
+          <Tile label="SECTORS" value={s.sectors} sub={`over ${s.flightDuties} duties`} />
+          <Tile label="LONGEST DUTY" value={minToHm(s.longestMin)} />
+          <Tile label="LONGEST WORK RUN" value={days(s.longestWorkRun)} />
+          <Tile label="EARLY STARTS" value={s.earlyStarts} />
+          <Tile label="NIGHT DUTIES" value={s.nightDuties} />
+          <Tile label="NIGHTS AWAY" value={s.nightsAway} sub="from home" />
+          <Tile label="COUNTRIES VISITED" value={s.countries} />
+          <Tile label="AIRPORTS VISITED" value={s.airports} />
+        </div></div>
         {s.printedMismatch.length > 0 && (
           <div style={{ ...text, fontSize: 11, marginTop: 10, color: 'var(--cp-orange)' }}>Your roster prints something different: {s.printedMismatch.join('; ')}</div>
         )}

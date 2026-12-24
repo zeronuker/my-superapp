@@ -1060,6 +1060,31 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
 /* three tabs, the longest "QUALIFICATIONS", beside the icon buttons: sized by their words, tighter on a phone */
 .cp-roster-tabs .cp-mode-strip.cp-mode-strip-row { grid-auto-columns: auto; }
 @media (max-width: 520px) { .cp-roster-tabs .cp-mode-btn { font-size: 9.5px !important; padding: 8px 3px !important; letter-spacing: 0 !important; } }
+/* Statistics "All the numbers": two across until five fit with readable labels */
+.cp-roster-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+@container (min-width: 440px) { .cp-roster-numbers { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* Month picker on a very narrow phone (or large text): month and year get their own line above the buttons */
+.cp-month-box { container-type: inline-size; }
+@container (max-width: 290px) {
+  .cp-month-row { flex-wrap: wrap; }
+  .cp-month-lists { order: -1; flex-basis: 100% !important; }
+  .cp-month-row > button:last-child { margin-left: auto; }
+}
+/* The kit's primary button: solid face (gradient or the chosen accent), its own edge, sinks when pressed */
+.cp-btn.cp-primary, .cp-btn.cp-primary:hover:not(:disabled):not(.active) { background: var(--cb-pri); border-color: transparent; color: var(--cb-on-acc); font-weight: 700; box-shadow: 0 2px 0 var(--cb-pri-edge), var(--cb-sh1); }
+.cp-btn.cp-primary:hover:not(:disabled):not(.active) { filter: brightness(1.08); }
+.cp-btn.cp-primary:active:not(:disabled) { box-shadow: 0 0 0 var(--cb-edge); }
+.cp-btn.cp-primary:disabled { box-shadow: none; opacity: 0.5; }
+/* Roster's large window (Sheet.jsx `large`): a phone gets it full screen, sliding up (1.15x) and down (1x) */
+@media (max-width: 640px), (max-height: 500px) {
+  .cp-win-back { padding: 0 !important; }
+  .cf.cp-win { --cf-c: 0px; --cf-line: var(--cf-face, var(--cb-surface-1)); max-width: none !important; height: 100dvh; max-height: none !important;
+    padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; background: var(--cb-surface-1); }
+}
+@media ((max-width: 640px) or (max-height: 500px)) and (prefers-reduced-motion: no-preference) {
+  .cf.cp-win.cp-pop-in { animation: cb-sheet-up calc(var(--cp-dur) * 1.15) var(--cb-ease) backwards; }
+  .cf.cp-win.cp-pop-in.is-closing { animation: cb-sheet-down var(--cp-dur) var(--cb-ease-in) forwards; }
+}
 /* components/Chevron.jsx */
 .cp-chev { display: inline-block; line-height: 1; transition: transform var(--cp-dur) var(--cb-ease); }
 .cp-chev[data-open="true"] { transform: rotate(90deg); }
