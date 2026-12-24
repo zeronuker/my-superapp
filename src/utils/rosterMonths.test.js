@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { recordsOf, mergeMonths, defaultMonth, overPeople, oldMonths, MAX_PEOPLE } from './rosterMonths.js'
+import { recordsOf, mergeMonths, defaultMonth, overPeople, oldMonths, MAX_PEOPLE, monthWindow, windowDates } from './rosterMonths.js'
 
 const rec = (name, month, duties = []) => ({
   id: `OD:${name}:${month}`,
@@ -29,5 +29,19 @@ describe('months', () => {
   it('keeps the newest twelve months', () => {
     const many = Array.from({ length: 14 }, (_, i) => rec('A', `${2026 + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}`))
     expect(oldMonths(many, 'OD:A')).toEqual(['OD:A:2026-01', 'OD:A:2026-02'])
+  })
+})
+
+describe('continuous months', () => {
+  it('runs over a year end and stays between 1 and 6', () => {
+    expect(monthWindow('2026-11', 3)).toEqual(['2026-11', '2026-12', '2027-01'])
+    expect(monthWindow('2026-11', undefined)).toEqual(['2026-11'])
+    expect(monthWindow('2026-01', 99)).toHaveLength(6)
+  })
+  it('joins the dates of every roster once, in order', () => {
+    const roster = (from, to) => ({ period: { from, to }, duties: [] })
+    expect(windowDates([roster('2027-01-01', '2027-01-02'), roster('2026-12-31', '2026-12-31'), roster('2027-01-01', '2027-01-02')]))
+      .toEqual(['2026-12-31', '2027-01-01', '2027-01-02'])
+    expect(windowDates([])).toEqual([])
   })
 })

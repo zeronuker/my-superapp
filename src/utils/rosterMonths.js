@@ -1,5 +1,5 @@
 // Records are one per person per month. These put a person's months together (pure).
-import { periodDates } from './rosterCompare.js'
+import { periodDates, tableDates } from './rosterCompare.js'
 
 export const MAX_PEOPLE = 10
 export const KEEP_MONTHS = 12
@@ -43,3 +43,18 @@ export function overPeople(records, roster) {
 
 /** Ids of a person's months beyond the newest KEEP_MONTHS. */
 export const oldMonths = (records, key) => recordsOf(records, key).slice(0, -KEEP_MONTHS).map(r => r.id)
+
+export const MAX_SPAN = 6
+
+/** The `span` calendar months from `month` ('YYYY-MM'), oldest first. */
+export function monthWindow(month, span) {
+  const [y, m] = month.split('-').map(Number)
+  const n = Math.min(MAX_SPAN, Math.max(1, Math.floor(span) || 1))
+  return Array.from({ length: n }, (_, i) => new Date(Date.UTC(y, m - 1 + i, 1)).toISOString().slice(0, 7))
+}
+
+/** The dates of one long table over these rosters (every person, every month shown), then on to the last printed duty. */
+export function windowDates(rosters) {
+  const all = [...new Set(rosters.flatMap(periodDates))].sort()
+  return all.length ? tableDates(rosters, all) : all
+}

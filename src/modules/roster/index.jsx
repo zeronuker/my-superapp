@@ -4,9 +4,9 @@ import ModeStrip from '../../components/ModeStrip'
 import ConfirmDeleteModal from '../../components/ConfirmDeleteModal'
 import Collapse from '../../components/Collapse'
 import { useRosterStore } from './store/rosterStore'
-import { personKey, recordsOf, mergeMonths, defaultMonth } from '../../utils/rosterMonths'
+import { personKey, recordsOf, mergeMonths, defaultMonth, monthWindow, windowDates } from '../../utils/rosterMonths'
 import { syncRosters } from './services/rosterCloud'
-import { baseTzOf, compareCount, narrowColumns, firstName } from '../../utils/rosterCompare'
+import { baseTzOf, compareCount, narrowColumns, firstName, covers } from '../../utils/rosterCompare'
 import { msToLocal } from '../../utils/rosterTime'
 import { buildIcs, icsName } from '../../utils/rosterIcs'
 import useDutyLogStore from '../dutylog/store/dutylogStore'
@@ -89,6 +89,7 @@ function useNow(ms = 15000) {
 export default function RosterModule() {
   const { ready, records, order, masterId, loadError, load, importFiles, bringToFront, makeMaster, remove, expiry, addExpiry, removeExpiry } = useRosterStore()
   const [tab, setTab] = useState('roster')
+  const span = useCalculatorStore(s => s.settings.rosterMonths)
   const animStyle = useCalculatorStore(s => s.settings.animStyle)
   const tabAnim = useTransitionAnim(tab, TABS.map(t => t.id), animStyle)
   const [results, setResults] = useState(null)
@@ -202,20 +203,34 @@ export default function RosterModule() {
   const stored = [main, ...shown.order.map(id => shown.records[id])].filter(Boolean)
   const keys = [...new Set(stored.map(r => personKey(r.roster)))]
   const people = keys.map(key => recordsOf(stored, key))
-  const months = (people[0] ?? []).map(r => r.roster.month)
+  // the Roster tab offers every month anyone has; Statistics is about the master, so only theirs
+  const months = shownTab === 'stats' ? (people[0] ?? []).map(r => r.roster.month) : [...new Set(stored.map(r => r.roster.month))].sort()
   const baseTz = main ? baseTzOf(main.roster) : 'Asia/Kuala_Lumpur'
   const todayIso = msToLocal(nowMs, baseTz).date
   const month = months.includes(picked) ? picked : defaultMonth(months, todayIso.slice(0, 7))
-  const ofMonth = recs => recs.find(r => r.roster.month === month)
-  const master = main ? ofMonth(people[0]) : null
-  const others = people.slice(1).map(ofMonth).filter(Boolean) // those with a roster for the month shown
+  // the table runs on for as many months as Settings asks, from the month picked
+  const shownMonths = month ? monthWindow(month, shownTab === 'stats' ? 1 : span) : []
+  const inWindow = recs => recs.filter(r => shownMonths.includes(r.roster.month))
+  const ofMonth = recs => inWindow(recs)[0]
+  const master = main ? ofMonth(people[0]) : null // none when only someone else has the month shown
+  const own = master ?? people[0]?.[people[0].length - 1]
+  const others = people.slice(1).filter(ofMonth) // those with a roster in the months shown
+  // one column a person: all their months as one roster, and which dates it really speaks for
+  const column = recs => {
+    const has = inWindow(recs)
+    return { id: has[0].id, roster: mergeMonths(recs), has: date => recs.some(r => covers(r.roster, date)) }
+  }
   // the crew list shows everyone, and what they are doing now whichever month is shown
   const crew = people.map(recs => ({ ...(ofMonth(recs) ?? recs[recs.length - 1]), roster: mergeMonths(recs) }))
   const side = landscape && width >= 820 // the crew list beside the month
   const full = side && hidden
   const tableWidth = side ? width - (hidden ? RAIL_PX : LIST_PX) : width
   const compared = others.slice(0, compareCount(tableWidth, others.length, { phone: !side && width < 600, full }))
-  const recs = master ? [master, ...compared] : []
+  const shownPeople = master ? [people[0], ...compared] : compared
+  const recs = shownPeople.map(column)
+  const dates = windowDates(shownPeople.flatMap(inWindow).map(r => r.roster))
+  const lastShown = [...shownMonths].reverse().find(m => stored.some(r => r.roster.month === m))
+  const monthsText = lastShown && lastShown !== month ? `${monthLabel(month)} – ${monthLabel(lastShown)}` : month ? monthLabel(month) : ''
   const colorOf = id => personColor(shown.records[id]?.color ?? 0)
   const phone = !side && ((width !== null && width < 600) || lowLandscape)
 
@@ -239,10 +254,10 @@ export default function RosterModule() {
   }
 
   const downloadIcs = () => {
-    const url = URL.createObjectURL(new Blob([buildIcs(master.roster)], { type: 'text/calendar' }))
+    const url = URL.createObjectURL(new Blob([buildIcs(own.roster)], { type: 'text/calendar' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = icsName(master.roster)
+    a.download = icsName(own.roster)
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
@@ -271,7 +286,7 @@ export default function RosterModule() {
   )
   // on a phone the add button sits in the title bar; an upright tablet has it beside the month, side mode under the crew list
   // (only on the Roster tab; Qualifications puts its own buttons there, Statistics has none)
-  const action = !phone || !master || viewing ? null : tab === 'expiry' ? <div ref={setTitleSlot} style={{ display: 'flex' }} /> : tab === 'roster' ? addButton : null
+  const action = !phone || !main || viewing ? null : tab === 'expiry' ? <div ref={setTitleSlot} style={{ display: 'flex' }} /> : tab === 'roster' ? addButton : null
   const header = <ModuleHeader title="ROSTER" subtitle="CREW SCHEDULES" action={action} />
 
   const SYNC_TEXT = { off: 'DEVICE ONLY · SET A SYNC CODE IN SETTINGS TO BACK UP', idle: 'SYNC CODE SET', busy: 'SYNCING…', done: 'BACKED UP UNDER YOUR SYNC CODE', error: `SYNC FAILED · ${sync.error}` }
@@ -297,7 +312,7 @@ export default function RosterModule() {
     </Fade>
   )
 
-  if (viewing && !master) {
+  if (viewing && !main) {
     return (
       <div ref={rootRef} style={ROOT}>
         {/* header, file input, row, bar in the same places as the other two screens, so the bar can fade out between them */}
@@ -313,7 +328,7 @@ export default function RosterModule() {
     )
   }
 
-  if (!master) {
+  if (!main) {
     return (
       <div ref={rootRef} style={ROOT}>
         <div>
@@ -379,6 +394,9 @@ export default function RosterModule() {
           )}
         </div>
         {viewNote}
+        <Fade show={shownTab === 'roster' && !master} style={{ fontSize: 10, letterSpacing: '0.1em', color: 'var(--cp-orange)', marginBottom: 8 }}>
+          NO {monthsText.toUpperCase()} ROSTER FOR {own.roster.person?.name} (MASTER)
+        </Fade>
         <div key={shownTab} className={`cp-roster-tab ${tabAnim.className ?? ''}`} style={tabAnim.style}>
           {shownTab === 'roster' && width !== null && (
             <div className={`cp-roster-body${side ? ' is-side' : ''}`}>
@@ -392,8 +410,8 @@ export default function RosterModule() {
                 </div>
               ) : list}
               <div className="cp-roster-month">
-                <MonthTable key={`${viewCode ?? ''}${master.id}`} recs={recs} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(tableWidth, recs.length)} status={full}
-                  onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === master.id })} />
+                <MonthTable key={`${viewCode ?? ''}${main.id}${month}${span}`} masterId={master?.id} recs={recs} dates={dates} months={shownMonths} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(tableWidth, recs.length)} status={full}
+                  onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === master?.id })} />
               </div>
             </div>
           )}

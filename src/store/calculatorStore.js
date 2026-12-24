@@ -32,6 +32,7 @@ export const DEFAULT_SETTINGS = {
   iconSet:        'classic',  // 'classic' (emoji) | image set id from ICON_SETS
   clockFormat:    '24hr',     // '24hr' | '12hr' — global, applies to all clocks
   dashboardWidgets: { utc: true, prayer: true, metar: true, roster: true },
+  rosterMonths:   2,          // 1-6: months the Roster table runs through, from the month picked
   animEnabled:    true,       // transitions on/off (off = everything switches instantly)
   animStyle:      'slide',    // 'slide' | 'rise' | 'cascade'  (how tool / settings pages appear)
   animSpeed:      'normal',   // 'normal' | 'slow' | 'slower'

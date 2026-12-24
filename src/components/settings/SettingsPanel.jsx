@@ -23,7 +23,7 @@ const DutyLogBackupSync = lazy(() =>
 const SETTINGS_TABS = [
   { id: 'appearance', label: 'Appearance', hint: 'theme · text · motion',             icon: 'palette' },
   { id: 'navigation', label: 'Navigation', hint: 'layout · widgets · order',          icon: 'nav' },
-  { id: 'tools',      label: 'Modules',    hint: 'weather · NOTAM · currency · prayer', icon: 'tools' },
+  { id: 'tools',      label: 'Modules',    hint: 'roster · weather · NOTAM · prayer', icon: 'tools' },
   { id: 'about',      label: 'About',      hint: 'update · sync · changelog',         icon: 'about' },
 ]
 
@@ -149,6 +149,16 @@ export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClo
 
       {activeTab === 'tools' && (
         <>
+          <SettingsSection title="Roster">
+            <SettingsRow label="Months shown in a row" wide>
+              <Seg label="Roster months shown"
+                options={[1, 2, 3, 4, 5, 6].map(n => ({ value: n, label: String(n) }))}
+                value={settings.rosterMonths}
+                onChange={v => onUpdate({ rosterMonths: v })}
+              />
+            </SettingsRow>
+          </SettingsSection>
+
           <SettingsSection title="METAR / TAF">
             <SettingsRow label="Default history" wide>
               <Select className="cbs-select" value={Number(settings.defaultHistory)}

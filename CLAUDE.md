@@ -472,6 +472,9 @@ when asked. The service worker caches aggressively; users get an update prompt
   uppercase labels; avatars are 16x16 pixel faces from a hash of the staff number (`pixelAvatar.js`, palette is artwork, not theme);
   A person's colour is a number stored on the record (the Duty Log's 8 sector colours, then grey and brown; `color`, `giveColors` in `rosterUi.js`: kept for good, one person's months share it,
   a new person takes the lowest free one; not synced, so another device may give another colour).
+  The table is continuous: it runs from the picked month through `settings.rosterMonths` months (1-6, default 2, Settings → Modules →
+  Roster; `monthWindow` / `windowDates` in `rosterMonths.js`), one column a person (all their months merged, `has(date)` says which
+  dates a roster speaks for: the rest read NO ROSTER and never count as free), a month heading before each month.
   The table runs past the month's last day to the last printed duty of anyone shown (`tableDates`, small JAN under those dates);
   statistics stay inside the roster's own period.
   The month table opens on today minus two
@@ -479,7 +482,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   roster icons in all three sets (`public/icons/set-a|set-b/roster.svg`, emoji 👥). Reset All does NOT wipe rosters (user data).
   The master is marked by a larger square avatar and a chip round the name (`masterChip`), not a star; other people's blocks use the same duty-type colours, muted.
   **Months (`utils/rosterMonths.js`)** — records stay one per person-month; the UI works in people (`personKey`). `MonthPicker` (‹, month and year
-  lists, ›; go to this month is on the left) on ROSTER and STATISTICS picks a month the master has; it opens on the current one. The crew list and the Home
+  lists, ›; go to this month is on the left) on ROSTER picks a month ANYONE has (the master may have none: their column is left out
+  and a line says so) and on STATISTICS a month the master has; it opens on the current one. The crew list and the Home
   widget use `mergeMonths`. REMOVE removes every month of a person.
   **STATISTICS (`StatsTab.jsx`, `monthStory` in `rosterStats.js`)** — the master only: calendar (duty day = `DutyDetail`, day off =
   that stretch off lights up, no text; early starts 0500-0659 and night duties 0200-0459 go by the printed station times, flight duties only), then four headline panels, always open (All the numbers = 2 rows of 5; Your month = ring; Done and to go = dial;

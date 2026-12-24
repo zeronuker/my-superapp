@@ -1,11 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import PixelAvatar from './PixelAvatar'
 import Collapse from '../../../components/Collapse'
 import { liveColumn, ProgressBar } from './CrewList'
 import { animDurationMs } from '../../../useTransitionAnim'
-import { dayCell, tableDates, covers, jumpDate, cellColorKind, firstName } from '../../../utils/rosterCompare'
-import { KIND_COLOR, dowOf, dayNum, blockText, shortDate, masterChip } from '../rosterUi'
+import { dayCell, jumpDate, cellColorKind, firstName } from '../../../utils/rosterCompare'
+import { KIND_COLOR, dowOf, dayNum, blockText, shortDate, masterChip, monthLabel } from '../rosterUi'
 
 const mono = 'var(--cb-font-mono)'
 
@@ -23,9 +23,9 @@ function settle(box, head, el) {
 }
 
 // `narrow`: three short lines in small type, nothing wrapping.
-function Block({ rec, cell, master, big, narrow, onOpen }) {
+function Block({ rec, cell, blank, master, big, narrow, onOpen }) {
   const color = KIND_COLOR[cellColorKind(cell)]
-  const [top, ...rest] = blockText(rec, cell, narrow)
+  const [top, ...rest] = blank ? ['NO ROSTER'] : blockText(rec, cell, narrow)
   const tappable = cell.duties.length > 0
   const common = {
     display: 'block', width: '100%', minWidth: 0, textAlign: 'left', borderRadius: 4, fontFamily: mono, cursor: tappable ? 'pointer' : 'default', overflow: 'hidden',
@@ -72,9 +72,10 @@ function Status({ rec, nowMs }) {
 
 // The month: one row per date, the master's block wide and solid, the compared ones outlined and muted.
 // A date everyone is free becomes one full-width bar.
-export default function MonthTable({ recs, colorOf, todayIso, nowMs, narrow, status, onOpen }) {
-  const dates = tableDates(recs.map(r => r.roster))
+export default function MonthTable({ recs, dates, months, masterId, colorOf, todayIso, nowMs, narrow, status, onOpen }) {
   const month = dates[0]?.slice(0, 7)
+  // a heading before each month's first day, once more than one is in the table
+  const headed = new Set(months.filter(m => dates.some(d => d.startsWith(m)))).size > 1
   const boxRef = useRef(null)
   const headRef = useRef(null)
   const jumpTo = jumpDate(dates, todayIso)
@@ -174,7 +175,7 @@ export default function MonthTable({ recs, colorOf, todayIso, nowMs, narrow, sta
   const grid = `52px repeat(${n}, minmax(0, 1fr))`
   const row = (date, at) => {
     const cells = recs.map(rec => dayCell(rec.roster, date))
-    const allFree = n > 1 && cells.every((c, i) => !c.busy && covers(recs[i].roster, date))
+    const allFree = n > 1 && cells.every((c, i) => !c.busy && recs[i].has(date))
     const today = date === todayIso
     const weekend = ['Sat', 'Sun'].includes(dowOf(date))
     const riseI = riseFrom === null ? -1 : at - riseFrom
@@ -191,14 +192,14 @@ export default function MonthTable({ recs, colorOf, todayIso, nowMs, narrow, sta
         <div style={{ fontFamily: mono, textAlign: 'center', paddingTop: today ? 8 : 5 }}>
           <div style={{ fontSize: today ? 22 : 16, fontWeight: 500, color: today ? 'var(--cp-today)' : weekend ? 'var(--cp-weekend)' : 'var(--cp-txt)' }}>{dayNum(date)}</div>
           <div style={{ fontSize: 10, letterSpacing: '0.08em', color: weekend ? 'var(--cp-weekend)' : 'var(--cp-dim)' }}>{dowOf(date).toUpperCase()}</div>
-          {!today && !date.startsWith(month) && <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--cp-dim)', marginTop: 1 }}>{shortDate(date).split(' ')[1].toUpperCase()}</div>}
+          {!today && !date.startsWith(month) && !(headed && months.includes(date.slice(0, 7))) && <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--cp-dim)', marginTop: 1 }}>{shortDate(date).split(' ')[1].toUpperCase()}</div>}
           {today && <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--cp-today)', marginTop: 3 }}>TODAY</div>}
         </div>
         {allFree
           ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: mono, fontSize: today ? 14 : 12, fontWeight: 500, letterSpacing: '0.1em', color: 'var(--cp-green)', background: 'color-mix(in srgb, var(--cp-green) 14%, var(--cp-bg2))', border: '1px solid color-mix(in srgb, var(--cp-green) 55%, transparent)', borderRadius: 4, minHeight: today ? 74 : 46 }}>
               ✦ {n === 2 ? 'BOTH FREE' : 'ALL FREE'}
             </div>
-          : recs.map((rec, i) => <Block key={rec.id} rec={rec} cell={cells[i]} master={i === 0} big={today} narrow={narrow} onOpen={onOpen} />)}
+          : recs.map((rec, i) => <Block key={rec.id} rec={rec} cell={cells[i]} blank={headed && !cells[i].busy && !rec.has(date)} master={rec.id === masterId} big={today} narrow={narrow} onOpen={onOpen} />)}
       </div>
     )
   }
@@ -218,7 +219,7 @@ export default function MonthTable({ recs, colorOf, todayIso, nowMs, narrow, sta
             )}
           </span>
           {recs.map((rec, i) => {
-            const master = i === 0
+            const master = rec.id === masterId
             const color = colorOf(rec.id)
             const p = rec.roster.person ?? {}
             return (
@@ -238,7 +239,12 @@ export default function MonthTable({ recs, colorOf, todayIso, nowMs, narrow, sta
           })}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: FADE, paddingBottom: 6 }}>
-          {dates.map((d, i) => row(d, i))}
+          {dates.map((d, i) => headed && months.includes(d.slice(0, 7)) && d.slice(0, 7) !== dates[i - 1]?.slice(0, 7)
+            ? <Fragment key={d}>
+                <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10, fontWeight: 700, letterSpacing: '0.2em', color: 'var(--cp-acc)', borderBottom: '1px solid var(--cp-border)', padding: '10px 2px 5px', marginBottom: 2 }}>{monthLabel(d.slice(0, 7)).toUpperCase()}</div>
+                {row(d, i)}
+              </Fragment>
+            : row(d, i))}
         </div>
         {/* room under the last day, so the jump can put its day at the top whatever the date */}
         <div aria-hidden="true" className="cp-roster-scroll" />

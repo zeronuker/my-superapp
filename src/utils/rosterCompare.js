@@ -30,8 +30,8 @@ export function periodDates(r) {
 
 /** The dates the month table shows for these rosters: the first one's period, then on to the last day anyone's printed duties
  *  reach (a duty that runs past the last day of the month, or a flight home printed after it). */
-export function tableDates(rosters) {
-  const dates = periodDates(rosters[0])
+export function tableDates(rosters, base = periodDates(rosters[0])) {
+  const dates = [...base]
   if (!dates.length) return dates
   let last = dates[dates.length - 1]
   for (const r of rosters) {
