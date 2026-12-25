@@ -1,41 +1,20 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import Sheet from './Sheet'
+import ModeStrip from '../../../components/ModeStrip'
 import { dutyMap } from '../../../utils/rosterMap'
 import { useCalculatorStore } from '../../../store/calculatorStore'
+import { useTransitionAnim } from '../../../useTransitionAnim'
 import { dutyFtl } from '../../../utils/rosterFtl'
-import { baseTzOf, routeOf, colorKind, reportTz, releaseTz, reportPort, releasePort } from '../../../utils/rosterCompare'
-import { zoneOfIata, msToLocal } from '../../../utils/rosterTime'
-import { KIND_COLOR, KIND_LABEL, hm, utcHm, shortDate, dowOf } from '../rosterUi'
-import { minToHm } from '../../../utils/rosterTime'
+import { BUSY_KINDS, baseTzOf, colorKind, destOf, firstName, reportTz, releaseTz, reportPort, releasePort } from '../../../utils/rosterCompare'
+import { zoneOfIata, cityOfIata, msToLocal, minToHm } from '../../../utils/rosterTime'
+import { KIND_COLOR, KIND_LABEL, hm, shortDate, dowOf } from '../rosterUi'
 
-const mono = 'var(--cb-font-mono)'
-const row = { display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 12, padding: '4px 0', borderBottom: '1px solid var(--cp-border)' }
+const body = { fontFamily: 'var(--cb-font-body)', fontSize: 12.5, lineHeight: 1.55, letterSpacing: 0 }
 
-// Everything the roster says about one day's duties: times (local station and UTC), each sector, crew, anything to check.
-const FTL_COLOR = { ok: 'var(--cp-green)', tight: 'var(--cp-yellow)', over: 'var(--cp-red)', error: 'var(--cp-dim)' }
-const FTL_TEXT = { ok: 'WITHIN LIMIT', tight: 'CLOSE TO LIMIT', over: 'OVER LIMIT' }
-
-function Ftl({ r, duty }) {
-  const f = dutyFtl(r, duty)
-  if (!f) return null
-  const color = FTL_COLOR[f.state]
-  return (
-    <div style={{ margin: '8px 0', padding: '8px 10px', border: `1px solid color-mix(in srgb, ${color} 55%, transparent)`, borderLeft: `4px solid ${color}`, borderRadius: 4 }}>
-      <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.16em', color: 'var(--cp-dim)' }}>FTL · CAAM CAD 1901</div>
-      {f.state === 'error'
-        ? <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 11, color: 'var(--cp-dim)', marginTop: 3 }}>Could not check this duty: {f.error}</div>
-        : <>
-            <div style={{ fontFamily: mono, fontSize: 12, fontWeight: 500, color, marginTop: 3 }}>{FTL_TEXT[f.state]} · {f.marginMin >= 0 ? `${minToHm(f.marginMin)} spare` : `${minToHm(-f.marginMin)} over`}</div>
-            <div style={{ fontFamily: mono, fontSize: 10.5, color: 'var(--cp-txt)', marginTop: 3 }}>
-              Planned FDP {minToHm(f.plannedMin)} · maximum {minToHm(f.maxMin)} (table {f.table}, report band {f.band}){f.restMin != null ? ` · rest before ${minToHm(f.restMin)}` : ''}
-            </div>
-            <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 10.5, color: 'var(--cp-dim)', marginTop: 4, lineHeight: 1.5 }}>
-              Per duty only, acclimatised to base, standard crew. Weekly and monthly limits are not checked.
-            </div>
-          </>}
-    </div>
-  )
-}
+const FTL_COLOR = { ok: 'var(--cp-green)', tight: 'var(--cp-yellow)', over: 'var(--cp-red)' }
+const dateOf = (iso, tz) => msToLocal(Date.parse(iso), tz).date
+const spanText = min => (min < 60 ? `${min}m` : `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}m`)
+const minutes = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 60000)
 
 const CartoRouteMap = lazy(() => import('../../../components/CartoRouteMap'))
 
@@ -43,7 +22,7 @@ const CartoRouteMap = lazy(() => import('../../../components/CartoRouteMap'))
 function DutyMap({ map }) {
   const styleKey = useCalculatorStore(s => s.darkMode) ? 'dark' : 'light'
   return (
-    <div style={{ height: 230, marginBottom: 8, border: '1px solid var(--cp-border)', borderRadius: 4, overflow: 'hidden', background: 'var(--cp-bg3)' }}>
+    <div style={{ height: 230, marginBottom: 14, border: '1px solid var(--cp-border)', borderRadius: 4, overflow: 'hidden', background: 'var(--cp-bg3)' }}>
       <Suspense fallback={null}>
         <CartoRouteMap {...map} styleKey={styleKey} isOffline={!navigator.onLine} lineColor={KIND_COLOR.flight} still />
       </Suspense>
@@ -51,61 +30,151 @@ function DutyMap({ map }) {
   )
 }
 
-export default function DutyDetail({ detail, onClose }) {
-  const open = !!detail
-  const { rec, cell, master } = detail ?? {}
-  const r = rec?.roster
-  const tz = r ? baseTzOf(r) : 'UTC'
-  const layover = cell?.kind === 'layover'
+// Local time large, UTC always in the same small gold box: the two can not be mistaken for each other.
+const Utc = ({ iso }) => <span style={{ display: 'inline-block', border: '1px solid var(--cp-yellow)', color: 'var(--cp-yellow)', borderRadius: 4, padding: '0 5px', fontSize: 11, lineHeight: '17px', whiteSpace: 'nowrap' }}>UTC {iso.slice(11, 16)}</span>
+// `day0`: the date the duty starts on; a later local date gets a +1
+const Local = ({ iso, tz, day0, size }) => <span style={{ fontSize: size, fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{hm(iso, tz)}{dateOf(iso, tz) > day0 && <sup style={{ fontSize: 11, lineHeight: 0, marginLeft: 2 }}>+1</sup>}</span>
+
+const End = ({ label, port, iso, tz, day0 }) => (
+  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 46 }}>
+    <span style={{ fontSize: 13 }}><b>{label}</b> <span style={{ color: 'var(--cp-dim)' }}>{port}</span></span>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Local iso={iso} tz={tz} day0={day0} size={17} /><Utc iso={iso} /></span>
+  </div>
+)
+
+function Leg({ s, n, tz, day0 }) {
+  const side = (port, iso, align) => (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: align, gap: 6, minWidth: 0, flex: '0 1 auto' }}>
+      <span style={{ fontSize: 12, color: 'var(--cp-muted)', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cityOfIata(port)}</span>
+      <Local iso={iso} tz={zoneOfIata(port) ?? tz} day0={day0} size={23} />
+      <Utc iso={iso} />
+    </div>
+  )
   return (
-    <Sheet open={open} onClose={onClose} large
-      title={cell ? `${dowOf(cell.date).toUpperCase()} ${shortDate(cell.date).toUpperCase()}` : ''}
-      subtitle={r ? `${r.person?.name ?? ''} · ${KIND_LABEL[cell.kind]}` : ''}>
-      {cell && !layover && cell.duties.length === 0 && <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-dim)' }}>No duty on this day.</div>}
-      {layover && <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 13, color: 'var(--cp-txt)', marginBottom: 14 }}>Layover in {cell.at}{cell.landed ? `, landed ${cell.landed} local` : ''}.</div>}
-      {cell?.stay && <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 13, color: 'var(--cp-txt)', marginBottom: 14 }}>Night stop in {cell.stay}.</div>}
-      {cell && cell.duties.map((d, i) => {
-        const from = reportTz(r, d), to = releaseTz(r, d)
-        // the airport is named when its clock is not the base's
-        const at = (zone, port) => (zone === tz ? '' : ` ${port}`)
-        const map = d.kind === 'flight' ? dutyMap(d) : null
-        return (
-        <div key={i} style={{ marginBottom: 14 }}>
-          {map && <DutyMap map={map} />}
-          <div style={{ fontFamily: mono, fontSize: 12, fontWeight: 500, color: KIND_COLOR[colorKind(d.kind, d.code)], marginBottom: 4 }}>
-            {d.code}{d.kind === 'flight' ? ` · ${routeOf(d)}` : ''}{d.label ? ` · ${d.label}` : ''}
-          </div>
-          {(d.kind === 'awol' || d.kind === 'other') && (
-            <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 11, color: 'var(--cp-red)', marginBottom: 6 }}>The roster marks this "{d.code}": check it with crewing. It is not counted as a free day.</div>
-          )}
-          <div style={row}><span style={{ color: 'var(--cp-dim)' }}>{d.kind === 'flight' ? 'Report' : 'Starts'}</span><span style={{ fontFamily: mono }}>{hm(d.report, from)}{at(from, reportPort(d))} ({utcHm(d.report)})</span></div>
-          <div style={row}><span style={{ color: 'var(--cp-dim)' }}>{d.kind === 'flight' ? 'Release' : 'Ends'}</span><span style={{ fontFamily: mono }}>{hm(d.release, to)}{at(to, releasePort(d))} ({utcHm(d.release)}){msToLocal(Date.parse(d.release), to).date > msToLocal(Date.parse(d.report), from).date ? ' ⁺¹' : ''}</span></div>
-          {d.sectors.map((s, k) => (
-            <div key={k} style={{ ...row, flexDirection: 'column', gap: 2 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: mono, fontWeight: 500 }}>
-                <span>{map && <span style={{ display: 'inline-block', width: 16, height: 16, lineHeight: '14px', boxSizing: 'border-box', textAlign: 'center', fontSize: 9, borderRadius: '50%', border: `1px solid ${KIND_COLOR.flight}`, marginRight: 6 }}>{k + 1}</span>}{s.flt} {s.from}–{s.to}{s.dh ? ' · DH' : ''}</span>
-                <span style={{ color: 'var(--cp-dim)', fontWeight: 400 }}>{s.ac ?? ''}</span>
-              </div>
-              <div style={{ fontFamily: mono, fontSize: 11, color: 'var(--cp-dim)' }}>
-                {hm(s.dep, zoneOfIata(s.from) ?? tz)} {s.from} → {hm(s.arr, zoneOfIata(s.to) ?? tz)} {s.to} (local) · {utcHm(s.dep)}–{utcHm(s.arr)}
-              </div>
+    <div style={{ background: 'var(--cp-bg3)', borderRadius: 4, padding: '12px 14px 14px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 11, color: 'var(--cp-dim)', marginBottom: 10 }}>
+        {n && <span style={{ width: 16, height: 16, lineHeight: '14px', boxSizing: 'border-box', textAlign: 'center', fontSize: 9, color: 'var(--cp-txt)', borderRadius: '50%', border: `1px solid ${KIND_COLOR.flight}` }}>{n}</span>}
+        <span style={{ color: 'var(--cp-txt)', fontWeight: 500 }}>{s.flt}</span><span>{s.from}-{s.to}</span>
+        {s.dh && <span style={{ border: '1px solid var(--cp-border)', borderRadius: 4, padding: '0 5px', color: 'var(--cp-muted)' }}>DH</span>}
+        <span style={{ marginLeft: 'auto' }}>{s.ac ?? ''}</span>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+        {side(s.from, s.dep, 'flex-start')}
+        <div style={{ flex: '1 0 56px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 7, paddingTop: 30 }}>
+          <span aria-hidden="true" style={{ width: '100%', height: 2, borderRadius: 1, background: KIND_COLOR.flight }} />
+          <span style={{ fontSize: 11, color: 'var(--cp-muted)', whiteSpace: 'nowrap' }}>{spanText(s.block ?? minutes(s.dep, s.arr))}</span>
+        </div>
+        {side(s.to, s.arr, 'flex-end')}
+      </div>
+    </div>
+  )
+}
+
+function Times({ r, d, numbered }) {
+  const from = reportTz(r, d), to = releaseTz(r, d)
+  const day0 = dateOf(d.report, from)
+  const flight = d.kind === 'flight'
+  return (
+    <>
+      <End label={flight ? 'Report' : 'Starts'} port={reportPort(d) ?? r.person?.base} iso={d.report} tz={from} day0={day0} />
+      {d.sectors.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, margin: '6px 0' }}>
+          {d.sectors.map((s, i) => (
+            <div key={i}>
+              {i > 0 && <div style={{ textAlign: 'center', fontSize: 11.5, color: 'var(--cp-dim)', marginBottom: 8 }}>{spanText(minutes(d.sectors[i - 1].arr, s.dep))} on the ground</div>}
+              <Leg s={s} n={numbered && i + 1} tz={baseTzOf(r)} day0={day0} />
             </div>
           ))}
-          {master && d.kind === 'flight' && <Ftl r={r} duty={d} />}
-          {d.crew.length > 0 && (
-            <div style={{ marginTop: 8 }}>
-              <div style={{ fontFamily: mono, fontSize: 10, letterSpacing: '0.1em', color: 'var(--cp-acc)', marginBottom: 3 }}>CREW</div>
-              {d.crew.map((c, k) => (
-                <div key={k} style={{ fontSize: 11, color: 'var(--cp-txt)', display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <span>{c.name}</span>
-                  <span style={{ fontFamily: mono, color: 'var(--cp-dim)' }}>{c.rank}{c.pic ? ' · PIC' : ''}{c.dhc ? ' · DHC' : ''}</span>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
-        )
-      })}
+      )}
+      <End label={flight ? 'Release' : 'Ends'} port={releasePort(d) ?? r.person?.base} iso={d.release} tz={to} day0={day0} />
+    </>
+  )
+}
+
+const line = { display: 'flex', alignItems: 'center', gap: 14, minHeight: 42, borderBottom: '1px solid var(--cp-border2)', fontSize: 12.5 }
+
+function Limits({ f }) {
+  if (f.state === 'error') return <div style={{ ...body, color: 'var(--cp-dim)' }}>Could not check this duty: {f.error}</div>
+  const color = FTL_COLOR[f.state]
+  const rows = [['Rest before', f.restMin != null && minToHm(f.restMin)], ['CAD 1901 table', f.table], ['Report band', f.band]]
+  return (
+    <>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
+        <span style={{ fontSize: 12.5, fontWeight: 500 }}>Flight duty limit</span>
+        <span style={{ color, fontWeight: 700, fontSize: 13 }}>{f.marginMin >= 0 ? `${spanText(f.marginMin)} spare` : `${spanText(-f.marginMin)} over`}</span>
+      </div>
+      <div aria-hidden="true" style={{ height: 8, borderRadius: 2, background: 'var(--cp-bgalt)', margin: '9px 0 7px', overflow: 'hidden' }}>
+        <div style={{ width: `${Math.min(100, (f.plannedMin / f.maxMin) * 100)}%`, height: '100%', background: color }} />
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, color: 'var(--cp-muted)', fontSize: 11.5 }}><span>Planned {minToHm(f.plannedMin)}</span><span>Maximum {minToHm(f.maxMin)}</span></div>
+      <div style={{ marginTop: 14 }}>
+        {rows.filter(([, v]) => v).map(([k, v]) => <div key={k} style={{ ...line, justifyContent: 'space-between' }}><span style={{ color: 'var(--cp-muted)' }}>{k}</span><span style={{ fontWeight: 500, textAlign: 'right' }}>{v}</span></div>)}
+      </div>
+      <p style={{ ...body, color: 'var(--cp-dim)', margin: '12px 0 0' }}>Per duty only, acclimatised to base, standard crew. Weekly and monthly limits are not checked.</p>
+    </>
+  )
+}
+
+const Crew = ({ crew }) => crew.map((c, i) => (
+  <div key={i} style={line}>
+    <span style={{ width: 34, flexShrink: 0, color: 'var(--cp-dim)' }}>{c.rank}</span>
+    <span style={{ flex: 1, minWidth: 0, fontWeight: 500 }}>{c.name}</span>
+    <span style={{ color: 'var(--cp-muted)' }}>{[c.pic && 'PIC', c.dhc && 'DHC'].filter(Boolean).join(' · ')}</span>
+  </div>
+))
+
+const TABS = [{ id: 'times', label: 'FLIGHT' }, { id: 'limits', label: 'LIMITS' }, { id: 'crew', label: 'CREW' }]
+
+// One duty: its map on top, whatever the tab, then the tabs it has something for (one only: no strip).
+function Duty({ r, d, master, named }) {
+  const [tab, setTab] = useState('times')
+  const box = useRef(null)
+  const [minHeight, setMinHeight] = useState() // the first tab's height: the window does not shrink and jump on the others
+  const pick = id => { setMinHeight(h => h ?? box.current.offsetHeight); setTab(id) }
+  const animStyle = useCalculatorStore(s => s.settings.animStyle)
+  const anim = useTransitionAnim(tab, TABS.map(t => t.id), animStyle)
+  const flight = d.kind === 'flight'
+  const map = flight ? dutyMap(d) : null
+  const ftl = master && flight ? dutyFtl(r, d) : null
+  const tabs = TABS.filter(t => t.id === 'times' || (t.id === 'limits' ? ftl : d.crew.length > 0)).map(t => (t.id === 'times' && !flight ? { ...t, label: 'DUTY' } : t))
+  return (
+    <div style={{ marginBottom: 18 }}>
+      {named && <div style={{ fontSize: 13, fontWeight: 700, color: KIND_COLOR[colorKind(d.kind, d.code)], marginBottom: 8 }}>{d.code}{flight ? ` to ${cityOfIata(destOf(r, d))}` : ''}</div>}
+      {map && <DutyMap map={map} />}
+      {d.label && <div style={{ fontSize: 12, color: 'var(--cp-muted)', marginBottom: 6 }}>{d.label}</div>}
+      {(d.kind === 'awol' || d.kind === 'other') && (
+        <div style={{ ...body, color: 'var(--cp-red)', marginBottom: 6 }}>The roster marks this "{d.code}": check it with crewing. It is not counted as a free day.</div>
+      )}
+      {tabs.length > 1 && <div className="cp-duty-tabs"><ModeStrip options={tabs} value={tab} onChange={pick} marginBottom={12} /></div>}
+      <div ref={box} style={{ overflowX: 'clip', minHeight }}>
+        <div key={tab} className={anim.className} style={anim.style}>
+          {tab === 'times' ? <Times r={r} d={d} numbered={!!map} /> : tab === 'limits' ? <Limits f={ftl} /> : <Crew crew={d.crew} />}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Everything the roster says about one day's duties: where it goes, times (local station and UTC), each sector, limits, crew, anything to check.
+export default function DutyDetail({ detail, onClose }) {
+  const { rec, cell, master } = detail ?? {}
+  const r = rec?.roster
+  const layover = cell?.kind === 'layover'
+  const lead = cell?.duties.find(d => d.kind === cell.kind)
+  const place = layover ? cell.at : lead?.kind === 'flight' && destOf(r, lead)
+  const date = cell && `${dowOf(cell.date)} ${shortDate(cell.date)}`
+  const facts = cell && [date, layover ? 'Layover' : lead && BUSY_KINDS.has(lead.kind) && lead.code, lead?.sectors[0]?.ac, firstName(r.person?.name)]
+  return (
+    <Sheet open={!!detail} onClose={onClose} large
+      title={cell ? (place ? cityOfIata(place) : KIND_LABEL[cell.kind] === '—' ? date : KIND_LABEL[colorKind(cell.kind, lead?.code)]).toUpperCase() : ''}
+      subtitle={cell ? facts.filter(Boolean).join(' · ').toUpperCase() : ''}>
+      <div style={{ fontFamily: 'var(--cb-font-mono)', letterSpacing: 0, color: 'var(--cp-txt)' }}>
+        {cell && !layover && cell.duties.length === 0 && <div style={{ ...body, color: 'var(--cp-dim)' }}>No duty on this day.</div>}
+        {layover && <div style={{ ...body, fontSize: 13, marginBottom: 14 }}>Layover in {cityOfIata(cell.at)}{cell.landed ? `, landed ${cell.landed} local` : ''}.</div>}
+        {cell?.duties.map((d, i) => <Duty key={i} r={r} d={d} master={master} named={cell.duties.length > 1} />)}
+        {cell?.stay && <div style={{ ...body, fontSize: 13, marginTop: -6 }}>Night stop in {cityOfIata(cell.stay)}.</div>}
+      </div>
     </Sheet>
   )
 }

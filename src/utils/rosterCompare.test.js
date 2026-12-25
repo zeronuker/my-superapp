@@ -4,8 +4,8 @@ import listA from './__fixtures__/roster-batik-list-a.json'
 import listB from './__fixtures__/roster-batik-list-b.json'
 import firefly from './__fixtures__/roster-firefly.json'
 import { parseRoster } from './rosterParse.js'
-import { dayCell, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, colorKind, flightProgress, reportTz, releaseTz, compareCount, narrowColumns, dayView } from './rosterCompare.js'
-import { msToLocal, zoneOfIata } from './rosterTime.js'
+import { dayCell, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, colorKind, flightProgress, reportTz, releaseTz, compareCount, narrowColumns, dayView, stays, tripRows, destOf } from './rosterCompare.js'
+import { localToMs, msToLocal, zoneOfIata } from './rosterTime.js'
 
 const items = rows => rows.map(([str, x, y, w, page]) => ({ str, x, y, w, h: 8, page }))
 const AR = parseRoster(items(grid))
@@ -264,8 +264,8 @@ describe('reportTz for a duty without flights', () => {
 })
 
 describe('month table columns', () => {
-  it('shows one other on a phone, comfortable columns with the list open, all that fit without it', () => {
-    expect(compareCount(340, 3, { phone: true })).toBe(1)
+  it('shows at least one other, comfortable columns with the list open, all that fit without it', () => {
+    expect(compareCount(340, 3)).toBe(1)
     expect(compareCount(738, 9)).toBe(3)
     expect(compareCount(1082, 9, { full: true })).toBe(9)
     expect(compareCount(928, 3, { full: true })).toBe(3)
@@ -344,5 +344,84 @@ describe('dayView: a flight belongs to the day it departs', () => {
   it('does not call it a layover once home, or with no flight back from there', () => {
     expect(dayView(r, '2027-01-19').kind).toBe('none')
     expect(dayView({ ...r, duties: r.duties.slice(0, 1) }, '2027-01-19').kind).toBe('none')
+  })
+})
+
+describe('trips: days joined by a night away', () => {
+  const zone = p => zoneOfIata(p)
+  // times are local, as printed
+  const leg = (from, to, dep, arr) => {
+    const [depDate, depT] = dep.split(' '), [arrDate, arrT] = arr.split(' ')
+    const utc = (date, time, tz) => new Date(localToMs(date, time, tz)).toISOString()
+    return { flt: 'OD1', from, to, dep: utc(depDate, depT, zone(from)), arr: utc(arrDate, arrT, zone(to)), depLocal: { date: depDate, time: depT }, arrLocal: { date: arrDate, time: arrT } }
+  }
+  const duty = (...sectors) => ({ kind: 'flight', code: 'OD1', date: sectors[0].depLocal.date, report: sectors[0].dep, release: sectors.at(-1).arr, sectors })
+  const roster = (...duties) => ({ person: { base: 'KUL' }, period: { from: '2026-12-01', to: '2026-12-31' }, duties })
+  const rowsOf = (r, breaks) => tripRows(r, periodDates(r).map(d => dayView(r, d)), breaks)
+
+  it('one night: both flying days join, with the city on the line between them', () => {
+    const r = roster(duty(leg('KUL', 'PER', '2026-12-27 12:45', '2026-12-27 22:00')), duty(leg('PER', 'KUL', '2026-12-28 13:50', '2026-12-28 20:45')))
+    expect(stays(r)).toEqual([{ port: 'PER', from: '2026-12-27', to: '2026-12-28', nights: 1, open: false }])
+    expect(Object.fromEntries(rowsOf(r))).toEqual({
+      '2026-12-27': { down: 'join', label: { port: 'PER', nights: 1, place: 'seam' } }, '2026-12-28': { up: 'join' },
+    })
+  })
+  it('days away: the city once, in the middle of the empty days', () => {
+    const r = roster(duty(leg('KUL', 'PVG', '2026-12-10 20:05', '2026-12-11 02:00')), duty(leg('PVG', 'KUL', '2026-12-13 03:55', '2026-12-13 09:50')))
+    const rows = rowsOf(r)
+    expect([...rows.keys()].sort()).toEqual(['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'])
+    expect(rows.get('2026-12-11')).toEqual({ up: 'join', down: 'join', label: { port: 'PVG', nights: 2, place: 'seam' } })
+    expect(rows.get('2026-12-12').label).toBeUndefined()
+  })
+  it('lands the next morning and leaves again that evening: still one trip', () => {
+    const r = roster(duty(leg('KUL', 'SYD', '2026-12-21 21:15', '2026-12-22 08:30')), duty(leg('SYD', 'KUL', '2026-12-22 20:00', '2026-12-23 01:10')))
+    expect(rowsOf(r).get('2026-12-21')).toMatchObject({ down: 'join', label: { port: 'SYD', place: 'seam' } })
+    expect(rowsOf(r).get('2026-12-23')).toBeUndefined()
+  })
+  it('a turnaround over midnight, or a stop the same day, is not a trip', () => {
+    expect(stays(roster(duty(leg('KUL', 'COK', '2026-12-20 21:30', '2026-12-20 23:05'), leg('COK', 'KUL', '2026-12-21 00:05', '2026-12-21 07:00'))))).toEqual([])
+    expect(stays(roster(duty(leg('KUL', 'BKI', '2026-12-20 06:00', '2026-12-20 08:35')), duty(leg('BKI', 'KUL', '2026-12-20 18:00', '2026-12-20 20:35'))))).toEqual([])
+  })
+  it('two trips back to back stay apart, and a trip through two stations is one', () => {
+    const r = roster(
+      duty(leg('KUL', 'SYD', '2026-12-01 08:00', '2026-12-01 19:00')), duty(leg('SYD', 'DPS', '2026-12-02 08:00', '2026-12-02 11:00')), duty(leg('DPS', 'KUL', '2026-12-03 08:00', '2026-12-03 11:00')),
+      duty(leg('KUL', 'PER', '2026-12-04 08:00', '2026-12-04 13:00')), duty(leg('PER', 'KUL', '2026-12-05 08:00', '2026-12-05 13:00')))
+    const rows = rowsOf(r)
+    expect(rows.get('2026-12-02')).toEqual({ up: 'join', down: 'join', label: { port: 'DPS', nights: 1, place: 'seam' } })
+    expect(rows.get('2026-12-03')).toEqual({ up: 'join' })
+    expect(rows.get('2026-12-04').up).toBeUndefined()
+  })
+  it('is open where the roster or the table ends, and at a month heading', () => {
+    const out = duty(leg('KUL', 'BKI', '2026-12-31 18:20', '2026-12-31 22:15'))
+    expect(rowsOf(roster(out)).get('2026-12-31')).toEqual({ down: 'open', label: { port: 'BKI', nights: 1, place: 'end' } })
+    // a flight home missing in the middle of the month is not a stay
+    expect(stays(roster(duty(leg('KUL', 'BKI', '2026-12-10 18:20', '2026-12-10 22:15'))))).toEqual([])
+    const r = roster(duty(leg('KUL', 'PER', '2026-12-27 12:45', '2026-12-27 22:00')), duty(leg('PER', 'KUL', '2026-12-28 13:50', '2026-12-28 20:45')))
+    const rows = rowsOf(r, new Set(['2026-12-28']))
+    expect(rows.get('2026-12-27')).toMatchObject({ down: 'open', label: { place: 'end' } })
+    expect(rows.get('2026-12-28')).toEqual({ up: 'open' })
+  })
+  it.each([['AR grid', AR], ['NCK list', NCK], ['PWS list', PWS], ['AS firefly', AS]])('every layover day of a real roster is inside a trip (%s)', (_, r) => {
+    const rows = rowsOf(r)
+    for (const d of periodDates(r).filter(x => dayView(r, x).kind === 'layover')) expect(rows.get(d)).toMatchObject({ up: expect.any(String), down: expect.any(String) })
+    const labels = [...rows.values()].filter(x => x.label).length
+    expect(labels).toBeGreaterThanOrEqual(stays(r).filter(s => s.to <= periodDates(r).at(-1)).length)
+  })
+  it('names where a duty goes', () => {
+    const r = roster()
+    expect(destOf(r, duty(leg('KUL', 'DPS', '2026-12-01 08:00', '2026-12-01 11:00'), leg('DPS', 'SYD', '2026-12-01 12:00', '2026-12-01 20:00')))).toBe('SYD')
+    expect(destOf(r, duty(leg('KUL', 'CGK', '2026-12-01 08:00', '2026-12-01 11:00'), leg('CGK', 'KUL', '2026-12-01 12:00', '2026-12-01 16:00')))).toBe('CGK')
+    expect(destOf(r, { sectors: [] })).toBeUndefined()
+  })
+})
+
+describe('monthDays', () => {
+  it('lists every day of the month; a layover day is a duty day, joined through its nights', async () => {
+    const { monthDays } = await import('./rosterStats.js')
+    const list = monthDays(AR)
+    expect(list).toHaveLength(31)
+    expect(list.filter(d => d.kind === 'layover').every(d => d.busy && d.joins)).toBe(true)
+    expect(list.find(d => d.date === '2026-12-07')).toEqual({ date: '2026-12-07', kind: 'off', busy: false, joins: false })
+    expect(list.some(d => d.kind === 'flight' && d.joins)).toBe(true)
   })
 })

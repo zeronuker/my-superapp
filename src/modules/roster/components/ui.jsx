@@ -18,6 +18,8 @@ export function Fade({ show, style, children, ...rest }) {
   return <div {...rest} className={`cp-roster-fade${presence.closing ? ' is-closing' : ''}`} style={shown.style}>{shown.children}</div>
 }
 
+export const Dot = ({ color }) => <span aria-hidden="true" style={{ display: 'inline-block', verticalAlign: 'middle', width: 7, height: 7, borderRadius: '50%', background: color, marginRight: 6, marginTop: -2, flexShrink: 0 }} />
+
 export const Label = ({ children, style }) => (
   <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--cp-dim)', marginBottom: 6, ...style }}>{children}</div>
 )

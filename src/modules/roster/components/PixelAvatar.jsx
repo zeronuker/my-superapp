@@ -11,3 +11,12 @@ export default function PixelAvatar({ person, square }) {
     </svg>
   )
 }
+
+// The headshot in its ring, as every Roster screen shows a person: round, the master square.
+export function Face({ person, color, size, square, ring = 2, style, ...rest }) {
+  return (
+    <span {...rest} style={{ position: 'relative', display: 'block', flexShrink: 0, width: size, height: size, borderRadius: square ? 4 : '50%', boxSizing: 'border-box', border: `${ring}px solid ${color}`, background: `color-mix(in srgb, ${color} 22%, var(--cp-bg3))`, ...style }}>
+      <span style={{ position: 'absolute', inset: 0, borderRadius: square ? 2 : '50%', overflow: 'hidden' }}><PixelAvatar person={person} square={square} /></span>
+    </span>
+  )
+}

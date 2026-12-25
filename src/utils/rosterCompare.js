@@ -112,6 +112,72 @@ export function dayView(r, date) {
   return cell
 }
 
+/**
+ * Every stay away from base between two flights that crosses midnight: [{ port, from, to, nights, open }].
+ * `from` = the date of the flight in, `to` = the date of the flight out (both as they depart), so every date from `from` to `to`
+ * belongs to one trip. `open` = the roster ends before a flight out: `to` is then the date they landed.
+ */
+export function stays(r) {
+  const legs = r.duties.filter(d => d.kind === 'flight').flatMap(d => d.sectors).sort((a, b) => a.dep.localeCompare(b.dep))
+  const end = periodDates(r).pop()
+  const out = []
+  legs.forEach((s, i) => {
+    if (s.to === r.person?.base) return
+    const next = legs[i + 1]
+    const landed = s.arrLocal.date
+    if (!next) {
+      if (landed >= end) out.push({ port: s.to, from: s.depLocal.date, to: landed, nights: 1, open: true })
+      return
+    }
+    const to = next.depLocal.date
+    if (next.from !== s.to || to === s.depLocal.date || Date.parse(next.dep) - Date.parse(s.arr) < MIN_STAY_MS) return
+    // as in dayView: only the last week before the flight out counts as the layover
+    const earliest = addDays(to, -MAX_LAYOVER_DAYS)
+    out.push({ port: s.to, from: landed < earliest ? earliest : s.depLocal.date, to, nights: Math.max(1, daysBetween(landed, to)), open: false })
+  })
+  return out
+}
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000)
+
+/**
+ * How the month table joins one person's days into trips. `views`: their dayView for each row, in order; `breaks`: dates with
+ * something between them and the row above. Map of date -> { up, down, label }: `up` / `down` = 'join' (the trip runs on into that
+ * row) or 'open' (it runs on, but that row is not there). `label` = { port, nights, place }, the station written once a stay:
+ * 'mid' = in the middle of this row, 'seam' = on the line between this row and the next, 'end' = at the bottom of this row.
+ */
+export function tripRows(r, views, breaks = new Set()) {
+  const at = new Map(views.map((v, i) => [v.date, i]))
+  const rows = new Map()
+  const put = (date, part) => { if (at.has(date)) rows.set(date, { ...rows.get(date), ...part }) }
+  const joined = date => at.has(date) && at.has(addDays(date, 1)) && !breaks.has(addDays(date, 1))
+  for (const s of stays(r)) {
+    for (let d = s.from; d < s.to; d = addDays(d, 1)) {
+      const how = joined(d) ? 'join' : 'open'
+      put(d, { down: how })
+      put(addDays(d, 1), { up: how })
+    }
+    if (s.open) put(s.to, { down: 'open' })
+    const label = { port: s.port, nights: s.nights }
+    // the full days away: one label in the middle of each unbroken run
+    const away = views.filter(v => v.kind === 'layover' && v.date >= s.from && v.date < s.to).map(v => v.date)
+    const runs = []
+    for (const d of away) {
+      if (runs.length && joined(addDays(d, -1)) && runs[runs.length - 1].at(-1) === addDays(d, -1)) runs[runs.length - 1].push(d)
+      else runs.push([d])
+    }
+    for (const run of runs) put(run[(run.length - 1) >> 1], { label: { ...label, place: run.length % 2 ? 'mid' : 'seam' } })
+    const night = s.open ? s.to : s.from
+    if (!runs.length) put(night, { label: { ...label, place: joined(night) && !s.open ? 'seam' : 'end' } })
+  }
+  return rows
+}
+
+/** Where a flight duty goes: its last landing, or for a duty that ends at base the first place it lands. */
+export function destOf(r, duty) {
+  const last = duty.sectors[duty.sectors.length - 1]
+  return last && (last.to === r.person?.base ? duty.sectors[0].to : last.to)
+}
+
 /** Local report and release times of a duty, in the owner's base zone. */
 export function dutyTimes(r, duty) {
   const tz = baseTzOf(r)
@@ -205,12 +271,14 @@ const MIN_COL_PX = 84
 const MASTER_PX = 46 + 190
 const OTHER_PX = 130
 
-/** How many rosters sit beside the master. `full` (crew list hidden): all that fit. Else one on a phone, otherwise as many as fit comfortably. */
-export function compareCount(width, others, { phone = false, full = false } = {}) {
+/** How many rosters sit beside the master. `full` (crew list hidden): all that fit. Else as many as fit comfortably, at least one. */
+export function compareCount(width, others, { full = false } = {}) {
   if (full) return Math.max(0, Math.min(others, Math.floor((width - DATE_PX) / MIN_COL_PX) - 1))
-  if (phone) return Math.min(1, others)
   return Math.max(0, Math.min(others, Math.max(1, Math.floor((width - MASTER_PX) / OTHER_PX))))
 }
 
+const columnPx = (width, columns) => (width - DATE_PX) / columns - 4
 /** Columns this narrow (under 130px) show three short lines a block. */
-export const narrowColumns = (width, columns) => (width - DATE_PX) / columns - 4 < 130
+export const narrowColumns = (width, columns) => columnPx(width, columns) < 130
+/** Columns under 170px have no room for the flight number beside the times. */
+export const smallColumns = (width, columns) => columnPx(width, columns) < 170

@@ -2,24 +2,28 @@
 import PixelAvatar from './PixelAvatar'
 import { Fade } from './ui'
 
-const keycap = (on, square) => ({
-  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, minWidth: 0, flexShrink: 0, padding: 0, borderRadius: square ? 4 : '50%',
-  boxShadow: on ? '0 0 0 2px var(--cp-acc), var(--cp-key)' : 'var(--cp-key)', ...(on ? { color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)' } : {}),
+// `tone`: the person's colour, for the ring (inside the button, so the row lines up with the tabs), the tint and the letters. The one open has the full ring.
+const keycap = (on, square, tone) => ({
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, minWidth: 0, flexShrink: 0, padding: 0, borderRadius: square ? 4 : '50%', boxShadow: 'var(--cp-key)',
+  ...(tone && {
+    border: `2px solid color-mix(in srgb, ${tone} ${on ? 100 : 40}%, var(--cp-bg2))`, background: `color-mix(in srgb, ${tone} ${on ? 30 : 16}%, var(--cp-bg2))`, color: `color-mix(in srgb, ${tone} 78%, var(--cp-txt))`,
+    transition: 'border-color var(--cp-dur) var(--cb-ease), background-color var(--cp-dur) var(--cb-ease)',
+  }),
 })
 const QR = 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 20h1M17 20v1M20 14v3'
 
-export function CodeRow({ chips, current, own, onPick, onAdd }) {
-  const button = (key, on, label, click, inside, square, leaving) => (
-    <button key={key} type="button" className={`cp-btn cp-roster-fade${leaving ? ' is-closing' : ''}`} aria-pressed={on} aria-label={label} title={label} onClick={click} style={keycap(on, square)}>{inside}</button>
+export function CodeRow({ chips, current, own, ownTone, onPick, onAdd }) {
+  const button = (key, on, label, click, inside, { square, leaving, tone } = {}) => (
+    <button key={key} type="button" className={`cp-btn cp-roster-fade${leaving ? ' is-closing' : ''}`} aria-pressed={on} aria-label={label} title={label} onClick={click} style={keycap(on, square, tone)}>{inside}</button>
   )
-  const face = person => <span style={{ display: 'flex', width: '100%', height: '100%', borderRadius: 4, overflow: 'hidden' }}><PixelAvatar person={person} square /></span>
+  const face = person => <span style={{ display: 'flex', width: '100%', height: '100%', borderRadius: 2, overflow: 'hidden' }}><PixelAvatar person={person} square /></span>
   // the code's first four characters, two over two
   const codeFace = code => <span style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 11, fontWeight: 700, lineHeight: 1.1, letterSpacing: '0.08em', marginRight: '-0.08em' }}>{code.slice(0, 2)}<br />{code.slice(2, 4)}</span>
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, minWidth: 0 }}>
-      {own && button('own', !current, 'My roster', () => onPick(null), face(own), true)}
+      {own && button('own', !current, 'My roster', () => onPick(null), face(own), { square: true, tone: ownTone })}
       {/* tapping the open one closes it */}
-      {chips.map(c => button(c.code, current === c.code, c.label, () => onPick(current === c.code ? null : c.code), codeFace(c.code), false, c.leaving))}
+      {chips.map(c => button(c.code, current === c.code, c.label, () => onPick(current === c.code ? null : c.code), codeFace(c.code), { tone: c.tone, leaving: c.leaving }))}
       {button('add', false, 'Add a sync code', onAdd,
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={QR} /></svg>)}
     </div>

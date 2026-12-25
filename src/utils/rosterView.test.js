@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { rememberCode, chipName, buildView, MAX_VIEW_CODES } from './rosterView.js'
+import { rememberCode, colorCodes, chipName, buildView, MAX_VIEW_CODES } from './rosterView.js'
 
 const item = (staffNo, sentAt = 100) => ({ id: `OD-${staffNo}-2026-12`, sentAt, roster: { airline: 'OD', month: '2026-12', person: { staffNo, name: 'X' } } })
 
@@ -11,6 +11,12 @@ describe('rosterView', () => {
     let many = []
     for (const c of 'ABCDEFG') many = rememberCode(many, c, c)
     expect(many).toHaveLength(MAX_VIEW_CODES)
+  })
+  it('gives each code its own colour, not yours, and keeps it', () => {
+    const three = colorCodes([{ code: 'A', name: 'ONE' }, { code: 'B', name: 'TWO' }, { code: 'C', name: 'THREE' }], 1)
+    expect(three.map(c => c.color)).toEqual([0, 2, 3])
+    const later = colorCodes(rememberCode(rememberCode(three.slice(1), 'B', 'NEW'), 'D', 'FOUR'), 1)
+    expect(later.map(c => [c.code, c.color])).toEqual([['B', 2], ['C', 3], ['D', 0]])
   })
   it('tells two codes of one owner apart', () => {
     const list = [{ code: 'AAAA-1111', name: 'CAPT' }, { code: 'BBBB-2222', name: 'CAPT' }]

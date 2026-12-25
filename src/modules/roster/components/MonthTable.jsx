@@ -1,13 +1,15 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import PixelAvatar from './PixelAvatar'
+import { Face } from './PixelAvatar'
+import SwapHead from './SwapHead'
 import Collapse from '../../../components/Collapse'
 import { liveColumn, ProgressBar } from './CrewList'
+import { Dot } from './ui'
 import { animDurationMs } from '../../../useTransitionAnim'
-import { dayView, jumpDate, cellColorKind, firstName } from '../../../utils/rosterCompare'
-import { KIND_COLOR, dowOf, dayNum, blockText, shortDate, masterChip, monthLabel } from '../rosterUi'
+import { dayView, tripRows, jumpDate, cellColorKind, firstName } from '../../../utils/rosterCompare'
+import { cityOfIata } from '../../../utils/rosterTime'
+import { KIND_COLOR, dowOf, dayNum, blockText, isQuiet, shortDate, monthLabel } from '../rosterUi'
 
-const mono = 'var(--cb-font-mono)'
 
 const LEAVING = ' cp-roster-fade is-closing' // a column on its way out
 
@@ -24,42 +26,66 @@ function settle(box, head, el) {
   }
 }
 
-// "LAYOVER XXX" and "DH AAA-BBB" labels show as chips.
-function label(line) {
-  const chip = (text, color) => <span style={{ ...masterChip(color), maxWidth: '100%', boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis' }}>{text}</span>
-  if (line.startsWith('LAYOVER ')) return chip(line, KIND_COLOR.layover)
-  if (/^DH [A-Z]{3}-/.test(line)) return chip(line, 'var(--cp-dim)')
-  return line
-}
+const INSET = 4 // space above and below a tile that is not joined to its neighbour
+const NIGHT = 20 // the city's line between two flights with one night between them: half in each row
 
-// `narrow`: three short lines in small type, nothing wrapping.
-function Block({ rec, cell, blank, master, big, narrow, leaving, onOpen }) {
-  const color = KIND_COLOR[cellColorKind(cell)]
-  const [top, ...rest] = blank ? ['NO ROSTER'] : blockText(rec, cell, narrow)
-  const tappable = cell.duties.length > 0 || cell.kind === 'layover'
-  const common = {
-    display: 'block', width: '100%', minWidth: 0, textAlign: 'left', borderRadius: 4, fontFamily: mono, cursor: tappable ? 'pointer' : 'default', overflow: 'hidden',
-    padding: narrow ? (big ? '10px 3px 10px 5px' : '5px 3px 5px 5px') : big ? '12px 12px' : master ? '8px 10px' : '6px 8px',
-    minHeight: big ? 74 : narrow ? 56 : master ? 46 : 38,
-  }
-  const style = master
-    ? { ...common, background: `color-mix(in srgb, ${color} ${cell.busy ? 42 : 28}%, var(--cp-bg2))`, border: '1px solid transparent', borderLeft: `${narrow ? 4 : 5}px solid ${color}`, color: 'var(--cp-txt)' }
-    : cell.kind === 'none'
-      ? { ...common, background: 'transparent', border: '1px solid var(--cp-border)', color: 'var(--cp-dim)' }
-      // the same duty colour as the master, muted: a lighter tint and a thinner, softer bar
-      : { ...common, background: `color-mix(in srgb, ${color} ${cell.busy ? 18 : 10}%, var(--cp-bg2))`, border: '1px solid transparent', borderLeft: `3px solid color-mix(in srgb, ${color} 60%, var(--cp-bg2))`, color: 'var(--cp-dim)' }
+const Moon = () => <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M10.5 7.6A5 5 0 0 1 4.4 1.5a5 5 0 1 0 6.1 6.1z" /></svg>
+
+// One person's day. A duty is a tinted tile, a free day plain text. `trip` (tripRows) puts one thin frame round the days of a trip:
+// filled = flying, empty = away, with the city written in the gap. Rows touch, so the frame runs on from row to row;
+// `under` = the row above ends in a night's line, half of which hangs into this one.
+function Cell({ rec, cell, trip = {}, under, blank, master, narrow, small, leaving, onOpen }) {
+  const kind = cellColorKind(cell)
+  const color = KIND_COLOR[kind]
+  const away = cell.kind === 'layover'
+  const quiet = blank || (!away && isQuiet(cell))
+  const [top, ...rest] = blank ? ['No roster'] : blockText(rec, cell, narrow)
+  const { up, down } = trip
+  const label = trip.label ?? (away && !up && !down ? { port: cell.at, place: 'mid' } : null)
+  const night = !away && label?.place === 'seam'
+  const px = narrow ? 5 : small ? 9 : 12
   const cut = { display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
-  const wrap = big && !narrow
+  const round = (a, b) => `${a ? 0 : 4}px ${a ? 0 : 4}px ${b ? 0 : 4}px ${b ? 0 : 4}px`
+  const line = `1.5px solid color-mix(in srgb, var(--cp-away) ${master ? 75 : 50}%, var(--cp-bg2))`
+  const dashed = line.replace('solid', 'dashed')
+  const style = {
+    position: 'relative', display: 'flex', flexDirection: 'column', width: '100%', minWidth: 0, minHeight: 52, boxSizing: 'border-box', textAlign: 'left', fontFamily: 'var(--cb-font-mono)', letterSpacing: 0,
+    padding: `${up === 'join' ? (under ? NIGHT / 2 : 0) : INSET}px 0 ${down === 'join' ? (night ? NIGHT / 2 : 0) : INSET}px`, background: 'none', border: 'none', color: 'var(--cp-txt)',
+  }
+  // the days away have room for the nights: under the city where the column is slim
+  const nights = away && label?.nights && `${label.nights} ${label.nights === 1 ? 'night' : 'nights'}`
+  const slim = narrow || small
+  const tall = nights && slim ? 34 : NIGHT
+  const city = label && (
+    <span style={{
+      display: 'flex', alignItems: 'center', gap: 6, height: tall, lineHeight: 1.35, padding: `0 ${px}px`, minWidth: 0, fontSize: narrow ? 10 : 11, fontWeight: 500, color: 'var(--cp-away)', whiteSpace: 'nowrap',
+      ...(label.place === 'seam' ? { position: 'absolute', left: 0, right: 0, bottom: -tall / 2, zIndex: 1 } : label.place === 'mid' ? { margin: 'auto 0' } : {}),
+    }}>
+      <Moon /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{narrow ? label.port : cityOfIata(label.port)}{nights && <span style={{ display: slim ? 'block' : 'inline', color: 'var(--cp-muted)', fontWeight: 400 }}> {nights}</span>}</span>
+    </span>
+  )
   const inner = (
     <>
-      <span style={{ ...cut, fontSize: narrow ? 11 : big ? 15 : master ? 13 : 11, fontWeight: master ? 700 : 500, letterSpacing: narrow ? 0 : '0.04em', color: master ? 'var(--cp-txt)' : undefined, ...(wrap ? { whiteSpace: 'normal', overflowWrap: 'anywhere' } : {}) }}>{label(top)}</span>
-      {rest.map((line, i) => (
-        <span key={i} style={{ ...cut, fontSize: narrow ? 9.5 : big ? 12 : master ? 11 : 10, letterSpacing: narrow ? '-0.045em' : undefined, marginTop: /^(LAYOVER|DH) /.test(line) ? 4 : wrap ? 3 : 1, color: master ? 'var(--cp-txt)' : 'var(--cp-dim)', opacity: master ? 0.8 : 1 }}>{label(line)}</span>
-      ))}
+      {!away && (
+        <span style={{
+          flex: 1, minHeight: narrow ? 46 : 42, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1, padding: `2px ${px}px`, boxSizing: 'border-box',
+          ...(quiet ? {} : { borderRadius: round(up === 'join', down === 'join' || label?.place === 'end'), background: `color-mix(in srgb, ${color} var(${master ? '--cp-tile' : '--cp-tile-soft'}), var(--cp-bg2))` }),
+        }}>
+          <span style={{ ...cut, ...(quiet ? { fontSize: narrow ? 10 : 12, color: 'var(--cp-dim)' } : { fontSize: narrow ? 11 : master && !small ? 14 : 12.5, fontWeight: master ? 700 : 500 }) }}>{top}</span>
+          {rest.map((text, i) => (/^DH /.test(text)
+            ? <span key={i} style={{ ...cut, alignSelf: 'flex-start', maxWidth: '100%', boxSizing: 'border-box', marginTop: 2, padding: '0 5px', fontSize: narrow ? 9 : 10, color: 'var(--cp-muted)', border: '1px solid var(--cp-border)', borderRadius: 4 }}>{text}</span>
+            : <span key={i} style={{ ...cut, fontSize: narrow ? 9.5 : 11, letterSpacing: narrow ? '-0.045em' : undefined, color: 'var(--cp-muted)' }}>{small ? text.split(' · ')[0] : text}</span>))}
+        </span>
+      )}
+      {city}
+      {(up || down) && <span aria-hidden="true" style={{
+        position: 'absolute', left: 0, right: 0, top: up === 'join' ? 0 : INSET, bottom: down === 'join' ? 0 : INSET, pointerEvents: 'none', borderRadius: round(up, down),
+        borderLeft: line, borderRight: line, borderTop: up === 'join' ? 'none' : up ? dashed : line, borderBottom: down === 'join' ? 'none' : down ? dashed : line,
+      }} />}
     </>
   )
-  return tappable
-    ? <button data-col={rec.id} onClick={() => onOpen(rec, cell)} className={`cp-roster-block${leaving ? LEAVING : ''}`} style={style}>{inner}</button>
+  return cell.duties.length > 0 || away
+    ? <button type="button" data-col={rec.id} onClick={() => onOpen(rec, cell)} aria-label={away ? `Layover in ${cityOfIata(cell.at)}` : undefined} className={`cp-roster-block${leaving ? LEAVING : ''}`} style={{ ...style, cursor: 'pointer' }}>{inner}</button>
     : <div data-col={rec.id} className={leaving ? LEAVING : undefined} style={style}>{inner}</div>
 }
 
@@ -71,8 +97,8 @@ function Status({ rec, nowMs }) {
   return (
     <div style={{ paddingTop: 6 }}>
       {/* one line where it fits, else the second part goes under the first */}
-      <span key={c.st.text} className="cp-roster-fade" style={{ display: 'block', minHeight: '2.6em', fontSize: 10.5, lineHeight: 1.3, color: c.st.color }}>
-        <span style={part}>{c.head}{c.tail && !c.flight ? ' ·' : ''}</span> {c.tail && <span style={part}>{c.tail}</span>}
+      <span key={c.st.text} className="cp-roster-fade" style={{ display: 'block', minHeight: '2.6em', fontSize: 10.5, lineHeight: 1.3, letterSpacing: 0, color: 'var(--cp-muted)' }}>
+        <Dot color={c.st.color} /><span style={part}>{c.head}{c.tail && !c.flight ? ',' : ''}</span> {c.tail && <span style={part}>{c.tail}</span>}
       </span>
       {c.flight && <ProgressBar f={c.flight} style={{ marginTop: 3 }} />}
       {c.next && <span style={{ ...line, marginTop: 3, fontSize: 13, fontWeight: 700, color: 'var(--cp-txt)', fontVariantNumeric: 'tabular-nums' }}>{c.next.in}</span>}
@@ -80,9 +106,9 @@ function Status({ rec, nowMs }) {
   )
 }
 
-// The month: one row per date, the master's block wide and solid, the compared ones outlined and muted.
-// A date everyone is free becomes one full-width bar.
-export default function MonthTable({ recs, dates, months, masterId, colorOf, todayIso, nowMs, narrow, status, leavingIds, onOpen }) {
+// The month: one row per date, the master's tile stronger than the others'. A date everyone is free becomes one full-width bar.
+// `swap` (a phone): the headings are buttons, see SwapHead.
+export default function MonthTable({ recs, dates, months, masterId, colorOf, todayIso, nowMs, narrow, small, status, swap, leavingIds, onOpen }) {
   const month = dates[0]?.slice(0, 7)
   // a heading before each month's first day, once more than one is in the table
   const headed = new Set(months.filter(m => dates.some(d => d.startsWith(m)))).size > 1
@@ -113,7 +139,7 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
   }
 
   const n = recs.length
-  const gap = narrow || status ? 4 : 6
+  const gap = narrow || status ? 4 : swap ? 6 : 8
   const ids = recs.map(r => r.id).join('|')
 
   // Other columns or row heights: the same date goes back to the top, again once everything has stopped moving.
@@ -182,41 +208,48 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
     }
     timer.current = setTimeout(watch, 50)
   }
-  const grid = `52px repeat(${n}, minmax(0, 1fr))`
+  const dateCol = swap ? 40 : 52
+  const grid = `${dateCol}px repeat(${n}, minmax(0, 1fr))`
+  const starts = date => headed && months.includes(date.slice(0, 7)) // the date belongs to a month that has a heading
+  const heading = new Set(dates.filter((d, i) => starts(d) && d.slice(0, 7) !== dates[i - 1]?.slice(0, 7)))
+  const views = recs.map(rec => dates.map(date => dayView(rec.roster, date)))
+  const trips = recs.map((rec, i) => tripRows(rec.roster, views[i], heading))
+  // the entrance goes row by row, but the rows of a trip rise together: its frame never comes apart
+  let step = -1
+  const steps = dates.map((date, at) => {
+    if (at < (riseFrom ?? Infinity)) return -1
+    if (step < 0 || !trips.some(t => t.get(date)?.up === 'join')) step++
+    return step
+  })
   const row = (date, at) => {
-    const cells = recs.map(rec => dayView(rec.roster, date))
+    const cells = views.map(v => v[at])
     const allFree = n > 1 && cells.every((c, i) => !c.busy && recs[i].has(date))
     const today = date === todayIso
     const weekend = ['Sat', 'Sun'].includes(dowOf(date))
-    const riseI = riseFrom === null ? -1 : at - riseFrom
-    const rises = riseI >= 0 && riseI < 14
+    const rises = steps[at] >= 0 && at - riseFrom < 14
     return (
       <div key={date} data-date={date} className={rises ? 'cp-roster-rise' : undefined} style={{
-        ...(rises ? { '--rise-i': riseI } : {}), display: 'grid', gridTemplateColumns: allFree ? '52px minmax(0, 1fr)' : grid, gap, alignItems: 'stretch',
-        padding: today ? '3px 0' : '2px 0', margin: today ? '8px 0' : 0, borderRadius: 1, background: today ? 'color-mix(in srgb, var(--cp-today) 12%, transparent)' : 'transparent',
-        // the frame is drawn outside the row (3px of the same tint, then a 2px outline), so today's blocks line up with the others;
-        // the corners grow with that distance, so 1px here gives about 4px on the frame
-        boxShadow: today ? '0 0 0 3px color-mix(in srgb, var(--cp-today) 12%, transparent)' : 'none',
-        outline: today ? '2px solid var(--cp-today)' : 'none', outlineOffset: 3,
+        ...(rises ? { '--rise-i': steps[at] } : {}), display: 'grid', gridTemplateColumns: allFree ? `${dateCol}px minmax(0, 1fr)` : grid, columnGap: gap, alignItems: 'stretch',
+        borderRadius: 4, background: today ? 'color-mix(in srgb, var(--cp-today) 8%, transparent)' : undefined,
       }}>
-        <div style={{ fontFamily: mono, textAlign: 'center', paddingTop: today ? 8 : 5 }}>
-          <div style={{ fontSize: today ? 22 : 16, fontWeight: 500, color: today ? 'var(--cp-today)' : weekend ? 'var(--cp-weekend)' : 'var(--cp-txt)' }}>{dayNum(date)}</div>
-          <div style={{ fontSize: 10, letterSpacing: '0.08em', color: weekend ? 'var(--cp-weekend)' : 'var(--cp-dim)' }}>{dowOf(date).toUpperCase()}</div>
-          {!today && !date.startsWith(month) && !(headed && months.includes(date.slice(0, 7))) && <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--cp-dim)', marginTop: 1 }}>{shortDate(date).split(' ')[1].toUpperCase()}</div>}
-          {today && <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--cp-today)', marginTop: 3 }}>TODAY</div>}
+        <div style={{ fontFamily: 'var(--cb-font-mono)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', letterSpacing: 0 }}>
+          <div style={{ fontSize: 16, lineHeight: 1.3, fontWeight: today ? 700 : 500, ...(today ? { background: 'var(--cp-today)', color: 'var(--cp-bg2)', borderRadius: 4, padding: '0 5px' } : { color: weekend ? 'var(--cp-weekend)' : 'var(--cp-txt)' }) }}>{dayNum(date)}</div>
+          <div style={{ fontSize: 9.5, letterSpacing: '0.06em', color: weekend ? 'var(--cp-weekend)' : 'var(--cp-dim)' }}>{today ? 'TODAY' : dowOf(date).toUpperCase()}</div>
+          {!today && !date.startsWith(month) && !starts(date) && <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--cp-dim)' }}>{shortDate(date).split(' ')[1].toUpperCase()}</div>}
         </div>
         {allFree
-          ? <div className="cp-roster-fade" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: mono, fontSize: today ? 14 : 12, fontWeight: 500, letterSpacing: '0.1em', color: 'var(--cp-green)', background: 'color-mix(in srgb, var(--cp-green) 14%, var(--cp-bg2))', border: '1px solid color-mix(in srgb, var(--cp-green) 55%, transparent)', borderRadius: 4, minHeight: today ? 74 : 46 }}>
-              ✦ {n === 2 ? 'BOTH FREE' : 'ALL FREE'}
+          ? <div className="cp-roster-fade" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', margin: `${INSET}px 0`, minHeight: 44, fontFamily: 'var(--cb-font-mono)', fontSize: 12, fontWeight: 500, letterSpacing: '0.06em', color: 'var(--cp-green)', background: 'color-mix(in srgb, var(--cp-green) 10%, var(--cp-bg2))', borderRadius: 4 }}>
+              {n === 2 ? 'Both free' : 'All free'}
             </div>
-          : recs.map((rec, i) => <Block key={rec.id} rec={rec} cell={cells[i]} blank={headed && !cells[i].busy && !rec.has(date)} master={rec.id === masterId} big={today} narrow={narrow} leaving={leavingIds.includes(rec.id)} onOpen={onOpen} />)}
+          : recs.map((rec, i) => <Cell key={rec.id} rec={rec} cell={cells[i]} trip={trips[i].get(date)} under={views[i][at - 1]?.kind !== 'layover' && trips[i].get(dates[at - 1])?.label?.place === 'seam'}
+              blank={headed && !cells[i].busy && !rec.has(date)} master={rec.id === masterId} narrow={narrow} small={small} leaving={leavingIds.includes(rec.id)} onOpen={onOpen} />)}
       </div>
     )
   }
   return (
       <div ref={boxRef} onScroll={onScroll} className="cp-roster-scroll" style={{ overflowY: 'auto', overflowX: 'hidden', border: '1px solid var(--cp-border)', borderRadius: 4 }}>
         <div style={{ padding: '0 8px' }}>
-        <div ref={headRef} className="cp-roster-head" style={{ display: 'grid', gridTemplateColumns: grid, gap, position: 'sticky', top: 0, zIndex: 5, margin: '0 -8px', padding: '0 8px', background: 'var(--cp-bg2)' }}>
+        <div ref={headRef} className="cp-roster-head" style={{ display: 'grid', gridTemplateColumns: grid, columnGap: gap, position: 'sticky', top: 0, zIndex: 5, margin: '0 -8px', padding: '0 8px', background: 'var(--cp-bg2)', borderBottom: '1px solid var(--cp-border)' }}>
           <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {jumpTo && (
               <button onClick={jump} aria-label="Jump to today and the two days before" title="Jump to today and the two days before" className="cp-btn" style={{
@@ -228,28 +261,22 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
               </button>
             )}
           </span>
-          {recs.map((rec, i) => {
+          {swap ? <SwapHead {...swap} /> : recs.map(rec => {
             const master = rec.id === masterId
-            const color = colorOf(rec.id)
             const p = rec.roster.person ?? {}
             return (
-              <div key={rec.id} data-col={rec.id} className={leavingIds.includes(rec.id) ? LEAVING : undefined} style={{ minWidth: 0, position: 'relative', padding: `10px ${narrow ? 2 : 6}px 11px`, fontFamily: mono }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: narrow ? 4 : 7, minHeight: narrow ? 24 : 30 }}>
-                  <span style={{ position: 'relative', flexShrink: 0, width: master ? (narrow ? 24 : 30) : (narrow ? 20 : 24), height: master ? (narrow ? 24 : 30) : (narrow ? 20 : 24), borderRadius: master ? 4 : '50%', boxSizing: 'border-box', border: `2px solid ${color}`, background: `color-mix(in srgb, ${color} 22%, var(--cp-bg3))` }}>
-                    <span style={{ position: 'absolute', inset: 0, borderRadius: master ? 2 : '50%', overflow: 'hidden' }}><PixelAvatar person={p} square={master} /></span>
-                  </span>
-                  <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: narrow ? 10.5 : 12, fontWeight: 500, letterSpacing: '0.04em', color: 'var(--cp-txt)', ...(master ? { ...masterChip(color), ...(narrow ? { padding: '0 3px' } : {}) } : {}) }}>
-                    {firstName(p.name).toUpperCase()}
-                  </span>
+              <div key={rec.id} data-col={rec.id} className={leavingIds.includes(rec.id) ? LEAVING : undefined} style={{ minWidth: 0, padding: `10px ${narrow ? 2 : 0}px`, fontFamily: 'var(--cb-font-mono)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: narrow ? 4 : 8 }}>
+                  <Face person={p} color={colorOf(rec.id)} size={narrow ? 22 : 26} square={master} />
+                  <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: narrow ? 10.5 : 13, letterSpacing: 0, fontWeight: master ? 700 : 400, color: master ? 'var(--cp-txt)' : 'var(--cp-muted)' }}>{firstName(p.name)}</span>
                 </div>
                 <Collapse open={status}><Status rec={rec} nowMs={nowMs} /></Collapse>
-                <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: master ? 3 : 2, borderRadius: 1, background: `linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 15%, transparent))` }} />
               </div>
             )
           })}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: FADE, paddingBottom: 6 }}>
-          {dates.map((d, i) => headed && months.includes(d.slice(0, 7)) && d.slice(0, 7) !== dates[i - 1]?.slice(0, 7)
+        <div style={{ display: 'flex', flexDirection: 'column', marginTop: FADE, paddingBottom: 6 }}>
+          {dates.map((d, i) => heading.has(d)
             ? <Fragment key={d}>
                 <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10, fontWeight: 700, letterSpacing: '0.2em', color: 'var(--cp-acc)', borderBottom: '1px solid var(--cp-border)', padding: '10px 2px 5px', marginBottom: 2 }}>{monthLabel(d.slice(0, 7)).toUpperCase()}</div>
                 {row(d, i)}

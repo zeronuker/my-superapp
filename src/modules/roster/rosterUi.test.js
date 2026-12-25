@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { blockText } from './rosterUi'
+import { blockText, isQuiet } from './rosterUi'
 import { dayView } from '../../utils/rosterCompare'
 
 const sec = (flt, from, to, depDate, depT, arrDate, arrT) => ({
@@ -13,21 +13,28 @@ const flight = {
 const rec = { roster: { person: { base: 'KUL' }, duties: [flight] } }
 
 describe('blockText', () => {
-  it('joins flight and route when wide, splits them when narrow', () => {
+  const free = (date, kind) => ({ date, kind, code: kind.toUpperCase(), report: `${date}T00:00:00Z`, release: `${date}T10:00:00Z`, sectors: [] })
+  it('puts the route first, then times and flight; the flight gets its own line when narrow', () => {
     const cell = dayView(rec.roster, '2026-12-21')
-    expect(blockText(rec, cell)).toEqual(['OD171 KUL-DPS-SYD', '16:00–09:45 ⁺¹'])
-    expect(blockText(rec, cell, true)).toEqual(['OD171', 'KUL-DPS-SYD', '16:00–09:45 ⁺¹'])
+    expect(blockText(rec, cell)).toEqual(['KUL-DPS-SYD', '16:00–09:45⁺¹ · OD171'])
+    expect(blockText(rec, cell, true)).toEqual(['KUL-DPS-SYD', '16:00–09:45⁺¹', 'OD171'])
+    expect(isQuiet(cell)).toBe(false)
   })
   it('names deadhead legs on their own line, whether all or some are', () => {
     const dayOf = dhs => ({ roster: { person: { base: 'KUL' }, duties: [{ ...flight, sectors: flight.sectors.map((s, i) => ({ ...s, dh: dhs[i] })) }] } })
-    const text = dhs => blockText(dayOf(dhs), dayView(dayOf(dhs).roster, '2026-12-21'))
-    expect(text([true, true])).toEqual(['OD171 KUL-DPS-SYD', '16:00–09:45 ⁺¹', 'DH KUL-DPS, DPS-SYD'])
-    expect(text([false, true])).toEqual(['OD171 KUL-DPS-SYD', '16:00–09:45 ⁺¹', 'DH DPS-SYD'])
+    const text = dhs => blockText(dayOf(dhs), dayView(dayOf(dhs).roster, '2026-12-21')).at(-1)
+    expect(text([true, true])).toBe('DH KUL-DPS, DPS-SYD')
+    expect(text([false, true])).toBe('DH DPS-SYD')
   })
-  it('shows only the landing on a day with no departure', () => {
-    expect(blockText(rec, dayView(rec.roster, '2026-12-22'))).toEqual(['↓ OD171', 'lands SYD 08:00'])
+  it('a day an earlier duty only ends on is quiet: off after it, or where they landed', () => {
+    const day = roster => { const cell = dayView(roster, '2026-12-22'); return [isQuiet(cell), blockText({ roster }, cell)] }
+    expect(day(rec.roster)).toEqual([true, ['Lands SYD 08:00']])
+    const night = { person: { base: 'KUL' }, duties: [{ ...free('2026-12-21', 'standby'), report: '2026-12-21T09:00:00Z', release: '2026-12-21T19:00:00Z' }, free('2026-12-22', 'off')] }
+    expect(day(night)).toEqual([true, ['Off after 03:00']])
   })
-  it('gives one line for a day with nothing to add', () => {
+  it('gives one word for a free day', () => {
+    const say = kind => { const roster = { person: { base: 'KUL' }, duties: [free('2026-12-25', kind)] }; return blockText({ roster }, dayView(roster, '2026-12-25')) }
+    expect(['off', 'leave', 'ro'].map(say)).toEqual([['Off'], ['Leave'], ['Request off']])
     expect(blockText(rec, dayView(rec.roster, '2026-12-25'))).toEqual(['—'])
   })
 })

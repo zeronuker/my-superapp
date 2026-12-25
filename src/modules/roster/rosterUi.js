@@ -1,16 +1,13 @@
 // Small shared bits for the Roster screens: colours per kind, per person, and time/date wording.
-import { nameWords, baseTzOf, reportTz, releaseTz } from '../../utils/rosterCompare'
+import { nameWords, baseTzOf, reportTz, releaseTz, routeShort } from '../../utils/rosterCompare'
 import { msToLocal, zoneOfIata } from '../../utils/rosterTime'
 import { sectorRowColors, aircraftStripeColors } from '../dutylog/utils/sectorColors'
 
 export const KIND_COLOR = {
   flight: 'var(--cb-blue)', standby: 'var(--cp-orange)', sim: 'var(--cp-duty-sim)', training: 'var(--cp-duty-ground)',
-  layover: 'var(--cb-mint)', off: 'var(--cb-ink-dim)', ro: 'var(--cb-ink-dim)', leave: 'var(--cb-ink-dim)',
+  layover: 'var(--cp-away)', off: 'var(--cb-ink-dim)', ro: 'var(--cb-ink-dim)', leave: 'var(--cb-ink-dim)',
   awol: 'var(--cb-danger)', other: 'var(--cb-danger)', none: 'var(--cp-border2)',
 }
-/** The chip around the master's name. */
-export const masterChip = color => ({ display: 'inline-block', verticalAlign: 'top', lineHeight: 1.35, padding: '0 6px', borderRadius: 4, border: `1px solid ${color}`, background: `color-mix(in srgb, ${color} 20%, var(--cp-bg2))` })
-
 export const KIND_LABEL = { flight: 'FLIGHT', standby: 'STANDBY', training: 'TRAINING', sim: 'SIMULATOR', layover: 'LAYOVER', off: 'OFF', ro: 'RO', leave: 'LEAVE', awol: 'AWOL', other: 'TO CHECK', none: '—' }
 
 // The Duty Log's eight sector colours, then grey and brown for a ninth and tenth person.
@@ -45,7 +42,6 @@ export const monthLabel = month => (month ? `${MON[Number(month.slice(5)) - 1]} 
 export const shortDate = iso => `${dayNum(iso)} ${MON[Number(iso.slice(5, 7)) - 1]}`
 
 export const hm = (iso, tz) => msToLocal(Date.parse(iso), tz).time
-export const utcHm = iso => `${iso.slice(11, 16)}Z`
 
 /** '2h 05m' / '3 days' until an instant (rounded down). */
 export function untilText(ms, nowMs) {
@@ -55,7 +51,7 @@ export function untilText(ms, nowMs) {
   return `${Math.floor(m / 1440)} days`
 }
 
-// the flights departing on the date: route, then report (or departure) to release (or arrival)
+// the flights departing on the date: the route, then report (or departure) to release (or arrival) and the flight number
 function legText(r, cell, narrow) {
   const first = cell.legs[0]
   const last = cell.legs[cell.legs.length - 1]
@@ -63,37 +59,37 @@ function legText(r, cell, narrow) {
   const [endIso, endTz] = last.last ? [last.duty.release, releaseTz(r, last.duty)] : [last.sector.arr, zoneOfIata(last.sector.to) ?? baseTzOf(r)]
   const ports = cell.legs.reduce((all, l) => (all[all.length - 1] === l.sector.from ? [...all, l.sector.to] : [...all, l.sector.from, l.sector.to]), [])
   const route = ports.length <= 4 ? ports.join('-') : `${ports[0]}…${ports[ports.length - 1]} · ${cell.legs.length}`
-  const times = `${hm(startIso, startTz)}–${hm(endIso, endTz)}${msToLocal(Date.parse(endIso), endTz).date > cell.date ? ' ⁺¹' : ''}`
-  const lines = narrow ? [first.sector.flt, route, times] : [`${first.sector.flt} ${route}`, times]
+  const times = `${hm(startIso, startTz)}–${hm(endIso, endTz)}${msToLocal(Date.parse(endIso), endTz).date > cell.date ? '⁺¹' : ''}`
+  const lines = narrow ? [route, times, first.sector.flt] : [route, `${times} · ${first.sector.flt}`]
   const dh = cell.legs.filter(l => l.sector.dh)
-  if (dh.length) lines.push(`DH ${dh.map(l => `${l.sector.from}-${l.sector.to}`).join(', ')}`)
-  return cell.stay ? [...lines, `LAYOVER ${cell.stay}`] : lines
+  return dh.length ? [...lines, `DH ${dh.map(l => `${l.sector.from}-${l.sector.to}`).join(', ')}`] : lines
 }
 
-/** What one month-table block says, as lines. Times are local station times, as the roster prints them.
- *  `narrow`: a flight's route gets a line of its own and "↓ until" loses its word. */
+const FREE_TEXT = { off: 'Off', leave: 'Leave', ro: 'Request off', none: '—' }
+
+/** True when nothing starts or departs that day: written as plain text, not as a tile. */
+export const isQuiet = cell => !cell.legs && !(cell.busy && cell.own.length > 0)
+
+/** What one month-table day says, as lines. Times are local station times, as the roster prints them.
+ *  `narrow`: a flight's number gets a line of its own. A layover day says nothing: its trip names the city. */
 export function blockText(rec, cell, narrow = false) {
   const r = rec.roster
-  const lead = cell.own[0] ?? cell.carry[0]
-  const plain = [KIND_LABEL[cell.kind], cell.kind === 'ro' ? 'Request off' : '']
-  const lines = (...l) => l.filter(Boolean)
-  if (cell.kind === 'layover') return lines(`LAYOVER ${cell.at}`, cell.landed && `${narrow ? '' : 'landed '}${cell.landed}`)
+  if (cell.kind === 'layover') return []
   if (cell.legs) return legText(r, cell, narrow)
-  if (cell.kind === 'none' || !lead) return lines(...plain)
-  const start = reportTz(r, lead)
-  const end = releaseTz(r, lead)
-  const until = `${narrow ? '↓' : '↓ until'} ${hm(lead.release, end)}`
-  const span = `${hm(lead.report, start)}–${hm(lead.release, end)}`
-  if (lead.kind === 'flight') {
-    // no departure today: either the report is today and it leaves after midnight, or this is where an earlier flight ends
-    if (cell.own.length) return [lead.code, `report ${hm(lead.report, start)}`]
+  const lead = cell.own[0] ?? cell.carry[0]
+  if (!cell.busy) return [FREE_TEXT[cell.kind]]
+  const end = hm(lead.release, releaseTz(r, lead))
+  if (!cell.own.length) {
+    // an earlier day's duty ends today: free from then, unless a flight only brought them to another station
     const last = lead.sectors[lead.sectors.length - 1]
-    return [`↓ ${last?.flt ?? lead.code}`, `${narrow ? '' : 'lands '}${last?.to ?? ''} ${last?.arrLocal.time ?? ''}`]
+    return [last && last.to !== r.person?.base ? `Lands ${last.to} ${last.arrLocal.time}` : `Off after ${end}`]
   }
-  if (lead.kind === 'standby') return [lead.code.split(' ')[0], cell.own.length ? span : until]
-  if (lead.kind === 'training') return [lead.code, span]
+  const start = hm(lead.report, reportTz(r, lead))
+  // the report is today and it leaves after midnight
+  if (lead.kind === 'flight') return narrow ? [routeShort(lead), `report ${start}`, lead.code] : [routeShort(lead), `report ${start} · ${lead.code}`]
   if (lead.kind === 'awol' || lead.kind === 'other') return [lead.code, 'to check']
-  return lines(...plain)
+  const over = msToLocal(Date.parse(lead.release), releaseTz(r, lead)).date > cell.date ? '⁺¹' : ''
+  return [lead.kind === 'standby' ? lead.code.split(' ')[0] : lead.code, `${start}–${end}${over}`]
 }
 
 export { nameWords, baseTzOf }
