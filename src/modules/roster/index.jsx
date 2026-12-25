@@ -14,7 +14,7 @@ import { useCalculatorStore } from '../../store/calculatorStore'
 import { animDurationMs, useTransitionAnim, usePresence } from '../../useTransitionAnim'
 import TabLoading from '../../components/TabLoading'
 import { personColor, monthLabel } from './rosterUi'
-import CrewList, { PhoneCard, CrewPick, crewMenu } from './components/CrewList'
+import CrewList, { PhoneCard, CrewMenu, crewMenu } from './components/CrewList'
 import MonthStrip from './components/MonthStrip'
 import MonthTable from './components/MonthTable'
 import DutyDetail from './components/DutyDetail'
@@ -115,7 +115,7 @@ export default function RosterModule() {
   // a phone shows one other person and one live card at a time. For this visit only: never the stored order, which is backed up
   const [otherKey, setOtherKey] = useState(null) // whose roster is beside the master's; null: the first
   const [liveKey, setLiveKey] = useState(null) // whose live card shows; null: the master's
-  const [listing, setListing] = useState(false) // the full crew list is open
+  const [listing, setListing] = useState(false) // the phone's crew menu is open
   const [picked, setPicked] = useState(null) // the month chosen with the arrows; null = the one to open on
 
   useEffect(() => { if (!ready) load() }, [ready, load])
@@ -308,7 +308,7 @@ export default function RosterModule() {
     if (rec !== crew[0]) setOtherKey(key)
   }
   const heads = swap && main ? {
-    me: master && face(people[0]), people: (master ? people.slice(1) : people).map(face), current: compared[0] && face(compared[0]), live: personKey(liveNow.roster),
+    me: master && face(people[0]), people: (master ? people.slice(1) : people).map(face), current: compared[0] && face(compared[0]), listing, live: personKey(liveNow.roster),
     leaving: records[leavingId] && personKey(records[leavingId].roster),
     onMe: () => setLiveKey(null), onNext: nextPerson, onList: () => setListing(true),
   } : null
@@ -480,6 +480,7 @@ export default function RosterModule() {
               <div className="cp-roster-month">
                 <MonthTable key={`${viewCode ?? ''}${main.id}${month}${span}`} masterId={master?.id} recs={recs} dates={dates} months={shownMonths} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(tableWidth, recs.length)} small={smallColumns(tableWidth, recs.length)} status={full} swap={heads} glide={glide} onHome={month === homeMonth ? null : () => { glide.current = true; setPicked(null) }} leavingIds={[...leavingCols, leavingId]}
                   onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === master?.id })} />
+                <CrewMenu open={listing && !!heads} onClose={() => setListing(false)} people={crew} colorOf={colorOf} nowMs={nowMs} shown={recs.map(r => r.id)} onPick={pickPerson} />
               </div>
             </div>
           )}
@@ -493,7 +494,6 @@ export default function RosterModule() {
         note={files[removingExp] ? 'Its attached file is deleted too. This cannot be undone.' : undefined}
         onConfirm={() => confirmRemoveExpiry(removingExp)} onCancel={() => setRemovingExp(null)} />
       <DutyDetail detail={detail} onClose={() => setDetail(null)} />
-      <Sheet open={listing} onClose={() => setListing(false)} title="CREW" large><CrewPick people={crew} colorOf={colorOf} nowMs={nowMs} shown={recs.map(r => r.id)} onPick={pickPerson} /></Sheet>
       {codeWindows}
       <ImportSheet results={results} onClose={() => setResults(null)} />
       <ConfirmDeleteModal open={!!replacing?.open} title={replacing?.title} name={replacing?.name} action="Replace"

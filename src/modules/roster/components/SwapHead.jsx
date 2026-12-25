@@ -21,10 +21,10 @@ const spots = box => Object.fromEntries([...box.querySelectorAll('[data-face]')]
 
 /**
  * A phone's column headings. Yours: tap = your live card. The other: the person shown, large, then everyone else as small faces;
- * tap the large face = the next person, tap the small ones = the full list. People: { key, person, color }; `people` is everyone but `me`.
+ * tap the large face = the next person, tap the small ones = the crew menu. People: { key, person, color }; `people` is everyone but `me`.
  * On a change the large face trades places with the small one; a new face fades in, one on its way out (`leaving`, a key) fades out.
  */
-export default function SwapHead({ me, people, current, live, leaving, narrow, onMe, onNext, onList }) {
+export default function SwapHead({ me, people, current, listing, live, leaving, narrow, onMe, onNext, onList }) {
   const boxRef = useRef(null)
   const ids = `${people.map(p => p.key).join('|')}>${current?.key}`
   const before = useRef({ ids, large: current?.key, spots: null })
@@ -61,7 +61,7 @@ export default function SwapHead({ me, people, current, live, leaving, narrow, o
   const step = Math.min(17, (HEIGHT - 4 - SMALL) / Math.max(1, rows.length - 1))
   // in the last heading, whoever's that is
   const everyone = rows.length > 0 && (
-    <button type="button" onClick={onList} aria-label="Show everyone" style={{ ...button, flexShrink: 0, minWidth: narrow ? 26 : 34, alignItems: 'flex-end' }}>
+    <button type="button" onClick={onList} aria-label="Show everyone" aria-haspopup="menu" aria-expanded={listing} style={{ ...button, flexShrink: 0, minWidth: narrow ? 26 : 34, alignItems: 'flex-end' }}>
       <span style={{ display: 'block', opacity: 0.72 }}>
         {rows.map((row, r) => (
           <span key={r} style={{ display: 'flex', marginTop: r ? step - SMALL : 0 }}>

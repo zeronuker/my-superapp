@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { liveStatus, baseTzOf, routeShort, destOf, shortName, colorKind, flightProgress, reportTz, releaseTz } from '../../../utils/rosterCompare'
 import { zoneOfIata, cityOfIata } from '../../../utils/rosterTime'
 import { personKey } from '../../../utils/rosterMonths'
@@ -179,22 +179,38 @@ export function PhoneCard({ rec, color, nowMs, master, menu, leaving }) {
   )
 }
 
-/** The phone's full list, in a window: tap a person to show them. `shown`: the ids in the table now. */
-export function CrewPick({ people, colorOf, nowMs, shown, onPick }) {
-  return people.map((rec, i) => {
-    const c = liveColumn(rec, nowMs)
-    const p = c.r.person ?? {}
-    return (
-      <button key={rec.id} type="button" onClick={() => onPick(rec)} aria-current={shown.includes(rec.id) || undefined} style={{ width: '100%', minHeight: 52, display: 'flex', alignItems: 'center', gap: 12, padding: 0, background: 'none', border: 'none', borderBottom: '1px solid var(--cp-border2)', color: 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)', letterSpacing: 0, textAlign: 'left', cursor: 'pointer' }}>
-        <Face person={p} color={colorOf(rec.id)} size={32} square={i === 0} />
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ ...oneLine, fontSize: 13, fontWeight: i ? 500 : 700 }}>{shortName(p.name)}<span style={{ ...dim, fontWeight: 400, marginLeft: 7 }}>{whoOf(c)}</span></span>
-          {statusLine(c)}
-        </span>
-        {c.next && <span style={{ ...num, fontSize: 13 }}>{c.next.in}</span>}
-      </button>
-    )
-  })
+/** The phone's crew menu, under the small faces and never past the table's box (its parent). Tap a person to show them. `shown`: the ids in the table now. */
+export function CrewMenu({ open, onClose, people, colorOf, nowMs, shown, onPick }) {
+  const presence = usePresence(open)
+  const ref = useRef(null)
+  // the table may be low on the screen: the page moves so the whole menu shows
+  useEffect(() => { if (open && presence.mounted) ref.current?.scrollIntoView({ block: 'nearest', behavior: animDurationMs() ? 'smooth' : 'auto' }) }, [open, presence.mounted])
+  if (!presence.mounted) return null
+  return (
+    <>
+      {open && <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 9 }} />}
+      <div ref={ref} role="menu" aria-label="Crew" className={`cp-drop-in${presence.closing ? ' is-closing' : ''}`} style={{
+        position: 'absolute', right: 4, top: 64, zIndex: 10, width: 290, maxWidth: 'calc(100% - 8px)', maxHeight: 'max(180px, calc(100% - 70px))', boxSizing: 'border-box', overflowY: 'auto', overscrollBehavior: 'contain', scrollMarginBottom: 14, // it is still sliding in when measured
+        background: 'var(--cp-bg3)', border: '1px solid var(--cp-border)', borderRadius: 4, boxShadow: 'var(--cb-sh2)',
+      }}>
+        {people.map((rec, i) => {
+          const c = liveColumn(rec, nowMs)
+          const p = c.r.person ?? {}
+          const current = shown.includes(rec.id)
+          return (
+            <button key={rec.id} type="button" role="menuitem" onClick={() => onPick(rec)} aria-current={current || undefined} style={{ width: '100%', minHeight: 44, display: 'flex', alignItems: 'center', gap: 9, padding: '4px 10px', background: current ? 'var(--cp-accdim)' : 'none', border: 'none', borderTop: i ? '1px solid var(--cp-border2)' : 'none', color: 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)', letterSpacing: 0, textAlign: 'left', cursor: 'pointer' }}>
+              <Face person={p} color={colorOf(rec.id)} size={26} square={i === 0} />
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ ...oneLine, fontSize: 12, fontWeight: i ? 500 : 700 }}>{shortName(p.name)}</span>
+                {statusLine(c)}
+              </span>
+              {c.next && <span style={{ ...num, fontSize: 12 }}>{c.next.in}</span>}
+            </button>
+          )
+        })}
+      </div>
+    </>
+  )
 }
 
 // Everyone else: a slim line, its details folded away.
