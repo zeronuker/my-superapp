@@ -27,6 +27,7 @@ import { CodeRow, CodeBox } from './components/RosterCodes'
 import Sheet from './components/Sheet'
 import { Fade } from './components/ui'
 import QrScanner from '../dutylog/components/QrScanner'
+import ScanViewfinderLoader from '../dutylog/components/ScanViewfinderLoader'
 import { CODE_RE } from '../dutylog/services/sync'
 import { fetchView, cachedView } from './services/rosterViewCloud'
 import { loadCodes, saveCodes, lastCode, saveLastCode } from './services/viewCodes'
@@ -146,6 +147,7 @@ export default function RosterModule() {
   const [scanning, setScanning] = useState(false)
   const scan = usePresence(scanning)
   const [leavingCode, setLeavingCode] = useState(null)
+  const [reading, setReading] = useState({ code: '', on: false }) // the code being added; kept while its loader folds shut
   const auto = useRef(false) // the code showing was opened by itself, for want of a roster here
   const glide = useRef(false) // the today button is bringing up the current month (MonthTable)
   const wanted = useRef(null) // the code asked for last: an older answer is dropped
@@ -158,6 +160,7 @@ export default function RosterModule() {
   const loadView = async (code, fresh) => {
     wanted.current = code
     setViewBusy(true)
+    setReading(r => (fresh ? { code, on: true } : { ...r, on: false }))
     setViewError('')
     try {
       const got = await fetchView(code)
@@ -172,7 +175,7 @@ export default function RosterModule() {
     } catch (e) {
       if (wanted.current === code) setViewError(e.message)
     } finally {
-      if (wanted.current === code) setViewBusy(false)
+      if (wanted.current === code) { setViewBusy(false); setReading(r => ({ ...r, on: false })) }
     }
   }
   const viewTyped = (text) => {
@@ -183,7 +186,7 @@ export default function RosterModule() {
   const pickCode = (code) => {
     setViewError('')
     auto.current = false
-    if (!code) { wanted.current = null; setViewBusy(false); setViewCode(null); return }
+    if (!code) { wanted.current = null; setViewBusy(false); setReading(r => ({ ...r, on: false })); setViewCode(null); return }
     setViewCode(code)
     setTab('roster')
     const had = cachedView(code)
@@ -207,10 +210,10 @@ export default function RosterModule() {
   scanned.current = (data) => { setScanning(false); setCodeInput(data ?? ''); setAdding(true); viewTyped(data ?? '') }
   const onScanned = useCallback(data => scanned.current(data), [])
   useEffect(() => {
-    const back = () => { if (document.visibilityState === 'visible' && viewCode) loadView(viewCode) }
+    const back = () => { if (document.visibilityState === 'visible' && viewCode && !reading.on) loadView(viewCode) } // not over a code being added
     document.addEventListener('visibilitychange', back)
     return () => document.removeEventListener('visibilitychange', back)
-  }, [viewCode]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [viewCode, reading.on]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const shown = viewing ? (view?.code === viewCode ? view : { records: {}, masterId: null, order: [] }) : { records, masterId, order }
   const shownTab = viewing ? 'roster' : tab
@@ -356,7 +359,7 @@ export default function RosterModule() {
   if (!ready) return <div ref={rootRef} style={ROOT}>{header}<TabLoading compact /></div>
 
   const codeRow = (viewing || codes.length > 0 || hasOwn) && <CodeRow chips={chips} current={viewCode} own={records[masterId]?.roster.person} ownTone={personColor(myColor ?? 0)} addIcon={<Icon d={ADD_ICON} />} onPick={pickCode} onAdd={() => { setViewError(''); setAdding(true) }} />
-  const boxProps = { chips, value: codeInput, onChange: setCodeInput, onView: viewTyped, onScan: () => { setAdding(false); setScanning(true) }, onForget: forgetCode, busy: viewBusy, error: viewError }
+  const boxProps = { chips, value: codeInput, onChange: setCodeInput, onView: viewTyped, onScan: () => { setAdding(false); setScanning(true) }, onForget: forgetCode, busy: viewBusy, reading, error: viewError }
   const codeWindows = (
     <Fragment key="codes">{/* keyed: the same windows stay open when the page behind them changes */}
       <Sheet open={adding} onClose={() => setAdding(false)} title="ADD A SYNC CODE" subtitle="VIEW ONLY"><CodeBox {...boxProps} /></Sheet>
@@ -403,7 +406,7 @@ export default function RosterModule() {
           {topBar}
           {viewNote}
           {null}
-          {viewBusy && <TabLoading compact />}
+          <Fade show={viewBusy}><ScanViewfinderLoader code={viewCode} /></Fade>
         </div>
         {codeWindows}
       </div>

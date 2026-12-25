@@ -1,6 +1,9 @@
 // Viewing other sync codes: the row that switches between your roster and theirs, and the box to add a code.
 import PixelAvatar from './PixelAvatar'
 import { Fade } from './ui'
+import Collapse from '../../../components/Collapse'
+import { Dots } from '../../../components/SyncStatus'
+import ScanViewfinderLoader from '../../dutylog/components/ScanViewfinderLoader'
 
 // `tone`: the person's colour, for the ring (inside the button, so the row lines up with the tabs), the tint and the letters. The one open has the full ring.
 const keycap = (on, square, tone) => ({
@@ -31,16 +34,19 @@ export function CodeRow({ chips, current, own, ownTone, addIcon, onPick, onAdd }
   )
 }
 
-export function CodeBox({ chips, value, onChange, onView, onScan, onForget, busy, error }) {
+export function CodeBox({ chips, value, onChange, onView, onScan, onForget, busy, reading, error }) {
   return (
     <div style={{ fontFamily: 'var(--cb-font-mono)', textAlign: 'left' }}>
       <div style={{ fontSize: 9, letterSpacing: '0.16em', color: 'var(--cp-dim)', marginBottom: 6 }}>VIEW A ROSTER BY SYNC CODE</div>
       <form style={{ display: 'flex', gap: 8 }} onSubmit={e => { e.preventDefault(); onView(value) }}>
         <input className="cp-input" value={value} onChange={e => onChange(e.target.value)} placeholder="XXXX-XXXX-XXXX" aria-label="Sync code"
           autoCapitalize="characters" autoCorrect="off" style={{ flex: 1, minWidth: 0 }} />
-        <button type="submit" className="cp-btn" disabled={busy || !value.trim()} style={{ flexShrink: 0, minWidth: 64, padding: '8px 10px' }}>{busy ? '…' : 'VIEW'}</button>
+        <button type="submit" className="cp-btn" disabled={busy || !value.trim()} style={{ flexShrink: 0, minWidth: 64, padding: '8px 10px' }}>{busy ? <Dots>VIEW</Dots> : 'VIEW'}</button>
       </form>
       <button type="button" className="cp-btn" onClick={onScan} style={{ width: '100%', marginTop: 8, padding: '8px 10px' }}>SCAN QR</button>
+      <Collapse open={reading.on}>
+        <div style={{ marginTop: 14, border: '1px solid var(--cp-border)', borderRadius: 4, padding: 12 }}><ScanViewfinderLoader code={reading.code} /></div>
+      </Collapse>
       <Fade show={error} style={{ fontSize: 11, color: 'var(--cp-red)', marginTop: 8 }}>{error}</Fade>
       {chips.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>

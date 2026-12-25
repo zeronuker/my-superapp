@@ -520,7 +520,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   switches between MY ROSTER and up to 5 remembered codes (`cp_roster_view_codes`, named after the owner); The row is your pixel face (square), then round buttons: each code in its owner's colour (`colorCodes`, kept with the code), and a QR one that adds a code; tapping the
   open code closes it. The module always opens on your own roster; a device with none opens on the code viewed last (`viewCodes.js`:
   `cp_roster_view_last`, `App.jsx` fetches it at app start with `preloadView`), its row starting with a square add roster button, and only with no code remembered on the add roster screen, which has the
-  code box (no switching row there). Viewing only GETs the `kind=roster` backup and keeps it in memory: no tabs, no add,
+  code box (no switching row there). A code being fetched shows the Duty Log's `ScanViewfinderLoader`; a refresh of one already open only says LOADING. Viewing only GETs the `kind=roster` backup and keeps it in memory: no tabs, no add,
   no menu, own rosters untouched. The owner is whoever backs up under the code; anyone holding the code can also see its duty logs.
   **Duty window (`DutyDetail.jsx`, `utils/rosterMap.js`)** — titled with the destination city (`destOf`). A flight duty starts with its route on the Briefing's `CartoRouteMap`
   (`legs` = sector numbers, `lineColor`, `still` = no gestures, so a finger scrolls the window); offline it offers the outline map. Under it the
