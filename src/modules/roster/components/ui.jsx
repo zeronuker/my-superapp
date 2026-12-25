@@ -18,6 +18,9 @@ export function Fade({ show, style, children, ...rest }) {
   return <div {...rest} className={`cp-roster-fade${presence.closing ? ' is-closing' : ''}`} style={shown.style}>{shown.children}</div>
 }
 
+// A name that wraps between its words; one too long for its line ends in …
+export const WrapName = ({ name }) => name.split(' ').flatMap((w, i) => [i > 0 && ' ', <span key={i} style={{ display: 'inline-block', maxWidth: '100%', verticalAlign: 'bottom', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{w}</span>])
+
 export const Dot = ({ color }) => <span aria-hidden="true" style={{ display: 'inline-block', verticalAlign: 'middle', width: 7, height: 7, borderRadius: '50%', background: color, marginRight: 6, marginTop: -2, flexShrink: 0 }} />
 
 // A flight number in a chip, then its route, which goes to the next line whole when there is no room.

@@ -257,6 +257,12 @@ export const firstName = name => {
   const w = nameWords(name)[0] ?? ''
   return w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : '?'
 }
+/** 'AMIR RASHID BIN ABDUL RAHMAN' -> 'Amir Rashid': the words before bin / binti / a/l and the like, three at most. */
+export const shortName = name => {
+  const words = String(name || '').trim().split(/\s+/)
+  const at = words.findIndex((w, i) => i > 0 && PARTICLES.has(w.toUpperCase()))
+  return words.slice(0, Math.min(at < 0 ? 3 : at, 3)).join(' ').toLowerCase().replace(/(^|[\s'-])\S/g, s => s.toUpperCase()) || '?'
+}
 
 /** The date the roster table's jump button puts on top: two days before today (stopping at the first day), or null when today is outside the roster. */
 export function jumpDate(dates, todayIso) {

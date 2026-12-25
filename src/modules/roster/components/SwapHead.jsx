@@ -1,13 +1,15 @@
 import { useLayoutEffect, useRef } from 'react'
-import { firstName } from '../../../utils/rosterCompare'
+import { shortName } from '../../../utils/rosterCompare'
 import { animDurationMs } from '../../../useTransitionAnim'
 import { Face } from './PixelAvatar'
+import { WrapName } from './ui'
 
 const HEIGHT = 58
 const button = { height: HEIGHT, padding: 0, background: 'none', border: 'none', color: 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)', letterSpacing: 0, textAlign: 'left', cursor: 'pointer', WebkitTapHighlightColor: 'transparent', display: 'flex', flexDirection: 'column', justifyContent: 'center' }
-const heading = { ...button, position: 'relative', zIndex: 1, flex: 1, minWidth: 0, gap: 3, fontSize: 11.5 }
+const heading = { ...button, position: 'relative', zIndex: 1, flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 6, fontSize: 11 }
 const cell = { position: 'relative', minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }
-const nameOf = p => <span style={{ display: 'block', width: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{firstName(p.person?.name)}</span>
+const nameOf = p => <span style={{ display: 'block', flex: 1, minWidth: 0, lineHeight: 1.25 }}><WrapName name={shortName(p.person?.name)} /></span>
+const SMALL = 20 // a small face
 // whose live card is showing: a line under their column
 const Line = ({ on, color }) => <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 2, borderRadius: 1, background: color, opacity: on ? 1 : 0, transition: 'opacity var(--cp-dur) var(--cb-ease), background-color var(--cp-dur) var(--cb-ease)' }} />
 
@@ -49,16 +51,21 @@ export default function SwapHead({ me, people, current, live, leaving, narrow, o
     }
   }, [ids])
 
+  // slim columns: everything closer together, so 'Shazwani' still fits
+  const head = narrow ? { ...heading, gap: 4, fontSize: 10, letterSpacing: '-0.04em' } : heading
+  const box = narrow ? { ...cell, gap: 2 } : cell
   const out = key => (key === leaving ? 'cp-roster-fade is-closing' : undefined)
   const rest = people.filter(p => p.key !== current?.key)
-  const rows = [rest.slice(0, 4), rest.slice(4)].filter(r => r.length)
+  // two columns, so the name keeps its room; the more rows, the more they overlap, to stay inside the heading
+  const rows = rest.flatMap((_, i) => (i % 2 ? [] : [rest.slice(i, i + 2)]))
+  const step = Math.min(17, (HEIGHT - 4 - SMALL) / Math.max(1, rows.length - 1))
   // in the last heading, whoever's that is
   const everyone = rows.length > 0 && (
-    <button type="button" onClick={onList} aria-label="Show everyone" style={{ ...button, flexShrink: 0, minWidth: narrow ? 44 : 48, alignItems: 'flex-end' }}>
+    <button type="button" onClick={onList} aria-label="Show everyone" style={{ ...button, flexShrink: 0, minWidth: narrow ? 26 : 34, alignItems: 'flex-end' }}>
       <span style={{ display: 'block', opacity: 0.72 }}>
         {rows.map((row, r) => (
-          <span key={r} style={{ display: 'flex', marginTop: r ? -3 : 0 }}>
-            {row.map((p, c) => <Face key={p.key} data-face={p.key} className={out(p.key)} person={p.person} color={p.color} size={20} ring={1.5} style={{ marginLeft: c ? (narrow ? -12 : -8) : 0, boxShadow: '0 0 0 1.5px var(--cp-bg2)' }} />)}
+          <span key={r} style={{ display: 'flex', marginTop: r ? step - SMALL : 0 }}>
+            {row.map((p, c) => <Face key={p.key} data-face={p.key} className={out(p.key)} person={p.person} color={p.color} size={SMALL} ring={1.5} style={{ marginLeft: c ? (narrow ? -14 : -8) : 0, boxShadow: '0 0 0 1.5px var(--cp-bg2)' }} />)}
           </span>
         ))}
       </span>
@@ -67,8 +74,8 @@ export default function SwapHead({ me, people, current, live, leaving, narrow, o
   return (
     <div ref={boxRef} style={{ gridColumn: '2 / -1', display: 'grid', gridTemplateColumns: `repeat(${(me ? 1 : 0) + (current ? 1 : 0)}, minmax(0, 1fr))`, columnGap: 'inherit', minWidth: 0 }}>
       {me && (
-        <div style={cell}>
-          <button type="button" onClick={onMe} aria-label={`${me.person?.name}: show live card`} aria-pressed={live === me.key} style={{ ...heading, fontWeight: 700 }}>
+        <div style={box}>
+          <button type="button" onClick={onMe} aria-label={`${me.person?.name}: show live card`} aria-pressed={live === me.key} style={{ ...head, fontWeight: 700 }}>
             <Face person={me.person} color={me.color} size={30} square />{nameOf(me)}
           </button>
           {!current && everyone}
@@ -76,10 +83,10 @@ export default function SwapHead({ me, people, current, live, leaving, narrow, o
         </div>
       )}
       {current && (
-        <div style={cell}>
-          <button type="button" onClick={onNext} aria-label={`${current.person?.name}: show live card, then the next person`} aria-pressed={live === current.key} className={out(current.key)} style={{ ...heading, fontWeight: 500 }}>
+        <div style={box}>
+          <button type="button" onClick={onNext} aria-label={`${current.person?.name}: show live card, then the next person`} aria-pressed={live === current.key} className={out(current.key)} style={{ ...head, fontWeight: 500 }}>
             <Face key={current.key} data-face={current.key} person={current.person} color={current.color} size={30} />
-            <span key={`${current.key}-name`} className="cp-roster-fade" style={{ display: 'block', width: '100%' }}>{nameOf(current)}</span>
+            <span key={`${current.key}-name`} className="cp-roster-fade" style={{ display: 'flex', flex: 1, minWidth: 0 }}>{nameOf(current)}</span>
           </button>
           {everyone}
           <Line on={live === current.key} color={current.color} />

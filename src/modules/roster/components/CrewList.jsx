@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { liveStatus, baseTzOf, routeShort, destOf, firstName, colorKind, flightProgress, reportTz, releaseTz } from '../../../utils/rosterCompare'
+import { liveStatus, baseTzOf, routeShort, destOf, shortName, colorKind, flightProgress, reportTz, releaseTz } from '../../../utils/rosterCompare'
 import { zoneOfIata, cityOfIata } from '../../../utils/rosterTime'
 import { personKey } from '../../../utils/rosterMonths'
 import { animDurationMs, usePresence } from '../../../useTransitionAnim'
@@ -118,7 +118,7 @@ function MasterCard({ rec, color, nowMs, wide, menu }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: wide ? '1 1 0' : undefined }}>
         <Face person={p} color={color} size={42} square />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ ...oneLine, fontSize: 15, fontWeight: 700 }}>{firstName(p.name)}<span style={{ ...dim, ...onCard, fontWeight: 400, marginLeft: 8 }}>{whoOf(c)}</span></div>
+          <div style={{ ...oneLine, fontSize: 15, fontWeight: 700 }}>{shortName(p.name)}<span style={{ ...dim, ...onCard, fontWeight: 400, marginLeft: 8 }}>{whoOf(c)}</span></div>
           {statusLine(c)}
         </div>
         {!wide && menuOf(menu, p.name)}
@@ -154,7 +154,7 @@ export function PhoneCard({ rec, color, nowMs, master, menu, leaving }) {
       {/* the words fade when what they are doing changes; the card itself stays, with its menu */}
       <div key={c.head} className="cp-roster-fade" style={{ flex: 1, minWidth: 0 }}>
         {/* the full width: a standby's start and end fit beside the name */}
-        <div style={{ fontSize: 13 }}><b>{firstName(p.name)}</b><span style={{ fontSize: 11.5, color: c.st === STATE.layover ? 'var(--cp-away)' : 'var(--cp-muted)' }}> · <span style={{ display: 'inline-block' }}>{c.short}</span></span></div>
+        <div style={{ fontSize: 13 }}><b>{shortName(p.name)}</b><span style={{ fontSize: 11.5, color: c.st === STATE.layover ? 'var(--cp-away)' : 'var(--cp-muted)' }}> · <span style={{ display: 'inline-block' }}>{c.short}</span></span></div>
         {/* large text: the countdown goes under the words instead of squeezing them (88px = a three-airport route) */}
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px', marginTop: 2 }}>
           <div style={{ flex: '1 1 88px', minWidth: 0 }}>
@@ -186,7 +186,7 @@ export function CrewPick({ people, colorOf, nowMs, shown, onPick }) {
       <button key={rec.id} type="button" onClick={() => onPick(rec)} aria-current={shown.includes(rec.id) || undefined} style={{ width: '100%', minHeight: 52, display: 'flex', alignItems: 'center', gap: 12, padding: 0, background: 'none', border: 'none', borderBottom: '1px solid var(--cp-border2)', color: 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)', letterSpacing: 0, textAlign: 'left', cursor: 'pointer' }}>
         <Face person={p} color={colorOf(rec.id)} size={32} square={i === 0} />
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ ...oneLine, fontSize: 13, fontWeight: i ? 500 : 700 }}>{firstName(p.name)}<span style={{ ...dim, fontWeight: 400, marginLeft: 7 }}>{whoOf(c)}</span></span>
+          <span style={{ ...oneLine, fontSize: 13, fontWeight: i ? 500 : 700 }}>{shortName(p.name)}<span style={{ ...dim, fontWeight: 400, marginLeft: 7 }}>{whoOf(c)}</span></span>
           {statusLine(c)}
         </span>
         {c.next && <span style={{ ...num, fontSize: 13 }}>{c.next.in}</span>}
@@ -210,7 +210,7 @@ function Row({ rec, color, nowMs, compared, wide, open, onToggle, onPick, menu }
   )
   const name = (
     <span style={{ ...oneLine, fontSize: 13.5, fontWeight: 500 }}>
-      {firstName(p.name)}{whoShown.mounted && <span className={`cp-roster-fade${whoShown.closing ? ' is-closing' : ''}`} style={{ ...dim, fontWeight: 400, marginLeft: 7 }}>{whoOf(c)}</span>}
+      {shortName(p.name)}{whoShown.mounted && <span className={`cp-roster-fade${whoShown.closing ? ' is-closing' : ''}`} style={{ ...dim, fontWeight: 400, marginLeft: 7 }}>{whoOf(c)}</span>}
     </span>
   )
   return (
@@ -218,7 +218,7 @@ function Row({ rec, color, nowMs, compared, wide, open, onToggle, onPick, menu }
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <button type="button" onClick={() => onPick(rec.id)} aria-label={`Compare with ${p.name}`} style={{
           flex: 1, minWidth: 0, display: 'grid', alignItems: 'center', gap: 12, padding: '8px 0', minHeight: 56,
-          gridTemplateColumns: wide ? '34px minmax(0, 1.05fr) minmax(0, 1.5fr) minmax(0, 1.9fr)' : '34px minmax(0, 1fr) auto',
+          gridTemplateColumns: wide ? '34px minmax(0, 1.4fr) minmax(0, 1.5fr) minmax(0, 1.55fr)' : '34px minmax(0, 1fr) auto',
           background: 'none', border: 'none', textAlign: 'left', fontFamily: 'var(--cb-font-mono)', letterSpacing: 0, color: 'var(--cp-txt)', cursor: 'pointer',
         }}>
           <Face person={p} color={color} size={34} />

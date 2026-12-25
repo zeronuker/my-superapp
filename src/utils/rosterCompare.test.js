@@ -4,7 +4,7 @@ import listA from './__fixtures__/roster-batik-list-a.json'
 import listB from './__fixtures__/roster-batik-list-b.json'
 import firefly from './__fixtures__/roster-firefly.json'
 import { parseRoster } from './rosterParse.js'
-import { dayCell, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, colorKind, flightProgress, reportTz, releaseTz, compareCount, narrowColumns, dayView, stays, tripRows, destOf } from './rosterCompare.js'
+import { dayCell, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, shortName, colorKind, flightProgress, reportTz, releaseTz, compareCount, narrowColumns, dayView, stays, tripRows, destOf } from './rosterCompare.js'
 import { localToMs, msToLocal, zoneOfIata } from './rosterTime.js'
 
 const items = rows => rows.map(([str, x, y, w, page]) => ({ str, x, y, w, h: 8, page }))
@@ -113,6 +113,14 @@ describe('helpers', () => {
     expect(initialsOf('AMIR RASHID BIN ABDUL RAHMAN')).toBe('AR')
     expect(initialsOf('NAADIFAN BIN CHE KAMARUDDIN')).toBe('NC')
     expect(firstName('ADLINA SHAZWANI BINTI RUSLI')).toBe('Adlina')
+  })
+  it('keeps the name before bin / binti / a/l, three words at most', () => {
+    expect(shortName('AMIR RASHID BIN ABDUL RAHMAN')).toBe('Amir Rashid')
+    expect(shortName('RAJESH KUMAR A/L SUBRAMANIAM')).toBe('Rajesh Kumar')
+    expect(shortName('TAN WEI MING')).toBe('Tan Wei Ming')
+    expect(shortName('NUR AIN SYAFIQAH HUSNA BINTI ZAKI')).toBe('Nur Ain Syafiqah')
+    expect(shortName("AL-AMIN D'CRUZ")).toBe("Al-Amin D'Cruz")
+    expect(shortName(null)).toBe('?')
   })
 })
 

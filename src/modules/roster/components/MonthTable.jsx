@@ -4,9 +4,9 @@ import { Face } from './PixelAvatar'
 import SwapHead from './SwapHead'
 import Collapse from '../../../components/Collapse'
 import { liveColumn, ProgressBar } from './CrewList'
-import { Dot, Flt } from './ui'
+import { Dot, Flt, WrapName } from './ui'
 import { animDurationMs } from '../../../useTransitionAnim'
-import { dayView, tripRows, jumpDate, cellColorKind, firstName } from '../../../utils/rosterCompare'
+import { dayView, tripRows, jumpDate, cellColorKind, shortName } from '../../../utils/rosterCompare'
 import { cityOfIata } from '../../../utils/rosterTime'
 import { KIND_COLOR, dowOf, dayNum, blockText, isQuiet, shortDate, monthLabel } from '../rosterUi'
 
@@ -278,7 +278,7 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
               <div key={rec.id} data-col={rec.id} className={leavingIds.includes(rec.id) ? LEAVING : undefined} style={{ minWidth: 0, padding: `10px ${narrow ? 2 : 0}px`, fontFamily: 'var(--cb-font-mono)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: narrow ? 4 : 8 }}>
                   <Face person={p} color={colorOf(rec.id)} size={narrow ? 22 : 26} square={master} />
-                  <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: narrow ? 10.5 : 13, letterSpacing: 0, fontWeight: master ? 700 : 400, color: master ? 'var(--cp-txt)' : 'var(--cp-muted)' }}>{firstName(p.name)}</span>
+                  <span style={{ minWidth: 0, lineHeight: 1.25, fontSize: narrow ? 10.5 : 13, letterSpacing: 0, fontWeight: master ? 700 : 400, color: master ? 'var(--cp-txt)' : 'var(--cp-muted)' }}><WrapName name={shortName(p.name)} /></span>
                 </div>
                 <Collapse open={status}><Status rec={rec} nowMs={nowMs} /></Collapse>
               </div>
