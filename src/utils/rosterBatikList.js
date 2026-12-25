@@ -113,7 +113,8 @@ export function parseBatikList(items) {
       const tz = (station && zoneOfIata(station)) || baseTz
       const act = head.actual && /^(\d\d:\d\d)(?:⁺.)? - (\d\d:\d\d)/.exec(head.actual)
       let span
-      if (kind === 'standby' && act) {
+      // ground duties without report / debrief times print their hours in the same column as standby
+      if (act && (kind === 'standby' || (kind === 'training' && !head.report))) {
         const s = localToMs(d.date, act[1], tz)
         let e = localToMs(d.date, act[2], tz)
         if (e <= s) e = localToMs(addDays(d.date, 1), act[2], tz)

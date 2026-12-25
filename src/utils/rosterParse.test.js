@@ -269,3 +269,18 @@ describe('damaged rosters (stress)', () => {
     expect(freed).toEqual([])
   }, 30000)
 })
+
+describe('Batik list codes', () => {
+  // the SBY3 row of the fixture, renamed
+  const renamed = code => parseRoster(items(listA.map(row => row[0] === 'SBY3' ? [code, ...row.slice(1)] : row)))
+  const day = r => r.duties.find(d => d.date === '2026-12-10')
+  it('knows SBK as standby and OBDO as a day off', () => {
+    expect(day(renamed('SBK1')).kind).toBe('standby')
+    expect(day(renamed('OBDO')).kind).toBe('off')
+  })
+  it('keeps the printed hours of ground training', () => {
+    const d = day(renamed('GTR'))
+    expect(d.kind).toBe('training')
+    expect([fmt(d.report), fmt(d.release)]).toEqual(['2026-12-10 09:00', '2026-12-10 19:00']) // 17:00-03:00 at KUL
+  })
+})
