@@ -1,13 +1,14 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { Map as MaplibreMap, Marker, Popup, LngLatBounds, setWorkerUrl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { animDurationMs } from '../useTransitionAnim'
+import { animDurationMs, usePresence } from '../useTransitionAnim'
 import { getRoleStyle } from '../utils/metarSeverity'
 import { sigmetsToGeoJSON, sigmetLabelPoints, hazardColor, fmtHazard } from '../utils/sigmet'
 import { interpolateGreatCircle } from '../modules/prayer/services/flightCalc'
 import { routeLineCoords } from '../utils/routeLine'
 import { placeLabels } from '../utils/labelLayout'
 import OfflineCoastlineMap from './OfflineCoastlineMap'
+import Collapse from './Collapse'
 
 // MapLibre builds its worker's own URL from a dynamic template literal
 // (`./${t}`), which no bundler can statically resolve into a real emitted
@@ -293,6 +294,31 @@ function drawMarkersOnSnapshot(map, baseCanvas, markers, routeLine, fixLayout, {
   return out
 }
 
+// The credit OpenStreetMap and CARTO require, folded into a small ⓘ so it does not cover the map: a tap folds it out.
+function MapCredit() {
+  const [open, setOpen] = useState(false)
+  const link = (href, text) => <a href={href} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>{text}</a>
+  return (
+    <div style={{
+      position: 'absolute', bottom: 8, right: 8, display: 'flex', alignItems: 'center',
+      background: 'var(--cp-bg3)', border: '1px solid var(--cp-border3)', borderRadius: 4,
+      fontFamily: 'var(--cb-font-body)', fontSize: 10, color: 'var(--cp-txt)',
+    }}>
+      <Collapse horizontal open={open}>
+        <div style={{ width: 'max-content', maxWidth: 'calc(100cqw - 50px)', paddingLeft: 8 }}>{/* a narrow map wraps it */}
+          © {link('https://www.openstreetmap.org/copyright', 'OpenStreetMap')} contributors © {link('https://carto.com/about-carto/', 'CARTO')}
+        </div>
+      </Collapse>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Map credits" title="Map credits"
+        style={{ width: 24, height: 24, padding: 0, flexShrink: 0, border: 0, background: 'none', color: 'var(--cp-txt)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden="true">
+          <circle cx="7" cy="7" r="6" /><path d="M7 6.5v3.5M7 4v.01" />
+        </svg>
+      </button>
+    </div>
+  )
+}
+
 const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, showFixNames, styleKey, isOffline, mapSnapshot, sigmets, sigmetsAt, legs, lineColor, still }, ref) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
@@ -300,6 +326,7 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
   const fixLayoutRef = useRef([])        // where each fix label was placed (for the saved-map picture)
   const baseLabelVisRef = useRef(null)   // the basemap's own text layers and their original visibility
   const [status, setStatus] = useState('loading') // loading | ready | error
+  const cover = usePresence(status === 'loading') // the loading cover fades off the finished map
   // pending | accepted | declined — only relevant once status === 'error'
   // AND there's no saved snapshot to show instead. "accepted" swaps in the
   // offline coastline fallback; "declined" just stops asking and leaves the
@@ -361,6 +388,7 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
       style: styleUrl(STYLE_IDS[styleKey]),
       center: [0, 20],
       zoom: 2,
+      attributionControl: false, // drawn by MapCredit
     })
     mapRef.current = map
 
@@ -566,8 +594,10 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
   }
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div style={{ position: 'relative', width: '100%', height: '100%', containerType: 'inline-size' }}>
       <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
+
+      {status === 'ready' && <MapCredit />}
 
       {status === 'ready' && isOffline && (
         <div style={{
@@ -599,8 +629,8 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
         </div>
       )}
 
-      {status === 'loading' && (
-        <div style={{
+      {cover.mounted && (
+        <div className={`cp-roster-fade${cover.closing ? ' is-closing' : ''}`} style={{
           position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontFamily: 'var(--cb-font-mono)', fontSize: 11, color: 'var(--cp-dim)', textTransform: 'uppercase',
           letterSpacing: '0.08em', background: 'var(--cp-bg3)', pointerEvents: 'none',

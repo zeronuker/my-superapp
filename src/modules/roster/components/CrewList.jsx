@@ -7,6 +7,7 @@ import { MenuChip } from '../../../components/LinkChips'
 import PixelAvatar from './PixelAvatar'
 import { KIND_COLOR, hm, untilText, shortDate, masterChip } from '../rosterUi'
 import Chevron from '../../../components/Chevron'
+import { Fade } from './ui'
 
 const mono = 'var(--cb-font-mono)'
 const oneLine = { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
@@ -94,16 +95,17 @@ function Row({ rec, color, nowMs, master, compared, wide, open, onToggle, onPick
   // closed, a flight says how long is left; open, the route (the times are in the details)
   const status = c.flight && !open ? `${c.head} · lands ${c.flight.lands}` : [c.head, c.tail].filter(Boolean).join(' · ')
   const countdown = usePresence(!open)
+  const whoShown = usePresence(wide || open)
   const Head = master ? 'div' : 'button'
   const statusLine = (
     <span style={{ display: 'block', minWidth: 0 }}>
-      <span key={c.st.text} className="cp-roster-fade" style={{ ...oneLine, ...(wide ? {} : { whiteSpace: 'normal' }), fontSize: 11, letterSpacing: '0.02em', color: c.st.color }}>{status}</span>
-      {c.flight && !open && <ProgressBar f={c.flight} style={{ marginTop: 3 }} />}
+      <span key={`${c.st.text}${c.flight ? open : ''}`} className="cp-roster-fade" style={{ ...oneLine, ...(wide ? {} : { whiteSpace: 'normal' }), fontSize: 11, letterSpacing: '0.02em', color: c.st.color }}>{status}</span>
+      {c.flight && countdown.mounted && <span className={`cp-roster-fade${countdown.closing ? ' is-closing' : ''}`} style={{ display: 'block' }}><ProgressBar f={c.flight} style={{ marginTop: 3 }} /></span>}
     </span>
   )
   const nameLine = (
     <span style={{ ...oneLine, ...(!wide && open ? { whiteSpace: 'normal', overflowWrap: 'anywhere' } : {}), fontSize: 12.5, fontWeight: 500, letterSpacing: '0.06em', color: 'var(--cp-txt)' }}>
-      {master ? <span style={masterChip(color)}>{name}</span> : name}{(wide || open) && <span style={{ ...dim, marginLeft: 7 }}>{who}</span>}
+      {master ? <span style={masterChip(color)}>{name}</span> : name}{whoShown.mounted && <span className={`cp-roster-fade${whoShown.closing ? ' is-closing' : ''}`} style={{ ...dim, marginLeft: 7 }}>{who}</span>}
     </span>
   )
   return (
@@ -207,11 +209,11 @@ export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wi
         )
       })}
       <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '9px 0 12px' }}>
-        {folds && (
+        <Fade show={folds}>
           <button type="button" onClick={onAll} aria-expanded={all} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', padding: '8px 10px', whiteSpace: 'nowrap' }}>
             {all ? 'LESS' : `ALL ${people.length}`} <Chevron open={all} style={{ marginLeft: 4 }} />
           </button>
-        )}
+        </Fade>
       </div>
       {footer}
     </div>

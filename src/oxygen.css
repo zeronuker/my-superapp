@@ -151,6 +151,9 @@ button[style*="var(--cp-key)"]:disabled { --cp-key: 0 0 0 transparent; }
 }
 .cp-sub-ind-go { transition: left calc(var(--oxy-d) * 2.2) var(--oxy-spring), top calc(var(--oxy-d) * 2.2) var(--oxy-spring), width calc(var(--oxy-d) * 1.8) var(--oxy-ease); }
 
+/* onto the first or last tab: no bounce, so it never passes the end of the row */
+.cp-bf-ind-go.is-edge, .cp-sub-ind-go.is-edge { transition-timing-function: var(--oxy-ease); }
+
 /* ── 10. Live-alert pill: a dot grows into a pill, holds, shrinks back (LiveAlert.jsx) ── */
 .live-alert {
   position: fixed; z-index: 10001; left: 50%; transform: translateX(-50%);

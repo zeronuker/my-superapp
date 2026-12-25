@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { usePresence } from '../useTransitionAnim'
 
 const mono = 'var(--cb-font-mono)'
@@ -23,6 +23,8 @@ export function AddChip({ label, onClick, disabled, set }) {
 export function MenuChip({ label, items, disabled, align = 'right', empty, trigger, ariaLabel, beside, triggerStyle }) {
   const [open, setOpen] = useState(false)
   const presence = usePresence(open)
+  const shown = useRef(items) // it closes with the wording it had, even if the tap changed the list
+  if (open) shown.current = items
   return (
     <div style={{ position: 'relative' }}>
       <button className={trigger ? 'cp-btn' : 'oxy-chip'} onClick={() => !disabled && setOpen(o => !o)} disabled={disabled} aria-haspopup="menu" aria-expanded={open} aria-label={ariaLabel}
@@ -34,7 +36,7 @@ export function MenuChip({ label, items, disabled, align = 'right', empty, trigg
             position: 'absolute', ...(beside ? { right: 'calc(100% + 6px)', bottom: 0 } : { [align]: 0, top: 'calc(100% + 4px)' }), zIndex: 10, minWidth: beside ? 160 : 180,
             background: 'var(--cp-bg3)', border: '1px solid var(--cp-border)', borderRadius: 4, boxShadow: 'var(--cb-sh2)', overflow: 'hidden',
           }}>
-            {items.map(it => it.heading ? (
+            {shown.current.map(it => it.heading ? (
               <div key={it.heading} style={{ padding: '8px 12px 2px', fontFamily: mono, fontSize: 9, letterSpacing: '0.06em', color: 'var(--cp-dim)' }}>{it.heading}</div>
             ) : (
               <button key={it.label} disabled={it.disabled} onClick={() => { setOpen(false); it.onClick() }} style={{

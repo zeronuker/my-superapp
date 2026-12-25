@@ -129,7 +129,7 @@ export default function DashboardHome({ onSelect, widgets = { utc: true, prayer:
 
         {/* Next duty */}
         {showRoster && (
-          <div className="cp-launch-card" style={W} onClick={() => onSelect('roster')}>
+          <div className="cp-launch-card cp-roster-fade" style={W} onClick={() => onSelect('roster')}>
             <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 9, letterSpacing: '0.18em',
               color: 'var(--cp-dim)', marginBottom: 6 }}>{rosterInfo.label}</div>
             <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 'clamp(12px, 4vw, 22px)', fontWeight: 700,

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import DatePicker from '@brand/DatePicker'
 import Select from '@brand/Select'
@@ -7,7 +7,7 @@ import { EXPIRY_ITEMS, EXPIRY_OPTIONS, OTHER, qualName, iconFor } from '../../..
 import { daysLeft, band, yearShare, sortByDate, expiryError, leftText, calendarYears, yearMonths } from '../../../utils/expiry'
 import { MONTHS } from '../../../utils/rosterMonths'
 import { shortDate } from '../rosterUi'
-import { animDurationMs } from '../../../useTransitionAnim'
+import { animDurationMs, useTransitionAnim } from '../../../useTransitionAnim'
 import { Label, Fade } from './ui'
 import Sheet from './Sheet'
 import Collapse from '../../../components/Collapse'
@@ -37,11 +37,13 @@ function Dial({ e, today, color }) {
   )
 }
 
-function Card({ e, today, leaving, onEdit, onRemove }) {
+// `isNew`: it pops in (one just added or edited); the others are simply there.
+function Card({ e, today, leaving, isNew, onEdit, onRemove }) {
+  const [pops] = useState(isNew)
   const color = COLOR[bandOf(e, today)]
   const name = qualName(e)
   return (
-    <div className={`cp-roster-pop${leaving ? ' is-closing' : ''}`} style={{
+    <div className={leaving ? 'cp-roster-pop is-closing' : pops ? 'cp-roster-pop' : undefined} style={{
       display: 'grid', gridTemplateColumns: '46px minmax(0, 1fr) 28px 28px', alignItems: 'center', gap: 10, padding: '8px 10px',
       border: '1px solid var(--cp-border)', borderLeft: `4px solid ${color}`, borderRadius: 4, background: 'var(--cp-bg2)',
     }}>
@@ -97,7 +99,7 @@ function YearCalendar({ list, today, wide, onJump }) {
 }
 
 // Your own qualifications and their expiry dates (licence, medical, passport ...), typed in by hand, soonest first.
-export default function ExpiryTab({ list, today, leavingId, onAdd, onUpdate, onRemove, slot, wide }) {
+export default function ExpiryTab({ list, today, leavingId, onAdd, onUpdate, onRemove, slot, wide, animStyle }) {
   const [adding, setAdding] = useState(false) // the window is open, to add or to edit
   const [editId, setEditId] = useState(null) // the one being edited; null = a new one
   const [item, setItem] = useState(EXPIRY_ITEMS[0].code)
@@ -107,7 +109,35 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onUpdate, onR
   const [error, setError] = useState('')
   const [sort, setSort] = useState(() => { try { return localStorage.getItem(SORT_KEY) === 'name' ? 'name' : 'date' } catch (_) { return 'date' } })
   const pickSort = id => { setSort(id); try { localStorage.setItem(SORT_KEY, id) } catch (_) { /* private mode: for this visit only */ } }
+  const sortAnim = useTransitionAnim(sort, SORTS.map(s => s[0]), animStyle)
   const listRef = useRef(null)
+  const known = useRef(new Set(list.map(e => e.id))) // cards already shown: they do not pop again when they move
+  useEffect(() => { known.current = new Set(list.map(e => e.id)) }, [list])
+  // Cards that change place (one added, edited or removed) glide there. Their old places are read before React moves them.
+  const places = () => {
+    const box = listRef.current
+    if (!box) return null
+    const from = box.getBoundingClientRect()
+    return { sort: box.dataset.sort, at: Object.fromEntries([...box.querySelectorAll('[data-exp]')].map(el => { const r = el.getBoundingClientRect(); return [el.dataset.exp, [r.left - from.left, r.top - from.top]] })) }
+  }
+  const before = useRef({ list, was: null })
+  if (before.current.list !== list) before.current = { list, was: places() }
+  useLayoutEffect(() => {
+    const { was } = before.current
+    before.current.was = null
+    const ms = animDurationMs()
+    const now = places()
+    if (!was || !now || !ms || was.sort !== now.sort) return
+    const box = listRef.current
+    const scale = box.getBoundingClientRect().width / box.offsetWidth || 1 // app zoom: screen px to app px
+    const spring = getComputedStyle(document.documentElement).getPropertyValue('--cb-spring').trim() || 'ease'
+    for (const el of box.querySelectorAll('[data-exp]')) {
+      const old = was.at[el.dataset.exp]
+      if (!old || el.firstElementChild.getAnimations().length) continue // new, or popping in at its new place
+      const [dx, dy] = old.map((v, i) => (v - now.at[el.dataset.exp][i]) / scale)
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: ms * 2.2, easing: spring })
+    }
+  }, [list])
   const timer = useRef(0)
   useEffect(() => () => clearTimeout(timer.current), [])
   // Jump and blink: to the first of the tapped cards if any of them is off screen, then each blinks twice.
@@ -134,7 +164,7 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onUpdate, onR
   // by date, two columns read down then across, split evenly (the left one takes the odd card)
   const half = wide ? Math.ceil(sorted.length / 2) : sorted.length
   const columns = [sorted.slice(0, half), sorted.slice(half)].filter(c => c.length)
-  const card = e => <div key={e.id} data-exp={e.id}><Card e={e} today={today} leaving={leavingId === e.id} onEdit={edit} onRemove={onRemove} /></div>
+  const card = e => <div key={e.id} data-exp={e.id}><Card e={e} today={today} leaving={leavingId === e.id} isNew={!known.current.has(e.id)} onEdit={edit} onRemove={onRemove} /></div>
   const edit = (e) => {
     const listed = EXPIRY_ITEMS.some(i => i.code === e.item)
     setEditId(e.id); setItem(listed ? e.item : OTHER); setCustom(listed ? '' : e.text); setDate(e.date); setNever(!e.date); setError(''); setAdding(true)
@@ -147,7 +177,7 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onUpdate, onR
     setError(msg)
     if (msg) return
     const values = [text, never ? '' : date, picked?.code]
-    if (editId) onUpdate(editId, ...values)
+    if (editId) { known.current.delete(editId); onUpdate(editId, ...values) } // it pops in if its new date moves it
     else onAdd(...values)
     setAdding(false)
   }
@@ -157,11 +187,11 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onUpdate, onR
   )
   const buttons = (
     <div style={{ display: 'flex', gap: 8 }}>
-      {list.length > 1 && (
+      <Fade show={list.length > 1}>
         <MenuChip ariaLabel="Sort qualifications" triggerStyle={{ width: 36, height: 36 }}
           trigger={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: 'block', margin: 'auto' }}><path d="M8 4v16M4.5 16.5L8 20l3.5-3.5M16 20V4M12.5 7.5L16 4l3.5 3.5" /></svg>}
           items={SORTS.map(([id, label]) => ({ label: `${sort === id ? '✓' : '\u2003'} ${label}`, onClick: () => pickSort(id) }))} />
-      )}
+      </Fade>
       {addButton}
     </div>
   )
@@ -169,11 +199,11 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onUpdate, onR
     <div>
       {slot && createPortal(buttons, slot)}
       {list.length === 0
-        ? <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-dim)', lineHeight: 1.6 }}>Nothing yet. Tap + to add a licence, medical or passport. Days left show here.</div>
+        ? <div key="empty" className="cp-roster-fade" style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-dim)', lineHeight: 1.6 }}>Nothing yet. Tap + to add a licence, medical or passport. Days left show here.</div>
         : (
-          <>
+          <div key="list" className={`cp-roster-fade${list.length === 1 && leavingId === list[0].id ? ' is-closing' : ''}`}>
             <YearCalendar list={list} today={today} wide={wide} onJump={jump} />
-            <div key={sort} ref={listRef} style={{ display: 'grid', gridTemplateColumns: wide ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', alignItems: 'start', gap: '10px 12px' }}>
+            <div key={sort} ref={listRef} data-sort={sort} className={sortAnim.className} style={{ ...sortAnim.style, display: 'grid', gridTemplateColumns: wide ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', alignItems: 'start', gap: '10px 12px' }}>
               {sort === 'name' && [...list].sort((a, b) => qualName(a).localeCompare(qualName(b))).map(card)}
               {sort === 'date' && columns.map((column, i) => (
                 <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
@@ -181,7 +211,7 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onUpdate, onR
                     const items = column.filter(e => bandOf(e, today) === key)
                     if (!items.length) return null
                     return (
-                      <div key={key}>
+                      <div key={key} className={`cp-roster-fade${items.every(e => e.id === leavingId) ? ' is-closing' : ''}`}>
                         <Label style={{ color: key === 'none' ? 'var(--cp-muted)' : COLOR[key], fontWeight: 700 }}>● {title}</Label>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                           {items.map(card)}
@@ -192,16 +222,17 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onUpdate, onR
                 </div>
               ))}
             </div>
-          </>
+          </div>
         )}
       <Sheet open={adding} onClose={() => setAdding(false)} title={editId ? 'EDIT QUALIFICATION' : 'ADD A QUALIFICATION'}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <Select value={item} onChange={v => { setItem(v); setError('') }} aria-label="What expires" style={{ minWidth: 0, width: '100%', fontSize: 12, padding: '8px', background: 'var(--cp-bginput)', border: '1px solid var(--cp-border)', borderRadius: 4, color: 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)', outline: 'none', cursor: 'pointer' }}
             options={EXPIRY_OPTIONS} />
-          {item === OTHER && (
+          {/* the row gap sits inside each fold, so nothing jumps when it is gone */}
+          <Collapse open={item === OTHER} style={{ marginTop: -10 }}><div style={{ paddingTop: 10 }}>
             <input className="cp-input" value={custom} onChange={e => { setCustom(e.target.value); setError('') }} placeholder="Name of the qualification" aria-label="What expires, in your words" maxLength={60} style={{ width: '100%', boxSizing: 'border-box', fontSize: 12, padding: '8px' }} />
-          )}
-          <Collapse open={!never}><DatePicker className="cp-input" style={{ fontSize: 12 }} value={date} onChange={v => { setDate(v); setError('') }} aria-label="Expiry date" /></Collapse>
+          </div></Collapse>
+          <Collapse open={!never} style={{ marginTop: -10 }}><div style={{ paddingTop: 10 }}><DatePicker className="cp-input" style={{ fontSize: 12 }} value={date} onChange={v => { setDate(v); setError('') }} aria-label="Expiry date" /></div></Collapse>
           <button type="button" onClick={() => { setNever(n => !n); setError('') }} aria-pressed={never} className={`cp-btn${never ? ' active' : ''}`} style={{ boxShadow: 'var(--cp-key)', letterSpacing: '0.1em' }}>{never ? '✓ ' : ''}NO EXPIRY</button>
           <Fade show={error} role="alert" style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10.5, color: 'var(--cp-red)' }}>{error}</Fade>
           <button type="button" onClick={save} className="cp-btn cp-primary" style={{ letterSpacing: '0.1em' }}>{editId ? 'SAVE' : 'ADD'}</button>

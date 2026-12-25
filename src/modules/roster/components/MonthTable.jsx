@@ -9,6 +9,8 @@ import { KIND_COLOR, dowOf, dayNum, blockText, shortDate, masterChip, monthLabel
 
 const mono = 'var(--cb-font-mono)'
 
+const LEAVING = ' cp-roster-fade is-closing' // a column on its way out
+
 // height of the soft fade under the sticky header (.cp-roster-head::after), and the space above the first row
 const FADE = 8
 
@@ -31,7 +33,7 @@ function label(line) {
 }
 
 // `narrow`: three short lines in small type, nothing wrapping.
-function Block({ rec, cell, blank, master, big, narrow, onOpen }) {
+function Block({ rec, cell, blank, master, big, narrow, leaving, onOpen }) {
   const color = KIND_COLOR[cellColorKind(cell)]
   const [top, ...rest] = blank ? ['NO ROSTER'] : blockText(rec, cell, narrow)
   const tappable = cell.duties.length > 0 || cell.kind === 'layover'
@@ -57,8 +59,8 @@ function Block({ rec, cell, blank, master, big, narrow, onOpen }) {
     </>
   )
   return tappable
-    ? <button data-col={rec.id} onClick={() => onOpen(rec, cell)} className="cp-roster-block" style={style}>{inner}</button>
-    : <div data-col={rec.id} style={style}>{inner}</div>
+    ? <button data-col={rec.id} onClick={() => onOpen(rec, cell)} className={`cp-roster-block${leaving ? LEAVING : ''}`} style={style}>{inner}</button>
+    : <div data-col={rec.id} className={leaving ? LEAVING : undefined} style={style}>{inner}</div>
 }
 
 // A column's heading while the crew list is hidden: the status, flight progress and countdown the list would show.
@@ -69,7 +71,7 @@ function Status({ rec, nowMs }) {
   return (
     <div style={{ paddingTop: 6 }}>
       {/* one line where it fits, else the second part goes under the first */}
-      <span style={{ display: 'block', minHeight: '2.6em', fontSize: 10.5, lineHeight: 1.3, color: c.st.color }}>
+      <span key={c.st.text} className="cp-roster-fade" style={{ display: 'block', minHeight: '2.6em', fontSize: 10.5, lineHeight: 1.3, color: c.st.color }}>
         <span style={part}>{c.head}{c.tail && !c.flight ? ' ·' : ''}</span> {c.tail && <span style={part}>{c.tail}</span>}
       </span>
       {c.flight && <ProgressBar f={c.flight} style={{ marginTop: 3 }} />}
@@ -80,7 +82,7 @@ function Status({ rec, nowMs }) {
 
 // The month: one row per date, the master's block wide and solid, the compared ones outlined and muted.
 // A date everyone is free becomes one full-width bar.
-export default function MonthTable({ recs, dates, months, masterId, colorOf, todayIso, nowMs, narrow, status, onOpen }) {
+export default function MonthTable({ recs, dates, months, masterId, colorOf, todayIso, nowMs, narrow, status, leavingIds, onOpen }) {
   const month = dates[0]?.slice(0, 7)
   // a heading before each month's first day, once more than one is in the table
   const headed = new Set(months.filter(m => dates.some(d => d.startsWith(m)))).size > 1
@@ -204,10 +206,10 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
           {today && <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--cp-today)', marginTop: 3 }}>TODAY</div>}
         </div>
         {allFree
-          ? <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: mono, fontSize: today ? 14 : 12, fontWeight: 500, letterSpacing: '0.1em', color: 'var(--cp-green)', background: 'color-mix(in srgb, var(--cp-green) 14%, var(--cp-bg2))', border: '1px solid color-mix(in srgb, var(--cp-green) 55%, transparent)', borderRadius: 4, minHeight: today ? 74 : 46 }}>
+          ? <div className="cp-roster-fade" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontFamily: mono, fontSize: today ? 14 : 12, fontWeight: 500, letterSpacing: '0.1em', color: 'var(--cp-green)', background: 'color-mix(in srgb, var(--cp-green) 14%, var(--cp-bg2))', border: '1px solid color-mix(in srgb, var(--cp-green) 55%, transparent)', borderRadius: 4, minHeight: today ? 74 : 46 }}>
               ✦ {n === 2 ? 'BOTH FREE' : 'ALL FREE'}
             </div>
-          : recs.map((rec, i) => <Block key={rec.id} rec={rec} cell={cells[i]} blank={headed && !cells[i].busy && !rec.has(date)} master={rec.id === masterId} big={today} narrow={narrow} onOpen={onOpen} />)}
+          : recs.map((rec, i) => <Block key={rec.id} rec={rec} cell={cells[i]} blank={headed && !cells[i].busy && !rec.has(date)} master={rec.id === masterId} big={today} narrow={narrow} leaving={leavingIds.includes(rec.id)} onOpen={onOpen} />)}
       </div>
     )
   }
@@ -231,7 +233,7 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
             const color = colorOf(rec.id)
             const p = rec.roster.person ?? {}
             return (
-              <div key={rec.id} data-col={rec.id} style={{ minWidth: 0, position: 'relative', padding: `10px ${narrow ? 2 : 6}px 11px`, fontFamily: mono }}>
+              <div key={rec.id} data-col={rec.id} className={leavingIds.includes(rec.id) ? LEAVING : undefined} style={{ minWidth: 0, position: 'relative', padding: `10px ${narrow ? 2 : 6}px 11px`, fontFamily: mono }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: narrow ? 4 : 7, minHeight: narrow ? 24 : 30 }}>
                   <span style={{ position: 'relative', flexShrink: 0, width: master ? (narrow ? 24 : 30) : (narrow ? 20 : 24), height: master ? (narrow ? 24 : 30) : (narrow ? 20 : 24), borderRadius: master ? 4 : '50%', boxSizing: 'border-box', border: `2px solid ${color}`, background: `color-mix(in srgb, ${color} 22%, var(--cp-bg3))` }}>
                     <span style={{ position: 'absolute', inset: 0, borderRadius: master ? 2 : '50%', overflow: 'hidden' }}><PixelAvatar person={p} square={master} /></span>

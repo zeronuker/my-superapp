@@ -156,7 +156,8 @@ Every UI change (new screen, feature, fix, dialog, toast, animation) follows `br
 - **Tab highlight (`components/useGlide.jsx`)** — the gliding highlight under the active tab (saved-briefing
   tabs; the `underline` option is unused since the grouped nav went) is placed from `getBoundingClientRect` converted back with the tab's
   rendered/layout width ratio, NOT from `offsetLeft`: under the app's CSS `zoom` (Settings → Text size) iPad Safari
-  returns `offsetLeft` already scaled, which pushed the highlight off its tab.
+  returns `offsetLeft` already scaled, which pushed the highlight off its tab. Onto a row's outer tabs it glides without the spring
+  (`is-edge`): the bounce went ~18px past the row and made a phone scroll sideways.
 - **Prayer times (`modules/prayer/services/`)** — JAKIM has used Fajr **18°** (not 20°) since 2020; Aladhan's method 17 still says 20°,
   so `prayerTimes.js` never shows its numbers for id 17 (`trustApi` recalculates with `methods.js`). In Malaysia (box in
   `jakimAPI.js` `inMalaysia`; Auto or JAKIM, Shafi'i only) the times are JAKIM's own e-Solat year table for the zone

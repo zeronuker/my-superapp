@@ -47,6 +47,7 @@ function Calendar({ rec, story, todayIso, onOpen }) {
           const inRun = run && d >= run[0] && d <= run[1]
           return (
             <button key={d} type="button" onClick={() => tap(d)} aria-label={`${shortDate(d)}: ${KIND_LABEL[cells.get(d).kind] ?? 'nothing rostered'}`} aria-current={d === todayIso ? 'date' : undefined} className="cp-roster-block" style={{
+              transition: 'border-color var(--cp-dur), box-shadow var(--cp-dur)',
               height: 40, minWidth: 0, padding: 0, borderRadius: 4, cursor: 'pointer', fontFamily: 'var(--cb-font-mono)', fontSize: 12, color: 'var(--cp-txt)',
               background: `color-mix(in srgb, ${color} ${cells.get(d).busy ? 40 : 16}%, var(--cp-bg2))`,
               border: `1px solid ${inRun ? 'var(--cp-acc)' : d === todayIso ? 'var(--cp-today)' : 'transparent'}`,
