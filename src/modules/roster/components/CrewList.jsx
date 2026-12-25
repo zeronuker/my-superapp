@@ -114,19 +114,20 @@ function MasterCard({ rec, color, nowMs, wide, menu }) {
   const p = c.r.person ?? {}
   const flight = c.flight && <Progress f={c.flight} />
   return (
-    <div className={CARD} style={{ borderRadius: 4, padding: wide ? '12px 8px 12px 14px' : '14px 8px 16px 14px', marginBottom: 8, display: 'flex', flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : undefined, gap: wide ? 20 : 0, position: 'relative' }}>
+    <div className={CARD} style={{ borderRadius: 4, padding: wide ? '12px 8px 12px 14px' : '14px 8px 8px 14px', marginBottom: 8, display: 'flex', flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : undefined, gap: wide ? 20 : 0, position: 'relative' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: wide ? '1 1 0' : undefined }}>
         <Face person={p} color={color} size={42} square />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ ...oneLine, fontSize: 15, fontWeight: 700 }}>{shortName(p.name)}<span style={{ ...dim, ...onCard, fontWeight: 400, marginLeft: 8 }}>{whoOf(c)}</span></div>
           {statusLine(c)}
         </div>
-        {!wide && menuOf(menu, p.name)}
       </div>
       {wide
         ? <Fade show={flight} style={{ flex: '1 1 0', minWidth: 0 }}>{flight}</Fade>
         : <Collapse open={!!flight}>{flight && <div style={{ padding: '14px 8px 0 0' }}>{flight}</div>}</Collapse>}
-      <div style={{ minWidth: 0, marginTop: wide ? 0 : 14, flex: wide ? '1.4 1 0' : undefined, display: wide ? 'flex' : 'block', alignItems: 'center', gap: 16 }}>
+      {/* the menu ends the line, or sits in the bottom right corner */}
+      <div style={wide ? { display: 'contents' } : { display: 'flex', alignItems: 'flex-end', gap: 8 }}>
+      <div style={{ minWidth: 0, margin: wide ? 0 : '14px 0 8px', flex: wide ? '1.4 1 0' : 1, display: wide ? 'flex' : 'block', alignItems: 'center', gap: 16 }}>
         {c.next ? <>
           <div style={{ flexShrink: 0 }}>
             <div style={{ ...label, ...onCard }}>NEXT DUTY IN</div>
@@ -138,7 +139,8 @@ function MasterCard({ rec, color, nowMs, wide, menu }) {
           </div>
         </> : <div style={{ fontSize: 12, ...onCard }}>{c.none}</div>}
       </div>
-      {wide && menuOf(menu, p.name)}
+      {menuOf(menu, p.name)}
+      </div>
     </div>
   )
 }
