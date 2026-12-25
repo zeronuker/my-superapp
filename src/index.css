@@ -1105,6 +1105,12 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
   .cf.cp-win.cp-pop-in { animation: cb-sheet-up calc(var(--cp-dur) * 1.15) var(--cb-ease) backwards; }
   .cf.cp-win.cp-pop-in.is-closing { animation: cb-sheet-down var(--cp-dur) var(--cb-ease-in) forwards; }
 }
+/* a phone held sideways: the duty's map stands beside its tabs, and stays while they scroll */
+@media (orientation: landscape) and (max-height: 500px) {
+  .cp-duty-flight { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 16px; }
+  .cp-duty-flight > * { grid-column: 2; min-width: 0; }
+  .cp-duty-flight > .cp-duty-map { grid-column: 1; grid-row: 1 / span 6; align-self: start; position: sticky; top: 0; height: min(230px, calc(100dvh - 120px)) !important; }
+}
 /* components/Chevron.jsx */
 .cp-chev { display: inline-block; line-height: 1; transition: transform var(--cp-dur) var(--cb-ease); }
 .cp-chev[data-open="true"] { transform: rotate(90deg); }

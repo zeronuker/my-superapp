@@ -155,8 +155,9 @@ export function PhoneCard({ rec, color, nowMs, master, menu, leaving }) {
       <div key={c.head} className="cp-roster-fade" style={{ flex: 1, minWidth: 0 }}>
         {/* the full width: a standby's start and end fit beside the name */}
         <div style={{ fontSize: 13 }}><b>{firstName(p.name)}</b><span style={{ fontSize: 11.5, color: c.st === STATE.layover ? 'var(--cp-away)' : 'var(--cp-muted)' }}> · <span style={{ display: 'inline-block' }}>{c.short}</span></span></div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 2 }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
+        {/* large text: the countdown goes under the words instead of squeezing them (88px = a three-airport route) */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px', marginTop: 2 }}>
+          <div style={{ flex: '1 1 88px', minWidth: 0 }}>
             <div style={{ fontSize: 13, fontWeight: 500 }}>
               {c.flight ? <Flt flt={c.flight.flt} route={c.tail} /> : c.next && <><What next={c.next} />{c.next.times && <> <span style={{ whiteSpace: 'nowrap' }}>{c.next.times}</span></>}</>}
             </div>
@@ -165,7 +166,7 @@ export function PhoneCard({ rec, color, nowMs, master, menu, leaving }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontVariantNumeric: 'tabular-nums', ...onCard }}><span>{c.flight.depAt}</span><span>{c.flight.arrAt}</span></div>
             </> : <div style={{ fontSize: 11, ...onCard }}>{c.next?.brief ?? c.none}</div>}
           </div>
-          {right && <div style={{ textAlign: 'right', flexShrink: 0 }}>
+          {right && <div style={{ textAlign: 'right', flexShrink: 0, marginLeft: 'auto' }}>
             <div style={{ ...num, fontSize: 16 }}>{right[0]}</div>
             <div style={{ fontSize: 11, ...onCard }}>{right[1]}</div>
           </div>}

@@ -22,7 +22,7 @@ const CartoRouteMap = lazy(() => import('../../../components/CartoRouteMap'))
 function DutyMap({ map }) {
   const styleKey = useCalculatorStore(s => s.darkMode) ? 'dark' : 'light'
   return (
-    <div style={{ height: 230, marginBottom: 14, border: '1px solid var(--cp-border)', borderRadius: 4, overflow: 'hidden', background: 'var(--cp-bg3)' }}>
+    <div className="cp-duty-map" style={{ height: 230, marginBottom: 14, border: '1px solid var(--cp-border)', borderRadius: 4, overflow: 'hidden', background: 'var(--cp-bg3)' }}>
       <Suspense fallback={null}>
         <CartoRouteMap {...map} styleKey={styleKey} isOffline={!navigator.onLine} lineColor={KIND_COLOR.flight} still />
       </Suspense>
@@ -148,7 +148,7 @@ function Duty({ r, d, master, named }) {
   const ftl = master && flight ? dutyFtl(r, d) : null
   const tabs = TABS.filter(t => t.id === 'times' || (t.id === 'limits' ? ftl : d.crew.length > 0)).map(t => (t.id === 'times' && !flight ? { ...t, label: 'DUTY' } : t))
   return (
-    <div style={{ marginBottom: 18 }}>
+    <div className={map ? 'cp-duty-flight' : undefined} style={{ marginBottom: 18 }}>
       {named && <div style={{ fontSize: 13, fontWeight: 700, color: KIND_COLOR[colorKind(d.kind, d.code)], marginBottom: 8 }}>{d.code}{flight ? ` to ${cityOfIata(destOf(r, d))}` : ''}</div>}
       {map && <DutyMap map={map} />}
       {d.label && <div style={{ fontSize: 12, color: 'var(--cp-muted)', marginBottom: 6 }}>{d.label}</div>}
