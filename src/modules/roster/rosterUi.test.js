@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { blockText, isQuiet } from './rosterUi'
+import { blockText, dutyTimes, isQuiet } from './rosterUi'
 import { dayView } from '../../utils/rosterCompare'
 
 const sec = (flt, from, to, depDate, depT, arrDate, arrT) => ({
@@ -32,6 +32,8 @@ describe('blockText', () => {
     expect(blockText(rec, dayView(rec.roster, '2026-12-22'), true)).toEqual(['↓ SYD 08:00'])
     const night = { person: { base: 'KUL' }, duties: [{ ...free('2026-12-21', 'standby'), report: '2026-12-21T09:00:00Z', release: '2026-12-21T19:00:00Z' }, free('2026-12-22', 'off')] }
     expect(day(night)).toEqual([true, ['Off after 03:00']])
+    expect(dutyTimes(night, night.duties[0])).toBe('17:00–03:00⁺¹')
+    expect(blockText({ roster: night }, dayView(night, '2026-12-21'))).toEqual(['STANDBY', '17:00–03:00⁺¹'])
     expect(blockText({ roster: night }, dayView(night, '2026-12-22'), true)).toEqual(['Off 03:00'])
   })
   it('gives one word for a free day', () => {

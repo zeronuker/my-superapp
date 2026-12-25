@@ -65,6 +65,10 @@ function legText(r, cell, narrow) {
   return dh.length ? [...lines, `DH ${dh.map(l => `${l.sector.from}-${l.sector.to}`).join(', ')}`] : lines
 }
 
+/** A duty's start and end, '17:00–03:00⁺¹'; ⁺¹ = it ends after `date`, the day it is written on. */
+export const dutyTimes = (r, d, date = d.date) =>
+  `${hm(d.report, reportTz(r, d))}–${hm(d.release, releaseTz(r, d))}${msToLocal(Date.parse(d.release), releaseTz(r, d)).date > date ? '⁺¹' : ''}`
+
 const FREE_TEXT = { off: 'Off', leave: 'Leave', ro: 'Request off', none: '—' }
 
 /** True when nothing starts or departs that day: written as plain text, not as a tile. */
@@ -89,8 +93,7 @@ export function blockText(rec, cell, narrow = false) {
   // the report is today and it leaves after midnight
   if (lead.kind === 'flight') return narrow ? [routeShort(lead), `report ${start}`, lead.code] : [routeShort(lead), `report ${start} · ${lead.code}`]
   if (lead.kind === 'awol' || lead.kind === 'other') return [lead.code, 'to check']
-  const over = msToLocal(Date.parse(lead.release), releaseTz(r, lead)).date > cell.date ? '⁺¹' : ''
-  return [lead.kind === 'standby' ? lead.code.split(' ')[0] : lead.code, `${start}–${end}${over}`]
+  return [lead.kind === 'standby' ? lead.code.split(' ')[0] : lead.code, dutyTimes(r, lead, cell.date)]
 }
 
 export { nameWords, baseTzOf }

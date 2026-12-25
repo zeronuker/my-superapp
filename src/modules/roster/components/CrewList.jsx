@@ -6,9 +6,9 @@ import { animDurationMs, usePresence } from '../../../useTransitionAnim'
 import Collapse from '../../../components/Collapse'
 import { MenuChip } from '../../../components/LinkChips'
 import { Face } from './PixelAvatar'
-import { KIND_COLOR, hm, untilText, shortDate, dowOf } from '../rosterUi'
+import { KIND_COLOR, hm, untilText, shortDate, dowOf, dutyTimes } from '../rosterUi'
 import Chevron from '../../../components/Chevron'
-import { Fade, Dot } from './ui'
+import { Fade, Dot, Flt } from './ui'
 
 const oneLine = { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
 const num = { fontWeight: 700, color: 'var(--cp-txt)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }
@@ -52,24 +52,29 @@ export function liveColumn(rec, nowMs) {
       depAt, arrAt, dep: `${from} ${depAt}`, arr: `${arrAt} ${to}`,
     }
   } else if (s.state === 'duty' || s.state === 'off' || s.state === 'layover') tail = city
-  else if (s.state === 'standby' || s.state === 'training') tail = `until ${hm(s.duty.release, releaseTz(r, s.duty))}`
+  else if (s.state === 'standby') tail = dutyTimes(r, s.duty)
+  else if (s.state === 'training') tail = `until ${hm(s.duty.release, releaseTz(r, s.duty))}`
   else if (s.state === 'check') tail = s.duty.code
   const n = s.next
   const day = n && `${dowOf(n.date)} ${shortDate(n.date)}`
   const time = n && hm(n.report, reportTz(r, n))
+  const flying = n?.kind === 'flight' && n.sectors.length > 0
+  const times = n?.kind === 'standby' ? dutyTimes(r, n) : null
   const next = n && s.state !== 'out' ? {
     in: untilText(Date.parse(n.report), nowMs),
     color: KIND_COLOR[colorKind(n.kind, n.code)],
     code: n.code.split(' ')[0],
-    to: n.kind === 'flight' && n.sectors.length ? `to ${destOf(r, n)}` : n.code.split(' ')[0],
-    what: n.kind === 'flight' && n.sectors.length ? routeShort(n) : n.code,
-    flt: n.kind === 'flight' && n.sectors.length ? n.code : null,
-    when: `${day}, ${n.kind === 'flight' ? 'report' : 'starts'} ${time}`,
-    brief: `${day}, ${time}`,
+    to: flying ? `to ${destOf(r, n)}` : n.code.split(' ')[0],
+    what: flying ? routeShort(n) : times ? n.code.split(' ')[0] : n.code,
+    flt: flying ? n.code : null,
+    times,
+    when: `${day}, ${times ?? `${n.kind === 'flight' ? 'report' : 'starts'} ${time}`}`,
+    brief: times ? day : `${day}, ${time}`, // a phone has a standby's times beside its code
   } : null
+  const standby = s.state === 'standby' && `SBY ${tail}`
   // a phone's short way to say it
-  const short = s.state === 'layover' ? `${head} ${s.where}` : s.state === 'standby' ? `SBY to ${hm(s.duty.release, releaseTz(r, s.duty))}` : flight ? head : st.text
-  return { r, st, head, tail, short, status: [head, tail].filter(Boolean).join(flight ? ' ' : ', '), flight, next, none: s.state === 'out' ? 'This roster does not cover today' : 'No more duties on this roster' }
+  const short = s.state === 'layover' ? `${head} ${s.where}` : standby || st.text
+  return { r, st, head, tail, short, status: standby || [head, tail].filter(Boolean).join(', '), flight, next, none: s.state === 'out' ? 'This roster does not cover today' : 'No more duties on this roster' }
 }
 
 export function ProgressBar({ f, style }) {
@@ -96,11 +101,11 @@ function Progress({ f }) {
   )
 }
 
-// The next duty: its route, then the flight number, which goes to the next line whole when there is no room.
-const What = ({ next }) => <>{next.what}{next.flt && <> <span style={{ whiteSpace: 'nowrap' }}>{next.flt}</span></>}</>
+// The next duty: a flight's number and route, anything else a dot in its colour and its code.
+const What = ({ next }) => (next.flt ? <Flt flt={next.flt} route={next.what} /> : <><Dot color={next.color} />{next.what}</>)
 
 const whoOf = c => [c.r.airline, c.r.person?.rank].filter(Boolean).join(' · ')
-const statusLine = (c, extra) => <span key={`${c.head}${!!extra}`} className="cp-roster-fade" style={{ ...oneLine, fontSize: 11.5, color: 'var(--cp-muted)' }}><Dot color={c.st.color} />{c.status}{extra}</span>
+const statusLine = (c, extra) => <span key={`${c.head}${!!extra}`} className="cp-roster-fade" style={{ ...oneLine, fontSize: 11.5, color: 'var(--cp-muted)' }}>{c.flight ? <Flt flt={c.flight.flt} route={c.tail} /> : <><Dot color={c.st.color} />{c.status}</>}{extra}</span>
 const menuOf = (menu, name, props) => menu.length > 0 && <MenuChip trigger="⋮" ariaLabel={`Actions for ${name}`} items={menu} triggerStyle={{ fontSize: 16 }} {...props} />
 
 // The master: one large card, everything in sight. `wide` (above the month on an upright tablet) lays it out in one line.
@@ -128,7 +133,7 @@ function MasterCard({ rec, color, nowMs, wide, menu }) {
             <div style={{ ...num, fontSize: wide ? 24 : 30, lineHeight: 1.2 }}>{c.next.in}</div>
           </div>
           <div style={{ minWidth: 0, marginTop: wide ? 0 : 8 }}>
-            <div style={{ fontSize: 14, fontWeight: 500 }}><Dot color={c.next.color} /><What next={c.next} /></div>
+            <div style={{ fontSize: 14, fontWeight: 500 }}><What next={c.next} /></div>
             <div style={{ fontSize: 12, color: 'var(--cp-muted)', marginTop: 3 }}>{c.next.when}</div>
           </div>
         </> : <div style={{ fontSize: 12, ...onCard }}>{c.none}</div>}
@@ -148,17 +153,24 @@ export function PhoneCard({ rec, color, nowMs, master, menu, leaving }) {
       <Face person={p} color={color} size={42} square={master} />
       {/* the words fade when what they are doing changes; the card itself stays, with its menu */}
       <div key={c.head} className="cp-roster-fade" style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ ...oneLine, fontSize: 13 }}><b>{firstName(p.name)}</b><span style={{ fontSize: 11.5, color: c.st === STATE.layover ? 'var(--cp-away)' : 'var(--cp-muted)' }}> · {c.short}</span></div>
-        <div style={{ fontSize: 13, fontWeight: 500, marginTop: 2 }}>{c.flight ? c.tail : c.next && <What next={c.next} />}</div>
-        {c.flight ? <>
-          <ProgressBar f={c.flight} style={{ margin: '6px 0 3px' }} />
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontVariantNumeric: 'tabular-nums', ...onCard }}><span>{c.flight.depAt}</span><span>{c.flight.arrAt}</span></div>
-        </> : <div style={{ fontSize: 11, ...onCard }}>{c.next?.brief ?? c.none}</div>}
+        {/* the full width: a standby's start and end fit beside the name */}
+        <div style={{ fontSize: 13 }}><b>{firstName(p.name)}</b><span style={{ fontSize: 11.5, color: c.st === STATE.layover ? 'var(--cp-away)' : 'var(--cp-muted)' }}> · <span style={{ display: 'inline-block' }}>{c.short}</span></span></div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 2 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 13, fontWeight: 500 }}>
+              {c.flight ? <Flt flt={c.flight.flt} route={c.tail} /> : c.next && <><What next={c.next} />{c.next.times && <> <span style={{ whiteSpace: 'nowrap' }}>{c.next.times}</span></>}</>}
+            </div>
+            {c.flight ? <>
+              <ProgressBar f={c.flight} style={{ margin: '6px 0 3px' }} />
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontVariantNumeric: 'tabular-nums', ...onCard }}><span>{c.flight.depAt}</span><span>{c.flight.arrAt}</span></div>
+            </> : <div style={{ fontSize: 11, ...onCard }}>{c.next?.brief ?? c.none}</div>}
+          </div>
+          {right && <div style={{ textAlign: 'right', flexShrink: 0 }}>
+            <div style={{ ...num, fontSize: 16 }}>{right[0]}</div>
+            <div style={{ fontSize: 11, ...onCard }}>{right[1]}</div>
+          </div>}
+        </div>
       </div>
-      {right && <div key={`${c.head}-right`} className="cp-roster-fade" style={{ textAlign: 'right', flexShrink: 0 }}>
-        <div style={{ ...num, fontSize: 16 }}>{right[0]}</div>
-        <div style={{ fontSize: 11, ...onCard }}>{right[1]}</div>
-      </div>}
       {menuOf(menu, p.name)}
     </div>
   )
@@ -234,7 +246,7 @@ function Row({ rec, color, nowMs, compared, wide, open, onToggle, onPick, menu }
                   <div style={{ ...num, fontSize: 20, lineHeight: 1.25 }}>{c.next.in}</div>
                 </div>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ color: 'var(--cp-txt)' }}><Dot color={c.next.color} /><What next={c.next} /></div>
+                  <div style={{ color: 'var(--cp-txt)' }}><What next={c.next} /></div>
                   <div>{c.next.when}</div>
                 </div>
               </div>

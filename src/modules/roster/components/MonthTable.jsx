@@ -4,7 +4,7 @@ import { Face } from './PixelAvatar'
 import SwapHead from './SwapHead'
 import Collapse from '../../../components/Collapse'
 import { liveColumn, ProgressBar } from './CrewList'
-import { Dot } from './ui'
+import { Dot, Flt } from './ui'
 import { animDurationMs } from '../../../useTransitionAnim'
 import { dayView, tripRows, jumpDate, cellColorKind, firstName } from '../../../utils/rosterCompare'
 import { cityOfIata } from '../../../utils/rosterTime'
@@ -100,7 +100,7 @@ function Status({ rec, nowMs }) {
     <div style={{ paddingTop: 6 }}>
       {/* one line where it fits, else the second part goes under the first */}
       <span key={c.st.text} className="cp-roster-fade" style={{ display: 'block', minHeight: '2.6em', fontSize: 10.5, lineHeight: 1.3, letterSpacing: 0, color: 'var(--cp-muted)' }}>
-        <Dot color={c.st.color} /><span style={part}>{c.head}{c.tail && !c.flight ? ',' : ''}</span> {c.tail && <span style={part}>{c.tail}</span>}
+        {c.flight ? <Flt flt={c.flight.flt} route={c.tail} /> : <><Dot color={c.st.color} /><span style={part}>{c.head}{c.tail ? ',' : ''}</span> {c.tail && <span style={part}>{c.tail}</span>}</>}
       </span>
       {c.flight && <ProgressBar f={c.flight} style={{ marginTop: 3 }} />}
       {c.next && <span style={{ ...line, marginTop: 3, fontSize: 13, fontWeight: 700, color: 'var(--cp-txt)', fontVariantNumeric: 'tabular-nums' }}>{c.next.in}</span>}

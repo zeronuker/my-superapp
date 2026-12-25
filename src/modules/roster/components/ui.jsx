@@ -20,6 +20,9 @@ export function Fade({ show, style, children, ...rest }) {
 
 export const Dot = ({ color }) => <span aria-hidden="true" style={{ display: 'inline-block', verticalAlign: 'middle', width: 7, height: 7, borderRadius: '50%', background: color, marginRight: 6, marginTop: -2, flexShrink: 0 }} />
 
+// A flight number in a chip, then its route, which goes to the next line whole when there is no room.
+export const Flt = ({ flt, route }) => <><span style={{ display: 'inline-block', verticalAlign: 'middle', marginTop: -2, padding: '0 5px', fontSize: 10, lineHeight: '15px', fontWeight: 500, letterSpacing: 0, whiteSpace: 'nowrap', color: 'var(--cp-txt)', borderRadius: 4, border: '1px solid color-mix(in srgb, var(--cb-blue) 60%, transparent)', background: 'color-mix(in srgb, var(--cb-blue) 18%, transparent)' }}>{flt}</span> <span style={{ display: 'inline-block' }}>{route}</span></>
+
 export const Label = ({ children, style }) => (
   <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--cp-dim)', marginBottom: 6, ...style }}>{children}</div>
 )
