@@ -500,7 +500,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   dates a roster speaks for: the rest read NO ROSTER and never count as free), a month heading before each month.
   The table runs past the month's last day to the last printed duty of anyone shown (`tableDates`, small JAN under those dates);
   statistics stay inside the roster's own period.
-  The month table opens on today minus two
+  The month table opens on today minus two in the current month, any other month at its first day
   (`jumpDate`), placed by a rect-measuring loop (`settle`, MonthTable) because iPad Safari scales `offsetTop` under the app's zoom; its sticky header is one open sheet with the rows (card colour, same column gap, soft fade);
   roster icons in all three sets (`public/icons/set-a|set-b/roster.svg`, emoji 👥). Reset All does NOT wipe rosters (user data).
   The master is marked by a square avatar and a bold name, not a star; other people's blocks use the same duty-type colours, muted (`--cp-tile` / `--cp-tile-soft`).

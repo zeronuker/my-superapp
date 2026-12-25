@@ -117,7 +117,7 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
   const headed = new Set(months.filter(m => dates.some(d => d.startsWith(m)))).size > 1
   const boxRef = useRef(null)
   const headRef = useRef(null)
-  const jumpTo = jumpDate(dates, todayIso)
+  const jumpTo = onHome ? null : jumpDate(dates, todayIso) // another month opens at its first day
   const rowOf = date => boxRef.current?.querySelector(`[data-date="${date}"]`)
   // First row of the entrance animation (null: none). Set only after positioning: the rise moves rows with a
   // transform, which would spoil the measuring.
@@ -126,7 +126,7 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
   const firstRef = useRef(jumpTo ?? dates[0]) // the date at the top of the box
   const locked = useRef(false) // while columns are re-arranging, scrolling is the table's own doing
   const relay = useRef(0)
-  // Opens on jumpTo.
+  // Opens on jumpTo, else at the top.
   useLayoutEffect(() => {
     const el = jumpTo && rowOf(jumpTo)
     if (el) settle(boxRef.current, headRef.current, el)
