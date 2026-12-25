@@ -52,7 +52,9 @@ function Cell({ rec, cell, trip = {}, under, blank, today, master, narrow, small
   const dashed = line.replace('solid', 'dashed')
   const style = {
     position: 'relative', display: 'flex', flexDirection: 'column', width: '100%', minWidth: 0, minHeight: 52, boxSizing: 'border-box', textAlign: 'left', fontFamily: 'var(--cb-font-mono)', letterSpacing: 0,
-    padding: `${up === 'join' ? (under ? NIGHT / 2 : 0) : INSET}px 0 ${down === 'join' ? (night ? NIGHT / 2 : 0) : INSET}px`, background: 'none', border: 'none', color: 'var(--cp-txt)',
+    padding: `${up === 'join' ? (under ? NIGHT / 2 : 0) : INSET}px 0 ${down === 'join' ? (night ? NIGHT / 2 : 0) : INSET}px`, border: 'none', color: 'var(--cp-txt)',
+    // inside a trip's frame today's band does not show: its edge would cut through the city written between two days
+    background: today && (up || down) ? `linear-gradient(var(--cp-bg2), var(--cp-bg2)) 0 ${up === 'join' ? 0 : INSET}px / 100% calc(100% - ${(up === 'join' ? 0 : INSET) + (down === 'join' ? 0 : INSET)}px) no-repeat` : 'none',
   }
   // the days away have room for the nights: under the city where the column is slim
   const nights = away && label?.nights && `${label.nights} ${label.nights === 1 ? 'night' : 'nights'}`

@@ -488,7 +488,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   from that station within 7 days, reads LAYOVER (busy, so never free); a flight that only lands that day reads "↓ … lands".
   **Quiet days, one frame a trip** — duty days are tiles in their duty colour, free days are plain dim text. A night stop (lands away, next leg leaves from
   there 5 h or more later: `stays`) joins its days in one teal frame (`--cp-away`) from the flight out to the flight back, with the city and nights
-  written once (`tripRows` gives each row's `up` / `down` / `label`; a row edge that is `open` is dashed: the trip goes on outside the table). Today is a grey band.
+  written once (`tripRows` gives each row's `up` / `down` / `label`; a row edge that is `open` is dashed: the trip goes on outside the table). Today is a grey band, not shown inside a trip's frame.
   City names come from `cityOfIata`; its `CITY` list corrects airports the database files under a nearby town (KUL Sepang, DPS Kuta).
   Deadhead legs are named on their own `DH AAA-BBB` chip.
   Live cards write a flight as its number in a chip (`Flt`, ui.jsx), then the route, and a standby with start and end (`dutyTimes`).
