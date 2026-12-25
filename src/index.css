@@ -1044,7 +1044,6 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
   .cp-roster-fade { animation: cb-fade-in var(--cp-dur) var(--cb-ease) backwards; }
   .cp-roster-fade.is-closing { animation: cb-fade-out var(--cp-dur) var(--cb-ease-in) forwards; }
   .cp-roster-rise { animation: cb-rise var(--cp-dur) var(--cb-ease) backwards; animation-delay: calc(var(--rise-i, 0) * 45ms); }
-  .cp-roster-day { animation: cb-rise var(--cp-dur) var(--cb-ease) backwards; animation-delay: calc(var(--rise-i, 0) * 45ms); }
   .cp-roster-row::before, .cp-roster-chev { transition: opacity var(--cp-dur) var(--cb-ease), transform var(--cp-dur) var(--cb-ease); }
 }
 

@@ -16,7 +16,6 @@ import TabLoading from '../../components/TabLoading'
 import { personColor, monthLabel, stamp } from './rosterUi'
 import { useOnlineStatus } from '../../utils/useOnlineStatus'
 import CrewList, { PhoneCard, CrewMenu, crewMenu } from './components/CrewList'
-import MonthStrip from './components/MonthStrip'
 import MonthTable from './components/MonthTable'
 import DutyDetail from './components/DutyDetail'
 import ImportSheet from './components/ImportSheet'
@@ -261,8 +260,6 @@ export default function RosterModule() {
     const has = inWindow(recs)
     return { id: has[0].id, roster: mergeMonths(recs), has: date => recs.some(r => covers(r.roster, date)) }
   }
-  // the strip is about the month picked: a master whose first roster here is a later month has none
-  const strip = master?.roster.month === month ? master : null
   // the crew list shows everyone, and what they are doing now whichever month is shown
   const crew = people.map(recs => ({ ...(ofMonth(recs) ?? recs[recs.length - 1]), roster: mergeMonths(recs) }))
   const side = landscape && width >= 820 // the crew list beside the month
@@ -488,11 +485,6 @@ export default function RosterModule() {
           NO {monthsText.toUpperCase()} ROSTER FOR {own.roster.person?.name} (MASTER)
         </Fade>
         <div key={screen} className={`cp-roster-tab ${screenAnim.className}`} style={screenAnim.style}>
-          {shownTab === 'roster' && width !== null && (
-            <Collapse open={!!strip} style={{ margin: '0 -4px' }}>{/* room at the sides for today's outline */}
-              {strip && <div style={{ padding: '0 4px' }}><MonthStrip key={`${main.id}${month}`} roster={strip.roster} todayIso={todayIso} wide={!swap} /></div>}
-            </Collapse>
-          )}
           {shownTab === 'roster' && width !== null && (
             <div className={`cp-roster-body${side ? ' is-side' : ''}`}>
               {side ? (

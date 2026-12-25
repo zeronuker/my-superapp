@@ -468,7 +468,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   import so the main bundle stays light). UI: header (no clock), then tabs ROSTER / STATISTICS / QUALIFICATIONS via `ModeStrip`. Add roster is an icon button: in the title bar on a phone,
   right of the month selector on an upright tablet, and a dashed ADD ROSTER button under the crew list in side mode
   (hide / show crew is a slim handle on the list's edge). The ROSTER tab is
-  the month strip (`MonthStrip.jsx`, `monthDays`: a bar a day of the picked month, the master's; folded away in a month they have no roster for; a phone numbers only 1, 5, 10 … and today), the crew list (`CrewList.jsx`: the master's live card,
+  the crew list (`CrewList.jsx`: the master's live card,
   then one slim row a person in `order`; ▶ opens the details with the ⋮ menu: make master / calendar file / remove; tap a row = move to front and compare) and the month table. "Side" mode (module ≥ 820px, landscape, over 500px high) puts the list left of
   the table with the hide / show crew handle (saved per device, `cp_roster_crew_hidden`); hidden, the table shows as many as all 10 and its column
   headings carry status and countdown. Otherwise the list sits above the table (first 4 + ALL n). A route shows whole where the cell has room, else `KUL-KBR-KUL… · 4` (`Long` in `MonthTable.jsx`, by CSS alone); live cards and the widget always shorten more than four airports (`routeShort`). A block reads route, then times and flight number

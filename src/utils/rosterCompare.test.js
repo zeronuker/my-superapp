@@ -427,14 +427,3 @@ describe('trips: days joined by a night away', () => {
     expect(destOf(r, { sectors: [] })).toBeUndefined()
   })
 })
-
-describe('monthDays', () => {
-  it('lists every day of the month; a layover day is a duty day, joined through its nights', async () => {
-    const { monthDays } = await import('./rosterStats.js')
-    const list = monthDays(AR)
-    expect(list).toHaveLength(31)
-    expect(list.filter(d => d.kind === 'layover').every(d => d.busy && d.joins)).toBe(true)
-    expect(list.find(d => d.date === '2026-12-07')).toEqual({ date: '2026-12-07', kind: 'off', busy: false, joins: false })
-    expect(list.some(d => d.kind === 'flight' && d.joins)).toBe(true)
-  })
-})

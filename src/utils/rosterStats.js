@@ -1,6 +1,6 @@
 // Numbers for one roster (pure): hours, days, layovers. Only things inside the roster's own
 // period count, like the totals the airline prints. A leg marked deadhead is not flown, so it is left out of the hours.
-import { baseTzOf, dayCell, dayView, stays, periodDates, cellColorKind, reportTz, releaseTz, FREE_KINDS } from './rosterCompare.js'
+import { baseTzOf, dayCell, periodDates, cellColorKind, reportTz, releaseTz, FREE_KINDS } from './rosterCompare.js'
 import { localToMs, msToLocal, addDays, zoneOfIata, countryOfIata, cityOfIata } from './rosterTime.js'
 
 const min = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 60000)
@@ -129,15 +129,6 @@ export function monthStory(r, nowMs) {
     }
   }
   return { flownMin, toGoMin, flyingLeft: [...left].sort(), offRuns: runs(dates, d => FREE_KINDS.has(dayCell(r, d).kind)) }
-}
-
-/** The roster's days for the month strip: [{ date, kind, busy, joins }]. `joins` = away from base through that night. A layover day is busy. */
-export function monthDays(r) {
-  const away = stays(r)
-  return periodDates(r).map(date => {
-    const view = dayView(r, date)
-    return { date, kind: cellColorKind(view), busy: view.busy, joins: away.some(s => date >= s.from && date < s.to) }
-  })
 }
 
 /** The dates of a month as calendar weeks, Monday first: cells are a date or null. */
