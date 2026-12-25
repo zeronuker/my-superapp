@@ -31,6 +31,12 @@ const NIGHT = 20 // the city's line between two flights with one night between t
 
 const Moon = () => <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M10.5 7.6A5 5 0 0 1 4.4 1.5a5 5 0 1 0 6.1 6.1z" /></svg>
 
+// A long route, 'KUL-KBR-KUL… · 4': the number shows where the column has room for it, else it wraps out of sight whole.
+const Long = ({ text }) => {
+  const [route, n] = text.split(' · ')
+  return <span style={{ display: 'flex', flexWrap: 'wrap', height: '1.35em', lineHeight: 1.35, letterSpacing: '-0.04em', overflow: 'hidden' }}><span style={{ whiteSpace: 'pre' }}>{route}</span><span style={{ whiteSpace: 'pre' }}> · {n}</span></span>
+}
+
 // One person's day. A duty is a tinted tile, a free day plain text. `trip` (tripRows) puts one thin frame round the days of a trip:
 // filled = flying, empty = away, with the city written in the gap. Rows touch, so the frame runs on from row to row;
 // `under` = the row above ends in a night's line, half of which hangs into this one.
@@ -75,7 +81,7 @@ function Cell({ rec, cell, trip = {}, under, blank, today, master, narrow, small
           flex: 1, minHeight: narrow ? 46 : 42, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1, padding: `2px ${px}px`, boxSizing: 'border-box',
           ...(quiet ? {} : { borderRadius: round(up === 'join', down === 'join' || label?.place === 'end'), background: `color-mix(in srgb, ${color} var(${master ? '--cp-tile' : '--cp-tile-soft'}), var(--cp-bg2))` }),
         }}>
-          <span style={{ ...cut, ...(quiet ? { fontSize: narrow ? 10 : 12, color: today ? 'var(--cp-muted)' : 'var(--cp-dim)' } : { fontSize: narrow ? 11 : master && !small ? 14 : 12.5, fontWeight: master ? 700 : 500 }) }}>{top}</span>
+          <span style={{ ...cut, ...(quiet ? { fontSize: narrow ? 10 : 12, color: today ? 'var(--cp-muted)' : 'var(--cp-dim)' } : { fontSize: narrow ? 11 : master && !small ? 14 : 12.5, fontWeight: master ? 700 : 500 }) }}>{top.includes('… · ') ? <Long text={top} /> : top}</span>
           {rest.map((text, i) => (/^DH /.test(text)
             ? <span key={i} style={{ ...cut, alignSelf: 'flex-start', maxWidth: '100%', boxSizing: 'border-box', marginTop: 2, padding: '0 5px', fontSize: narrow ? 9 : 10, color: 'var(--cp-muted)', border: '1px solid var(--cp-border)', borderRadius: 4 }}>{text}</span>
             : <span key={i} style={{ ...cut, fontSize: narrow ? 9.5 : 11, letterSpacing: narrow ? '-0.045em' : undefined, color: 'var(--cp-muted)' }}>{small ? text.split(' · ')[0] : text}</span>))}

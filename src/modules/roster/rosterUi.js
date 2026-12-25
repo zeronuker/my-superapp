@@ -1,5 +1,5 @@
 // Small shared bits for the Roster screens: colours per kind, per person, and time/date wording.
-import { nameWords, baseTzOf, reportTz, releaseTz, routeShort } from '../../utils/rosterCompare'
+import { nameWords, baseTzOf, reportTz, releaseTz, routeShort, shortPorts } from '../../utils/rosterCompare'
 import { msToLocal, zoneOfIata } from '../../utils/rosterTime'
 import { sectorRowColors, aircraftStripeColors } from '../dutylog/utils/sectorColors'
 
@@ -58,7 +58,7 @@ function legText(r, cell, narrow) {
   const [startIso, startTz] = first.first ? [first.duty.report, reportTz(r, first.duty)] : [first.sector.dep, zoneOfIata(first.sector.from) ?? baseTzOf(r)]
   const [endIso, endTz] = last.last ? [last.duty.release, releaseTz(r, last.duty)] : [last.sector.arr, zoneOfIata(last.sector.to) ?? baseTzOf(r)]
   const ports = cell.legs.reduce((all, l) => (all[all.length - 1] === l.sector.from ? [...all, l.sector.to] : [...all, l.sector.from, l.sector.to]), [])
-  const route = ports.length <= 4 ? ports.join('-') : `${ports[0]}…${ports[ports.length - 1]} · ${cell.legs.length}`
+  const route = shortPorts(ports, cell.legs.length)
   const times = `${hm(startIso, startTz)}–${hm(endIso, endTz)}${msToLocal(Date.parse(endIso), endTz).date > cell.date ? '⁺¹' : ''}`
   const lines = narrow ? [route, times, first.sector.flt] : [route, `${times} · ${first.sector.flt}`]
   const dh = cell.legs.filter(l => l.sector.dh)
