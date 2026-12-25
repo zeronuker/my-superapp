@@ -414,6 +414,9 @@ export const CHANGELOG = [
       "IMP: Import and hide crew are icon buttons, each person has their own colour, your own card starts open, and the duty log button and the free-together line are gone.",
       "IMP: Every section that opens now uses the same arrow: ▶ closed, ▼ open.",
       "NEW: Briefing: Remove OFP on a saved briefing (OFP menu). Flight Details and actual data go; the route line on the map stays.",
+      "NEW: QUALIFICATIONS: the pencil on a card edits its type, name or expiry date.",
+      "IMP: Settings: Navigation is now Widgets, and roster months, default history and calculation method are small drop-down menus.",
+      "IMP: Roster: sync codes show their first four characters, and the table stops at the last day.",
     ],
   },
   {

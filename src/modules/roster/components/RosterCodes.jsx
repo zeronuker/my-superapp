@@ -12,12 +12,14 @@ export function CodeRow({ chips, current, own, onPick, onAdd }) {
   const button = (key, on, label, click, inside, square, leaving) => (
     <button key={key} type="button" className={`cp-btn cp-roster-fade${leaving ? ' is-closing' : ''}`} aria-pressed={on} aria-label={label} title={label} onClick={click} style={keycap(on, square)}>{inside}</button>
   )
-  const face = (person, square) => <span style={{ display: 'flex', width: '100%', height: '100%', borderRadius: square ? 4 : '50%', overflow: 'hidden' }}><PixelAvatar person={person} square={square} /></span>
+  const face = person => <span style={{ display: 'flex', width: '100%', height: '100%', borderRadius: 4, overflow: 'hidden' }}><PixelAvatar person={person} square /></span>
+  // the code's first four characters, two over two
+  const codeFace = code => <span style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 11, fontWeight: 700, lineHeight: 1.1, letterSpacing: '0.08em', marginRight: '-0.08em' }}>{code.slice(0, 2)}<br />{code.slice(2, 4)}</span>
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, minWidth: 0 }}>
-      {own && button('own', !current, 'My roster', () => onPick(null), face(own, true), true)}
+      {own && button('own', !current, 'My roster', () => onPick(null), face(own), true)}
       {/* tapping the open one closes it */}
-      {chips.map(c => button(c.code, current === c.code, c.label, () => onPick(current === c.code ? null : c.code), face({ staffNo: c.seed, name: c.name }), false, c.leaving))}
+      {chips.map(c => button(c.code, current === c.code, c.label, () => onPick(current === c.code ? null : c.code), codeFace(c.code), false, c.leaving))}
       {button('add', false, 'Add a sync code', onAdd,
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={QR} /></svg>)}
     </div>

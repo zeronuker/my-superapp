@@ -1049,9 +1049,7 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
 .cp-roster-side { position: relative; width: 320px; height: 100%; } /* + the hide / show handle = 344 */
 .cp-roster-side > .cp-roster-list { position: absolute; inset: 0; padding-right: 6px; overflow-y: auto; scrollbar-width: none; }
 .cp-roster-side > .cp-roster-list::-webkit-scrollbar, .cp-roster-scroll::-webkit-scrollbar { display: none; }
-.cp-roster-scroll { position: absolute; inset: 0; container-type: size; overflow-anchor: none; scrollbar-width: none; }
-/* the spacer under the last day: one box tall */
-.cp-roster-scroll .cp-roster-scroll { position: static; height: 100cqh; container-type: normal; }
+.cp-roster-scroll { position: absolute; inset: 0; overflow-anchor: none; scrollbar-width: none; }
 /* a phone held sideways: the month box is nearly the whole screen and the page scrolls to it */
 @media (max-height: 500px) {
   .cp-roster-page { min-height: 0; }

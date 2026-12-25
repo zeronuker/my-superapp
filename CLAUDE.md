@@ -139,9 +139,9 @@ Every UI change (new screen, feature, fix, dialog, toast, animation) follows `br
   The open tool menu locks page scroll (`useScrollLock`) over a `.cp-switch-scrim` portalled into `<body>` (z 29, under
   `.cb-top-chrome`, which therefore stays positioned even on a sideways phone).
 - **Settings** (`components/settings/SettingsPanel.jsx`) is the brand kit's shared `SettingsWindow`
-  (`@brand/SettingsWindow`, same in every ClaudeBorne app): tabs Appearance / Navigation / Modules (id `tools`;
+  (`@brand/SettingsWindow`, same in every ClaudeBorne app): tabs Appearance / Widgets (id `navigation`) / Modules (id `tools`;
   incl. Prayer) / About, built from `SettingsSection` / `SettingsRow` / `Seg` / `Switch` / `Reveal`. Its colours
-  come from the `--cp-*` tokens via the `.cbs` block at the end of `index.css`. Navigation now holds only the
+  come from the `--cp-*` tokens via the `.cbs` block at the end of `index.css`. Widgets holds only the
   dashboard widget switches. The tab icons live in the
   brand kit's `SettingsWindow.jsx`, so an icon fix is pushed to the brand-kit repo and the pointer bumped here.
 - **Swap buttons** — `components/SwapButton.jsx` is the one swap (⇄) button; only its `.cp-swap-ic` icon spins (`liveEffects.js`).

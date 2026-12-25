@@ -87,7 +87,7 @@ function useNow(ms = 15000) {
 }
 
 export default function RosterModule() {
-  const { ready, records, order, masterId, loadError, load, importFiles, bringToFront, makeMaster, remove, expiry, addExpiry, removeExpiry } = useRosterStore()
+  const { ready, records, order, masterId, loadError, load, importFiles, bringToFront, makeMaster, remove, expiry, addExpiry, updateExpiry, removeExpiry } = useRosterStore()
   const [tab, setTab] = useState('roster')
   const span = useCalculatorStore(s => s.settings.rosterMonths)
   const animStyle = useCalculatorStore(s => s.settings.animStyle)
@@ -122,7 +122,7 @@ export default function RosterModule() {
     setSync({ state: 'busy', error: null })
     syncRosters().then(() => setSync({ state: 'done', error: null }), e => setSync({ state: 'error', error: e.message }))
   }
-  const changeKey = `${ready}|${Object.values(records).map(r => `${r.id}@${r.addedAt}`).join(',')}|${masterId}|${order.join(',')}|${expiry.map(e => e.id).join(',')}`
+  const changeKey = `${ready}|${Object.values(records).map(r => `${r.id}@${r.addedAt}`).join(',')}|${masterId}|${order.join(',')}|${JSON.stringify(expiry)}`
   useEffect(() => { if (ready) runSync() }, [changeKey, syncCode]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const back = () => { if (document.visibilityState === 'visible' && ready) runSync() }
@@ -159,7 +159,7 @@ export default function RosterModule() {
       setViewCode(code)
       const person = got.records[got.masterId].roster.person
       const owner = firstName(person?.name ?? 'ROSTER').toUpperCase()
-      keepCodes(rememberCode(loadCodes(), code, owner, person?.staffNo || person?.name))
+      keepCodes(rememberCode(loadCodes(), code, owner))
       if (fresh) { setAdding(false); setCodeInput(''); setTab('roster') }
     } catch (e) {
       if (wanted.current === code) setViewError(e.message)
@@ -289,8 +289,8 @@ export default function RosterModule() {
   const action = !phone || !main || viewing ? null : tab === 'expiry' ? <div ref={setTitleSlot} style={{ display: 'flex' }} /> : tab === 'roster' ? addButton : null
   const header = <ModuleHeader title="ROSTER" subtitle="CREW SCHEDULES" action={action} />
 
-  const SYNC_TEXT = { off: 'DEVICE ONLY · SET A SYNC CODE IN SETTINGS TO BACK UP', idle: 'SYNC CODE SET', busy: 'SYNCING…', done: 'BACKED UP UNDER YOUR SYNC CODE', error: `SYNC FAILED · ${sync.error}` }
-  const syncLine = (
+  const SYNC_TEXT = { idle: 'SYNC CODE SET', busy: 'SYNCING…', done: 'BACKED UP UNDER YOUR SYNC CODE', error: `SYNC FAILED · ${sync.error}` }
+  const syncLine = sync.state !== 'off' && (
     <div key={sync.state} className="cp-roster-fade" style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.16em', color: sync.state === 'error' ? 'var(--cp-red)' : 'var(--cp-dim)', marginTop: 16 }}>{SYNC_TEXT[sync.state]}</div>
   )
 
@@ -417,7 +417,7 @@ export default function RosterModule() {
           )}
           {shownTab === 'stats' && width !== null && <StatsTab key={master.id} rec={master} todayIso={todayIso} nowMs={nowMs} wide={width >= STATS_TWO_PX}
             onOpen={(rec, cell) => setDetail({ rec, cell, master: true })} />}
-          {shownTab === 'expiry' && <ExpiryTab slot={titleSlot} wide={width >= STATS_TWO_PX} list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onRemove={setRemovingExp} />}
+          {shownTab === 'expiry' && <ExpiryTab slot={titleSlot} wide={width >= STATS_TWO_PX} list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onUpdate={updateExpiry} onRemove={setRemovingExp} />}
         </div>
       </div>
       {!viewing && (tab !== 'stats' || sync.state === 'error') && syncLine}{/* Statistics stays clean; a failed backup still shows */}

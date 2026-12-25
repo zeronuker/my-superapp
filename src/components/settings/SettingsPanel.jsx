@@ -22,10 +22,12 @@ const DutyLogBackupSync = lazy(() =>
 // on the right; full screen with a slim icon column on a phone. Prayer lives in TOOLS as its own group.
 const SETTINGS_TABS = [
   { id: 'appearance', label: 'Appearance', hint: 'theme · text · motion',             icon: 'palette' },
-  { id: 'navigation', label: 'Navigation', hint: 'layout · widgets · order',          icon: 'nav' },
+  { id: 'navigation', label: 'Widgets',    hint: 'clock · prayer · METAR · duty',     icon: 'nav' },
   { id: 'tools',      label: 'Modules',    hint: 'roster · weather · NOTAM · prayer', icon: 'tools' },
   { id: 'about',      label: 'About',      hint: 'update · sync · changelog',         icon: 'about' },
 ]
+
+const SHORT_SELECT = { width: 116, fontSize: 12 } // same small text on a phone (the 16px there is for real inputs)
 
 // ── Settings Panel ──────────────────────────────────────────────────────────
 export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClose, closing = false, initialTab = 'appearance', update }) {
@@ -150,20 +152,18 @@ export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClo
       {activeTab === 'tools' && (
         <>
           <SettingsSection title="Roster">
-            <SettingsRow label="Months shown in a row" wide>
-              <Seg label="Roster months shown"
-                options={[1, 2, 3, 4, 5, 6].map(n => ({ value: n, label: String(n) }))}
-                value={settings.rosterMonths}
+            <SettingsRow label="Months shown in a row">
+              <Select className="cbs-select" style={SHORT_SELECT} aria-label="Roster months shown" value={settings.rosterMonths}
                 onChange={v => onUpdate({ rosterMonths: v })}
-              />
+                options={[1, 2, 3, 4, 5, 6].map(n => ({ value: n, label: `${n} ${n === 1 ? 'Month' : 'Months'}` }))} />
             </SettingsRow>
           </SettingsSection>
 
           <SettingsSection title="METAR / TAF">
-            <SettingsRow label="Default history" wide>
-              <Select className="cbs-select" value={Number(settings.defaultHistory)}
+            <SettingsRow label="Default history">
+              <Select className="cbs-select" style={SHORT_SELECT} aria-label="Default history" value={Number(settings.defaultHistory)}
                 onChange={v => onUpdate({ defaultHistory: v })}
-                options={[1, 2, 3, 6, 12, 24].map(h => ({ value: h, label: `${h}H` }))} />
+                options={[1, 2, 3, 6, 12, 24].map(h => ({ value: h, label: `${h} ${h === 1 ? 'Hour' : 'Hours'}` }))} />
             </SettingsRow>
           </SettingsSection>
 

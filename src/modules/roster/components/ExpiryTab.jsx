@@ -37,12 +37,12 @@ function Dial({ e, today, color }) {
   )
 }
 
-function Card({ e, today, leaving, onRemove }) {
+function Card({ e, today, leaving, onEdit, onRemove }) {
   const color = COLOR[bandOf(e, today)]
   const name = qualName(e)
   return (
     <div className={`cp-roster-pop${leaving ? ' is-closing' : ''}`} style={{
-      display: 'grid', gridTemplateColumns: '46px minmax(0, 1fr) 28px', alignItems: 'center', gap: 10, padding: '8px 10px',
+      display: 'grid', gridTemplateColumns: '46px minmax(0, 1fr) 28px 28px', alignItems: 'center', gap: 10, padding: '8px 10px',
       border: '1px solid var(--cp-border)', borderLeft: `4px solid ${color}`, borderRadius: 4, background: 'var(--cp-bg2)',
     }}>
       <Dial e={e} today={today} color={color} />
@@ -50,6 +50,9 @@ function Card({ e, today, leaving, onRemove }) {
         <div style={{ fontSize: 12, color: 'var(--cp-txt)', overflowWrap: 'anywhere' }}>{name}</div>
         {e.date && <div style={{ fontSize: 10, color: 'var(--cp-dim)', marginTop: 2 }}>{shortDate(e.date)} {e.date.slice(0, 4)}</div>}
       </div>
+      <button type="button" onClick={() => onEdit(e)} aria-label={`Edit ${name}`} title="Edit" className="cp-btn" style={{ width: 28, height: 28, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5l3.5 3.5" /></svg>
+      </button>
       <button onClick={() => onRemove(e.id)} aria-label={`Remove ${name}`} className="cp-btn" style={{ width: 28, height: 28, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', border: '1px solid color-mix(in srgb, var(--cp-red) 40%, transparent)', background: 'color-mix(in srgb, var(--cp-red) 10%, var(--cb-surface-2))', color: 'var(--cp-red)', fontSize: 12, lineHeight: 1, flexShrink: 0 }}>✕</button>
     </div>
   )
@@ -94,8 +97,9 @@ function YearCalendar({ list, today, wide, onJump }) {
 }
 
 // Your own qualifications and their expiry dates (licence, medical, passport ...), typed in by hand, soonest first.
-export default function ExpiryTab({ list, today, leavingId, onAdd, onRemove, slot, wide }) {
-  const [adding, setAdding] = useState(false)
+export default function ExpiryTab({ list, today, leavingId, onAdd, onUpdate, onRemove, slot, wide }) {
+  const [adding, setAdding] = useState(false) // the window is open, to add or to edit
+  const [editId, setEditId] = useState(null) // the one being edited; null = a new one
   const [item, setItem] = useState(EXPIRY_ITEMS[0].code)
   const [custom, setCustom] = useState('')
   const [date, setDate] = useState('')
@@ -130,15 +134,21 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onRemove, slo
   // by date, two columns read down then across, split evenly (the left one takes the odd card)
   const half = wide ? Math.ceil(sorted.length / 2) : sorted.length
   const columns = [sorted.slice(0, half), sorted.slice(half)].filter(c => c.length)
-  const card = e => <div key={e.id} data-exp={e.id}><Card e={e} today={today} leaving={leavingId === e.id} onRemove={onRemove} /></div>
-  const open = () => { setCustom(''); setDate(''); setNever(false); setError(''); setAdding(true) }
-  const add = () => {
+  const card = e => <div key={e.id} data-exp={e.id}><Card e={e} today={today} leaving={leavingId === e.id} onEdit={edit} onRemove={onRemove} /></div>
+  const edit = (e) => {
+    const listed = EXPIRY_ITEMS.some(i => i.code === e.item)
+    setEditId(e.id); setItem(listed ? e.item : OTHER); setCustom(listed ? '' : e.text); setDate(e.date); setNever(!e.date); setError(''); setAdding(true)
+  }
+  const open = () => { setEditId(null); setCustom(''); setDate(''); setNever(false); setError(''); setAdding(true) }
+  const save = () => {
     const picked = EXPIRY_ITEMS.find(i => i.code === item)
     const text = picked ? picked.name : custom
     const msg = expiryError(text, date, never)
     setError(msg)
     if (msg) return
-    onAdd(text, never ? '' : date, picked?.code)
+    const values = [text, never ? '' : date, picked?.code]
+    if (editId) onUpdate(editId, ...values)
+    else onAdd(...values)
     setAdding(false)
   }
   // `slot` = where the buttons go: the title bar on a phone, the tab row on bigger screens
@@ -184,7 +194,7 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onRemove, slo
             </div>
           </>
         )}
-      <Sheet open={adding} onClose={() => setAdding(false)} title="ADD A QUALIFICATION">
+      <Sheet open={adding} onClose={() => setAdding(false)} title={editId ? 'EDIT QUALIFICATION' : 'ADD A QUALIFICATION'}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <Select value={item} onChange={v => { setItem(v); setError('') }} aria-label="What expires" style={{ minWidth: 0, width: '100%', fontSize: 12, padding: '8px', background: 'var(--cp-bginput)', border: '1px solid var(--cp-border)', borderRadius: 4, color: 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)', outline: 'none', cursor: 'pointer' }}
             options={EXPIRY_OPTIONS} />
@@ -194,7 +204,7 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onRemove, slo
           <Collapse open={!never}><DatePicker className="cp-input" style={{ fontSize: 12 }} value={date} onChange={v => { setDate(v); setError('') }} aria-label="Expiry date" /></Collapse>
           <button type="button" onClick={() => { setNever(n => !n); setError('') }} aria-pressed={never} className={`cp-btn${never ? ' active' : ''}`} style={{ boxShadow: 'var(--cp-key)', letterSpacing: '0.1em' }}>{never ? '✓ ' : ''}NO EXPIRY</button>
           <Fade show={error} role="alert" style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10.5, color: 'var(--cp-red)' }}>{error}</Fade>
-          <button type="button" onClick={add} className="cp-btn cp-primary" style={{ letterSpacing: '0.1em' }}>ADD</button>
+          <button type="button" onClick={save} className="cp-btn cp-primary" style={{ letterSpacing: '0.1em' }}>{editId ? 'SAVE' : 'ADD'}</button>
         </div>
       </Sheet>
     </div>

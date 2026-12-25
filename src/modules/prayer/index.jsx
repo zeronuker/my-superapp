@@ -104,9 +104,11 @@ export function PrayerSettings() {
 
   return (
     <>
-      <SettingsRow label="Method" hint="How prayer times are calculated" wide>
+      <SettingsRow label="Calculation method" hint="How prayer times are calculated" wide>
         <Select
           className="cbs-select"
+          style={{ width: 'auto', fontSize: 12 }} // so the longest name fits on a phone
+          aria-label="Calculation method"
           value={settings.calculationMethod}
           onChange={v => updatePrayerSettings({ calculationMethod: v })}
           options={METHODS}

@@ -254,8 +254,6 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
               </Fragment>
             : row(d, i))}
         </div>
-        {/* room under the last day, so the jump can put its day at the top whatever the date */}
-        <div aria-hidden="true" className="cp-roster-scroll" />
         </div>
       </div>
   )
