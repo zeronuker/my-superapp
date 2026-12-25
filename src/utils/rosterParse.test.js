@@ -278,6 +278,9 @@ describe('Batik list codes', () => {
     expect(day(renamed('SBK1')).kind).toBe('standby')
     expect(day(renamed('OBDO')).kind).toBe('off')
   })
+  it('knows the proficiency checks and LOFT as training', () => {
+    for (const code of ['OPC', 'LPC', 'LOFT']) expect(day(renamed(code)).kind).toBe('training')
+  })
   it('keeps the printed hours of ground training', () => {
     const d = day(renamed('GTR'))
     expect(d.kind).toBe('training')

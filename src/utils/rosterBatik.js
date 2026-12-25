@@ -113,7 +113,7 @@ export const KIND_OF_CODE = (code) => {
   if (/^RO$/.test(code)) return 'ro'
   if (/^AWOL$/.test(code)) return 'awol'
   if (/^(SBY|SBD|SBK)\d?$/.test(code)) return 'standby'
-  if (/^(SIM|CRM|TRG|TRN|GRD|GTR|LC|CBT|REC)\d*$/.test(code)) return 'training'
+  if (/^(SIM|CRM|TRG|TRN|GRD|GTR|LC|CBT|REC|OPC|LPC|LOFT)\d*$/.test(code)) return 'training'
   return 'other'
 }
 
