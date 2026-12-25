@@ -505,7 +505,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   roster icons in all three sets (`public/icons/set-a|set-b/roster.svg`, emoji 👥). Reset All does NOT wipe rosters (user data).
   The master is marked by a square avatar and a bold name, not a star; other people's blocks use the same duty-type colours, muted (`--cp-tile` / `--cp-tile-soft`).
   **Months (`utils/rosterMonths.js`)** — records stay one per person-month; the UI works in people (`personKey`). `MonthPicker` (‹, month and year
-  lists, ›; go to this month is on the left) on ROSTER picks a month ANYONE has (the master may have none: their column is left out
+  lists, ›; go to this month is on the left, on STATISTICS only: on ROSTER the table's own today button sets the current month and lands on today, or just scrolls when that month is picked) on ROSTER picks a month ANYONE has (the master may have none: their column is left out
   and a line says so) and on STATISTICS a month the master has; it opens on the current one. The crew list and the Home
   widget use `mergeMonths`. REMOVE removes every month of a person.
   **STATISTICS (`StatsTab.jsx`, `monthStory` in `rosterStats.js`)** — the master only: calendar (duty day = `DutyDetail`, day off =

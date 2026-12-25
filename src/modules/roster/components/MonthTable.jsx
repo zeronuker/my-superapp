@@ -110,7 +110,8 @@ function Status({ rec, nowMs }) {
 
 // The month: one row per date, the master's tile stronger than the others'. A date everyone is free becomes one full-width bar.
 // `swap` (a phone): the headings are buttons, see SwapHead.
-export default function MonthTable({ recs, dates, months, masterId, colorOf, todayIso, nowMs, narrow, small, status, swap, leavingIds, onOpen }) {
+// `onHome`: goes to the current month, null when it is the one picked. The today button does that first; the new table opens at today.
+export default function MonthTable({ recs, dates, months, masterId, colorOf, todayIso, nowMs, narrow, small, status, swap, leavingIds, onHome, onOpen }) {
   const month = dates[0]?.slice(0, 7)
   // a heading before each month's first day, once more than one is in the table
   const headed = new Set(months.filter(m => dates.some(d => d.startsWith(m)))).size > 1
@@ -254,8 +255,8 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
         <div style={{ padding: '0 8px' }}>
         <div ref={headRef} className="cp-roster-head" style={{ display: 'grid', gridTemplateColumns: grid, columnGap: gap, position: 'sticky', top: 0, zIndex: 5, margin: '0 -8px', padding: '0 8px', background: 'var(--cp-bg2)', borderBottom: '1px solid var(--cp-border)' }}>
           <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {jumpTo && (
-              <button onClick={jump} aria-label="Jump to today and the two days before" title="Jump to today and the two days before" className="cp-btn" style={{
+            {(jumpTo || onHome) && (
+              <button onClick={onHome ?? jump} aria-label="Jump to today and the two days before" title="Jump to today and the two days before" className="cp-btn" style={{
                 width: 28, height: 28, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', color: 'var(--cp-today)', borderColor: 'var(--cp-today)', display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

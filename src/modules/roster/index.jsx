@@ -213,7 +213,8 @@ export default function RosterModule() {
   const months = shownTab === 'stats' ? (people[0] ?? []).map(r => r.roster.month) : [...new Set(stored.map(r => r.roster.month))].sort()
   const baseTz = main ? baseTzOf(main.roster) : 'Asia/Kuala_Lumpur'
   const todayIso = msToLocal(nowMs, baseTz).date
-  const month = months.includes(picked) ? picked : defaultMonth(months, todayIso.slice(0, 7))
+  const homeMonth = defaultMonth(months, todayIso.slice(0, 7))
+  const month = months.includes(picked) ? picked : homeMonth
   // the table runs on for as many months as Settings asks, from the month picked
   const shownMonths = month ? monthWindow(month, shownTab === 'stats' ? 1 : span) : []
   const inWindow = recs => recs.filter(r => shownMonths.includes(r.roster.month))
@@ -373,7 +374,7 @@ export default function RosterModule() {
           {codeRow}
           <Fade show={!!month} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginLeft: 'auto', flex: phone ? '1 1 170px' : undefined }}>
             <div style={{ minWidth: 0, flex: phone ? 1 : undefined }}>
-              <MonthPicker month={month} months={months} thisMonth={defaultMonth(months, todayIso.slice(0, 7))} short={phone} onChange={setPicked} />
+              <MonthPicker month={month} months={months} thisMonth={homeMonth} home={shownTab === 'stats'} short={phone} onChange={setPicked} />
             </div>
             <Fade show={!side && !phone && !viewing && shownTab === 'roster'} style={{ display: 'flex' }}>{addButton}</Fade>
           </Fade>
@@ -467,7 +468,7 @@ export default function RosterModule() {
                 </div>
               ) : swap ? <PhoneCard key={personKey(liveNow.roster)} rec={liveNow} color={colorOf(liveNow.id)} nowMs={nowMs} master={liveNow === crew[0]} leaving={leavingId === liveNow.id} menu={viewing ? [] : crewMenu(liveNow, liveNow === crew[0], menuActions)} /> : list}
               <div className="cp-roster-month">
-                <MonthTable key={`${viewCode ?? ''}${main.id}${month}${span}`} masterId={master?.id} recs={recs} dates={dates} months={shownMonths} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(tableWidth, recs.length)} small={smallColumns(tableWidth, recs.length)} status={full} swap={heads} leavingIds={[...leavingCols, leavingId]}
+                <MonthTable key={`${viewCode ?? ''}${main.id}${month}${span}`} masterId={master?.id} recs={recs} dates={dates} months={shownMonths} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(tableWidth, recs.length)} small={smallColumns(tableWidth, recs.length)} status={full} swap={heads} onHome={month === homeMonth ? null : () => setPicked(null)} leavingIds={[...leavingCols, leavingId]}
                   onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === master?.id })} />
               </div>
             </div>

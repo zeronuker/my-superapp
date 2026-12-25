@@ -1,9 +1,11 @@
 import Select from '@brand/Select'
+import Collapse from '../../../components/Collapse'
 import { MONTHS, pickYear } from '../../../utils/rosterMonths'
 
 // Month and year picker, laid out like the eLogbook's: "this month", then ‹ month · year ›. Only months that are imported.
 // `months` is sorted ('YYYY-MM'); `short` = three-letter month names (narrow screens).
-export default function MonthPicker({ month, months, thisMonth, short, onChange }) {
+// `home` = show "this month"; the Roster tab has it in its table instead.
+export default function MonthPicker({ month, months, thisMonth, home, short, onChange }) {
   const at = months.indexOf(month)
   const year = month.slice(0, 4)
   const years = [...new Set(months.map(m => m.slice(0, 4)))]
@@ -22,8 +24,15 @@ export default function MonthPicker({ month, months, thisMonth, short, onChange 
   return (
     <div className={short ? 'cp-month-box' : undefined}>
     <div className="cp-month-row" style={{ display: 'flex', alignItems: 'center', gap: short ? 6 : 8 }}>
-      {btn('Go to this month', month === thisMonth, () => onChange(null), 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM16 2v4M8 2v4M3 10h18')}
-      {btn('Previous month', !months[at - 1], () => onChange(months[at - 1]), 'M15 18l-6-6 6-6')}
+      <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+        {/* the padding is room for the button's edge and shadow */}
+        <Collapse horizontal open={home} style={{ margin: '-4px 0 -4px -4px' }}>
+          <div style={{ padding: `4px ${short ? 6 : 8}px 4px 4px` }}>
+            {btn('Go to this month', month === thisMonth, () => onChange(null), 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM16 2v4M8 2v4M3 10h18')}
+          </div>
+        </Collapse>
+        {btn('Previous month', !months[at - 1], () => onChange(months[at - 1]), 'M15 18l-6-6 6-6')}
+      </div>
       <div className="cp-month-lists" style={{ display: 'flex', gap: short ? 6 : 8, minWidth: 0, ...(short ? { flex: 1 } : {}) }}>
       <Select aria-label="Month" value={month} onChange={onChange} style={{ ...select, minWidth: short ? 0 : 140, ...(short ? { flex: 1 } : {}) }}
         options={months.filter(m => m.startsWith(year)).map(m => {
