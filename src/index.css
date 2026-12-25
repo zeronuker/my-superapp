@@ -34,7 +34,7 @@
   --cp-duty-sim:    #b58cff;
   --cp-duty-ground: #ff7ac6;
   --cp-away: var(--cb-mint);    /* Roster: layovers */
-  --cp-tile: 34%; --cp-tile-soft: 20%; /* Roster: how strongly a duty tile is filled, yours and other people's */
+  --cp-tile: 30%; --cp-tile-soft: 20%; /* Roster: how strongly a duty tile is filled, yours and other people's */
   /* FIR chip amber (NotamViewer) — no weather-role equivalent, its own
      fixed color. Tokenized like the other status colors above so it gets
      a light-mode-safe value too, not for cross-file reuse (nothing else
@@ -643,6 +643,9 @@ html[data-card="glass"] .cp-pane {
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 8px 28px rgba(10,16,32,0.14);
 }
 
+/* A live card holds a menu: a blur would trap the menu's tap-outside layer inside the card. */
+html[data-card="glass"] .cp-roster-live { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
 /* ── High contrast (cockpit) mode ── */
 html[data-hico="true"]:not([data-theme="light"]) {
   --cp-txt:  #ffffff;
@@ -1041,7 +1044,7 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
   .cp-roster-fade { animation: cb-fade-in var(--cp-dur) var(--cb-ease) backwards; }
   .cp-roster-fade.is-closing { animation: cb-fade-out var(--cp-dur) var(--cb-ease-in) forwards; }
   .cp-roster-rise { animation: cb-rise var(--cp-dur) var(--cb-ease) backwards; animation-delay: calc(var(--rise-i, 0) * 45ms); }
-  .cp-roster-day { animation: cb-rise var(--cp-dur) var(--cb-ease) backwards; animation-delay: calc(var(--cp-dur) * var(--rise-i, 0) * 0.06); }
+  .cp-roster-day { animation: cb-rise var(--cp-dur) var(--cb-ease) backwards; animation-delay: calc(var(--rise-i, 0) * 45ms); }
   .cp-roster-row::before, .cp-roster-chev { transition: opacity var(--cp-dur) var(--cb-ease), transform var(--cp-dur) var(--cb-ease); }
 }
 

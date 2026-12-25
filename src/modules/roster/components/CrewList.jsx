@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { liveStatus, baseTzOf, routeShort, destOf, firstName, colorKind, flightProgress, reportTz, releaseTz } from '../../../utils/rosterCompare'
 import { zoneOfIata, cityOfIata } from '../../../utils/rosterTime'
+import { personKey } from '../../../utils/rosterMonths'
 import { animDurationMs, usePresence } from '../../../useTransitionAnim'
 import Collapse from '../../../components/Collapse'
 import { MenuChip } from '../../../components/LinkChips'
@@ -14,7 +15,8 @@ const num = { fontWeight: 700, color: 'var(--cp-txt)', fontVariantNumeric: 'tabu
 const dim = { fontSize: 9, letterSpacing: '0.04em', color: 'var(--cp-dim)' }
 const label = { ...dim, fontSize: 10, letterSpacing: '0.14em' }
 const SHOWN = 4 // rows shown above the month before "ALL n"
-const MENU = { background: 'none', border: 'none', boxShadow: 'none', width: 28, height: 40, fontSize: 16, color: 'var(--cp-dim)' }
+const CARD = 'cp-card-bg3 cp-roster-live' // a live card's face: follows Settings, Card style
+const onCard = { color: 'var(--cp-muted)' } // dim text is too faint on it
 
 const STATE = {
   flying: { text: 'In flight', color: KIND_COLOR.flight },
@@ -62,7 +64,7 @@ export function liveColumn(rec, nowMs) {
     when: `${day}, ${n.kind === 'flight' ? 'report' : 'starts'} ${time}`,
     brief: `${day}, ${time}`,
   } : null
-  return { r, st, head, tail, status: [head, tail].filter(Boolean).join(flight ? ' ' : ', '), flight, next, none: s.state === 'out' ? 'This roster does not cover today' : 'No more duties on this roster' }
+  return { r, st, head, tail, port: s.where, status: [head, tail].filter(Boolean).join(flight ? ' ' : ', '), flight, next, none: s.state === 'out' ? 'This roster does not cover today' : 'No more duties on this roster' }
 }
 
 export function ProgressBar({ f, style }) {
@@ -70,7 +72,7 @@ export function ProgressBar({ f, style }) {
   return (
     <span role="progressbar" aria-label={`${f.flt} flight progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={f.pct}
       style={{ display: 'block', height: 3, borderRadius: 2, background: `color-mix(in srgb, ${color} 24%, var(--cp-bg3))`, ...style }}>
-      <span style={{ display: 'block', width: `${f.pct}%`, height: '100%', borderRadius: 2, background: color }} />
+      <span style={{ display: 'block', width: `${f.pct}%`, height: '100%', borderRadius: 2, background: color, transition: 'width var(--cp-dur) var(--cb-ease)' }} />
     </span>
   )
 }
@@ -90,37 +92,40 @@ function Progress({ f }) {
 }
 
 const whoOf = c => [c.r.airline, c.r.person?.rank].filter(Boolean).join(' · ')
-const statusLine = (c, extra) => <span key={c.head} className="cp-roster-fade" style={{ ...oneLine, fontSize: 11.5, color: 'var(--cp-muted)' }}><Dot color={c.st.color} />{c.status}{extra}</span>
-const menuOf = (menu, name, props) => menu.length > 0 && <MenuChip trigger="⋮" ariaLabel={`Actions for ${name}`} items={menu} {...props} />
+const statusLine = (c, extra) => <span key={`${c.head}${!!extra}`} className="cp-roster-fade" style={{ ...oneLine, fontSize: 11.5, color: 'var(--cp-muted)' }}><Dot color={c.st.color} />{c.status}{extra}</span>
+const menuOf = (menu, name, props) => menu.length > 0 && <MenuChip trigger="⋮" ariaLabel={`Actions for ${name}`} items={menu} triggerStyle={{ fontSize: 16 }} {...props} />
 
 // The master: one large card, everything in sight. `wide` (above the month on an upright tablet) lays it out in one line.
 function MasterCard({ rec, color, nowMs, wide, menu }) {
   const c = liveColumn(rec, nowMs)
   const p = c.r.person ?? {}
+  const flight = c.flight && <Progress f={c.flight} />
   return (
-    <div style={{ background: 'var(--cp-bg3)', borderRadius: 4, padding: wide ? '12px 8px 12px 14px' : '14px 8px 16px 14px', marginBottom: 8, display: 'flex', flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : undefined, gap: wide ? 20 : 14, position: 'relative' }}>
+    <div className={CARD} style={{ borderRadius: 4, padding: wide ? '12px 8px 12px 14px' : '14px 8px 16px 14px', marginBottom: 8, display: 'flex', flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : undefined, gap: wide ? 20 : 0, position: 'relative' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: wide ? '1 1 0' : undefined }}>
         <Face person={p} color={color} size={42} square />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ ...oneLine, fontSize: 15, fontWeight: 700 }}>{firstName(p.name)}<span style={{ ...dim, fontWeight: 400, marginLeft: 8 }}>{whoOf(c)}</span></div>
+          <div style={{ ...oneLine, fontSize: 15, fontWeight: 700 }}>{firstName(p.name)}<span style={{ ...dim, ...onCard, fontWeight: 400, marginLeft: 8 }}>{whoOf(c)}</span></div>
           {statusLine(c)}
         </div>
-        {!wide && menuOf(menu, p.name, { triggerStyle: MENU })}
+        {!wide && menuOf(menu, p.name)}
       </div>
-      <Fade show={c.flight} style={{ flex: wide ? '1 1 0' : undefined, minWidth: 0, paddingRight: wide ? 0 : 8 }}>{c.flight && <Progress f={c.flight} />}</Fade>
-      <div style={{ minWidth: 0, flex: wide ? '1.4 1 0' : undefined, display: wide ? 'flex' : 'block', alignItems: 'center', gap: 16 }}>
+      {wide
+        ? <Fade show={flight} style={{ flex: '1 1 0', minWidth: 0 }}>{flight}</Fade>
+        : <Collapse open={!!flight}>{flight && <div style={{ padding: '14px 8px 0 0' }}>{flight}</div>}</Collapse>}
+      <div style={{ minWidth: 0, marginTop: wide ? 0 : 14, flex: wide ? '1.4 1 0' : undefined, display: wide ? 'flex' : 'block', alignItems: 'center', gap: 16 }}>
         {c.next ? <>
           <div style={{ flexShrink: 0 }}>
-            <div style={label}>NEXT DUTY IN</div>
+            <div style={{ ...label, ...onCard }}>NEXT DUTY IN</div>
             <div style={{ ...num, fontSize: wide ? 24 : 30, lineHeight: 1.2 }}>{c.next.in}</div>
           </div>
           <div style={{ minWidth: 0, marginTop: wide ? 0 : 8 }}>
             <div style={{ ...oneLine, fontSize: 14, fontWeight: 500 }}><Dot color={c.next.color} />{c.next.what}</div>
             <div style={{ fontSize: 12, color: 'var(--cp-muted)', marginTop: 3 }}>{c.next.when}</div>
           </div>
-        </> : <div style={{ fontSize: 12, color: 'var(--cp-dim)' }}>{c.none}</div>}
+        </> : <div style={{ fontSize: 12, ...onCard }}>{c.none}</div>}
       </div>
-      {wide && menuOf(menu, p.name, { triggerStyle: MENU })}
+      {wide && menuOf(menu, p.name)}
     </div>
   )
 }
@@ -131,18 +136,19 @@ export function PhoneCard({ rec, color, nowMs, master, menu, leaving }) {
   const p = c.r.person ?? {}
   const right = c.flight ? [c.flight.lands, 'to landing'] : c.next && [c.next.in, 'to go']
   return (
-    <div className={`cp-roster-fade${leaving ? ' is-closing' : ''}`} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12, minHeight: 76, boxSizing: 'border-box', background: 'var(--cp-bg3)', borderRadius: 4, padding: '8px 4px 8px 12px', marginBottom: 12, letterSpacing: 0 }}>
+    <div className={`${CARD} cp-roster-fade${leaving ? ' is-closing' : ''}`} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12, minHeight: 76, boxSizing: 'border-box', borderRadius: 4, padding: '8px 8px 8px 12px', marginBottom: 12, letterSpacing: 0 }}>
       <Face person={p} color={color} size={42} square={master} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ ...oneLine, fontSize: 13 }}><b>{firstName(p.name)}</b><span style={{ fontSize: 11.5, color: c.st === STATE.layover ? 'var(--cp-away)' : 'var(--cp-dim)' }}> · {c.st === STATE.layover ? c.tail : c.flight ? c.head : c.st.text}</span></div>
-        <div style={{ ...oneLine, fontSize: 13, fontWeight: 500, marginTop: 2 }}>{c.flight ? c.tail : c.next?.what}</div>
-        {c.flight ? <ProgressBar f={c.flight} style={{ marginTop: 6 }} /> : <div style={{ ...oneLine, fontSize: 11, color: 'var(--cp-muted)' }}>{c.next?.brief ?? c.none}</div>}
+      {/* the words fade when what they are doing changes; the card itself stays, with its menu */}
+      <div key={c.head} className="cp-roster-fade" style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ ...oneLine, fontSize: 13 }}><b>{firstName(p.name)}</b><span style={{ fontSize: 11.5, color: c.st === STATE.layover ? 'var(--cp-away)' : 'var(--cp-muted)' }}> · {c.st === STATE.layover ? `${c.head} ${c.port}` : c.flight ? c.head : c.st.text}</span></div>
+        <div style={{ fontSize: 13, fontWeight: 500, marginTop: 2 }}>{c.flight ? c.tail : c.next?.what}</div>
+        {c.flight ? <ProgressBar f={c.flight} style={{ marginTop: 6 }} /> : <div style={{ fontSize: 11, ...onCard }}>{c.next?.brief ?? c.none}</div>}
       </div>
-      {right && <div style={{ textAlign: 'right', flexShrink: 0, marginRight: menu.length ? 0 : 8 }}>
+      {right && <div key={`${c.head}-right`} className="cp-roster-fade" style={{ textAlign: 'right', flexShrink: 0 }}>
         <div style={{ ...num, fontSize: 16 }}>{right[0]}</div>
-        <div style={{ fontSize: 11, color: 'var(--cp-dim)' }}>{right[1]}</div>
+        <div style={{ fontSize: 11, ...onCard }}>{right[1]}</div>
       </div>}
-      {menuOf(menu, p.name, { triggerStyle: MENU })}
+      {menuOf(menu, p.name)}
     </div>
   )
 }
@@ -244,7 +250,7 @@ const tops = el => {
 // Everyone imported, master first. Tapping a row moves it to the front, so it is compared with the master.
 export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wide, openRows, onToggle, all, onAll, leavingId, onPick, onMakeMaster, onRemove, onIcs, footer, readOnly }) {
   const listRef = useRef(null)
-  const key = people.map(r => r.id).join('|')
+  const key = people.map(r => personKey(r.roster)).join('|')
   const before = useRef({ key, tops: null })
   // where the rows are now, read before React moves them
   if (before.current.key !== key) before.current = { key, tops: listRef.current && tops(listRef.current) }
@@ -275,14 +281,18 @@ export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wi
       {people.map((rec, i) => {
         const master = i === 0
         const menu = readOnly ? [] : crewMenu(rec, master, { onIcs, onMakeMaster, onRemove })
+        const who = personKey(rec.roster) // not the record: another month is still the same row
         return (
-          <div key={rec.id} data-rid={rec.id} className={leavingId === rec.id ? 'cp-roster-pop is-closing' : undefined}>
-            <Collapse open={!folds || all || i < SHOWN}>
-              {master
-                ? <MasterCard rec={rec} color={colorOf(rec.id)} nowMs={nowMs} wide={wide} menu={menu} />
-                : <Row rec={rec} color={colorOf(rec.id)} nowMs={nowMs} compared={comparedIds.includes(rec.id)} wide={wide}
-                    open={!!openRows[rec.id]} onToggle={open => onToggle(rec.id, open)} onPick={onPick} menu={menu} />}
-            </Collapse>
+          <div key={who} data-rid={who} className={leavingId === rec.id ? 'cp-roster-pop is-closing' : undefined}>
+            {/* keyed: a row that becomes the master's card, or the other way round, fades in */}
+            {master
+              ? <div key="card" className="cp-roster-fade"><MasterCard rec={rec} color={colorOf(rec.id)} nowMs={nowMs} wide={wide} menu={menu} /></div>
+              : <div key="row" className="cp-roster-fade">
+                  <Collapse open={!folds || all || i < SHOWN}>
+                    <Row rec={rec} color={colorOf(rec.id)} nowMs={nowMs} compared={comparedIds.includes(rec.id)} wide={wide}
+                      open={!!openRows[who]} onToggle={open => onToggle(who, open)} onPick={onPick} menu={menu} />
+                  </Collapse>
+                </div>}
           </div>
         )
       })}

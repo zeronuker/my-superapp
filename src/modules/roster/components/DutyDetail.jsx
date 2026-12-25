@@ -1,11 +1,11 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Sheet from './Sheet'
 import ModeStrip from '../../../components/ModeStrip'
 import { dutyMap } from '../../../utils/rosterMap'
 import { useCalculatorStore } from '../../../store/calculatorStore'
-import { useTransitionAnim } from '../../../useTransitionAnim'
+import { animDurationMs, useTransitionAnim } from '../../../useTransitionAnim'
 import { dutyFtl } from '../../../utils/rosterFtl'
-import { BUSY_KINDS, baseTzOf, colorKind, destOf, firstName, reportTz, releaseTz, reportPort, releasePort } from '../../../utils/rosterCompare'
+import { BUSY_KINDS, baseTzOf, colorKind, destOf, reportTz, releaseTz, reportPort, releasePort } from '../../../utils/rosterCompare'
 import { zoneOfIata, cityOfIata, msToLocal, minToHm } from '../../../utils/rosterTime'
 import { KIND_COLOR, KIND_LABEL, hm, shortDate, dowOf } from '../rosterUi'
 
@@ -51,8 +51,8 @@ function Leg({ s, n, tz, day0 }) {
     </div>
   )
   return (
-    <div style={{ background: 'var(--cp-bg3)', borderRadius: 4, padding: '12px 14px 14px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 11, color: 'var(--cp-dim)', marginBottom: 10 }}>
+    <div className="cp-card-bg3" style={{ borderRadius: 4, padding: '12px 14px 14px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 11, color: 'var(--cp-muted)', marginBottom: 10 }}>
         {n && <span style={{ width: 16, height: 16, lineHeight: '14px', boxSizing: 'border-box', textAlign: 'center', fontSize: 9, color: 'var(--cp-txt)', borderRadius: '50%', border: `1px solid ${KIND_COLOR.flight}` }}>{n}</span>}
         <span style={{ color: 'var(--cp-txt)', fontWeight: 500 }}>{s.flt}</span><span>{s.from}-{s.to}</span>
         {s.dh && <span style={{ border: '1px solid var(--cp-border)', borderRadius: 4, padding: '0 5px', color: 'var(--cp-muted)' }}>DH</span>}
@@ -102,7 +102,7 @@ function Limits({ f }) {
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
         <span style={{ fontSize: 12.5, fontWeight: 500 }}>Flight duty limit</span>
-        <span style={{ color, fontWeight: 700, fontSize: 13 }}>{f.marginMin >= 0 ? `${spanText(f.marginMin)} spare` : `${spanText(-f.marginMin)} over`}</span>
+        <span style={{ color, fontWeight: 700, fontSize: 13 }}>{f.marginMin >= 0 ? `${spanText(f.marginMin)} spare${f.state === 'tight' ? ', close to limit' : ''}` : `${spanText(-f.marginMin)} over`}</span>
       </div>
       <div aria-hidden="true" style={{ height: 8, borderRadius: 2, background: 'var(--cp-bgalt)', margin: '9px 0 7px', overflow: 'hidden' }}>
         <div style={{ width: `${Math.min(100, (f.plannedMin / f.maxMin) * 100)}%`, height: '100%', background: color }} />
@@ -130,12 +130,21 @@ const TABS = [{ id: 'times', label: 'FLIGHT' }, { id: 'limits', label: 'LIMITS' 
 function Duty({ r, d, master, named }) {
   const [tab, setTab] = useState('times')
   const box = useRef(null)
-  const [minHeight, setMinHeight] = useState() // the first tab's height: the window does not shrink and jump on the others
-  const pick = id => { setMinHeight(h => h ?? box.current.offsetHeight); setTab(id) }
+  const [minHeight, setMinHeight] = useState() // the tallest tab so far: the window never shrinks, so its tabs stay under the finger
+  const from = useRef(0)
+  const pick = id => { from.current = box.current.offsetHeight; setMinHeight(from.current); setTab(id) }
+  // a taller tab: the window grows to it instead of jumping
+  useLayoutEffect(() => {
+    const ms = animDurationMs()
+    const to = box.current.offsetHeight
+    if (!ms || !from.current || to <= from.current) return
+    const easing = getComputedStyle(document.documentElement).getPropertyValue('--cb-ease').trim() || 'ease'
+    box.current.animate([{ height: `${from.current}px` }, { height: `${to}px` }], { duration: ms, easing })
+  }, [tab])
   const animStyle = useCalculatorStore(s => s.settings.animStyle)
   const anim = useTransitionAnim(tab, TABS.map(t => t.id), animStyle)
   const flight = d.kind === 'flight'
-  const map = flight ? dutyMap(d) : null
+  const map = useMemo(() => (flight ? dutyMap(d) : null), [flight, d]) // kept: a new one draws the map again
   const ftl = master && flight ? dutyFtl(r, d) : null
   const tabs = TABS.filter(t => t.id === 'times' || (t.id === 'limits' ? ftl : d.crew.length > 0)).map(t => (t.id === 'times' && !flight ? { ...t, label: 'DUTY' } : t))
   return (
@@ -147,7 +156,7 @@ function Duty({ r, d, master, named }) {
         <div style={{ ...body, color: 'var(--cp-red)', marginBottom: 6 }}>The roster marks this "{d.code}": check it with crewing. It is not counted as a free day.</div>
       )}
       {tabs.length > 1 && <div className="cp-duty-tabs"><ModeStrip options={tabs} value={tab} onChange={pick} marginBottom={12} /></div>}
-      <div ref={box} style={{ overflowX: 'clip', minHeight }}>
+      <div ref={box} style={{ overflow: 'clip', minHeight }}>
         <div key={tab} className={anim.className} style={anim.style}>
           {tab === 'times' ? <Times r={r} d={d} numbered={!!map} /> : tab === 'limits' ? <Limits f={ftl} /> : <Crew crew={d.crew} />}
         </div>
@@ -164,15 +173,16 @@ export default function DutyDetail({ detail, onClose }) {
   const lead = cell?.duties.find(d => d.kind === cell.kind)
   const place = layover ? cell.at : lead?.kind === 'flight' && destOf(r, lead)
   const date = cell && `${dowOf(cell.date)} ${shortDate(cell.date)}`
-  const facts = cell && [date, layover ? 'Layover' : lead && BUSY_KINDS.has(lead.kind) && lead.code, lead?.sectors[0]?.ac, firstName(r.person?.name)]
+  const title = cell && (place ? cityOfIata(place) : KIND_LABEL[cell.kind] === '—' ? date : KIND_LABEL[colorKind(cell.kind, lead?.code)])
+  const facts = cell && [title !== date && date, layover ? 'Layover' : lead && BUSY_KINDS.has(lead.kind) && lead.code, lead?.sectors[0]?.ac, r.person?.name]
   return (
     <Sheet open={!!detail} onClose={onClose} large
-      title={cell ? (place ? cityOfIata(place) : KIND_LABEL[cell.kind] === '—' ? date : KIND_LABEL[colorKind(cell.kind, lead?.code)]).toUpperCase() : ''}
+      title={title ? title.toUpperCase() : ''}
       subtitle={cell ? facts.filter(Boolean).join(' · ').toUpperCase() : ''}>
       <div style={{ fontFamily: 'var(--cb-font-mono)', letterSpacing: 0, color: 'var(--cp-txt)' }}>
         {cell && !layover && cell.duties.length === 0 && <div style={{ ...body, color: 'var(--cp-dim)' }}>No duty on this day.</div>}
         {layover && <div style={{ ...body, fontSize: 13, marginBottom: 14 }}>Layover in {cityOfIata(cell.at)}{cell.landed ? `, landed ${cell.landed} local` : ''}.</div>}
-        {cell?.duties.map((d, i) => <Duty key={i} r={r} d={d} master={master} named={cell.duties.length > 1} />)}
+        {cell?.duties.map((d, i) => <Duty key={`${rec.id}|${d.report}|${i}`} r={r} d={d} master={master} named={cell.duties.length > 1} />)}
         {cell?.stay && <div style={{ ...body, fontSize: 13, marginTop: -6 }}>Night stop in {cityOfIata(cell.stay)}.</div>}
       </div>
     </Sheet>

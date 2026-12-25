@@ -6,8 +6,7 @@ import { Fade } from './ui'
 const keycap = (on, square, tone) => ({
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, minWidth: 0, flexShrink: 0, padding: 0, borderRadius: square ? 4 : '50%', boxShadow: 'var(--cp-key)',
   ...(tone && {
-    border: `2px solid color-mix(in srgb, ${tone} ${on ? 100 : 40}%, var(--cp-bg2))`, background: `color-mix(in srgb, ${tone} ${on ? 30 : 16}%, var(--cp-bg2))`, color: `color-mix(in srgb, ${tone} 78%, var(--cp-txt))`,
-    transition: 'border-color var(--cp-dur) var(--cb-ease), background-color var(--cp-dur) var(--cb-ease)',
+    border: `2px solid color-mix(in srgb, ${tone} ${on ? 100 : 40}%, var(--cp-bg2))`, background: `color-mix(in srgb, ${tone} ${on ? 30 : 16}%, var(--cp-bg2))`, color: `color-mix(in srgb, ${tone} 50%, var(--cp-txt))`,
   }),
 })
 const QR = 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 20h1M17 20v1M20 14v3'

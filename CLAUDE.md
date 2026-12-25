@@ -468,15 +468,16 @@ when asked. The service worker caches aggressively; users get an update prompt
   import so the main bundle stays light). UI: header (no clock), then tabs ROSTER / STATISTICS / QUALIFICATIONS via `ModeStrip`. Add roster is an icon button: in the title bar on a phone,
   right of the month selector on an upright tablet, and a dashed ADD ROSTER button under the crew list in side mode
   (hide / show crew is a slim handle on the list's edge). The ROSTER tab is
-  the month strip (`MonthStrip.jsx`, `monthDays`: a bar a day of the picked month, the master's), the crew list (`CrewList.jsx`: the master's live card,
+  the month strip (`MonthStrip.jsx`, `monthDays`: a bar a day of the picked month, the master's; folded away in a month they have no roster for; a phone numbers only 1, 5, 10 … and today), the crew list (`CrewList.jsx`: the master's live card,
   then one slim row a person in `order`; ▶ opens the details with the ⋮ menu: make master / calendar file / remove; tap a row = move to front and compare) and the month table. "Side" mode (module ≥ 820px, landscape, over 500px high) puts the list left of
   the table with the hide / show crew handle (saved per device, `cp_roster_crew_hidden`); hidden, the table shows as many as all 10 and its column
   headings carry status and countdown. Otherwise the list sits above the table (first 4 + ALL n). A block reads route, then times and flight number
-  (`blockText` in `rosterUi.js`); columns under 170px (`smallColumns`) leave the number out, under 130px (`narrowColumns`) they use three short lines.
+  (`blockText` in `rosterUi.js`); columns under 170px (`smallColumns`) leave the number out, under 130px (`narrowColumns`) they use short lines ("Off 06:00", "↓ SYD 08:00") and the number gets its own, except on a phone, which never shows it.
   **Phone (module under 600px wide, not side mode)** — no crew list: ONE live card (`PhoneCard`) and two columns, you and one other person. The second heading (`SwapHead.jsx`)
   is that person's large face, then everyone else as small overlapped faces in two rows. Tap the large face = the next person and their live card, tap your
-  own face = your live card (a coloured line marks whose card shows), tap the small faces = the full list (`CrewPick`). The large face trades
-  places with the small one. Who is picked is local state only: not saved, not synced, and it does not change `order`. The page is at least screen-high so the table
+  own face = your live card (a coloured line marks whose card shows), tap the small faces = the full list (`CrewPick`, full screen). The small faces
+  are EVERYONE else, also those without a roster in the months shown, so nobody is out of reach. The large face trades
+  places with the small one (`spots` is read before React moves them, so a quick second tap carries on from there). Who is picked is local state only: not saved, not synced, and it does not change `order`. The page is at least screen-high so the table
   (and the side list) scroll inside (`.cp-roster-page` in index.css; a phone held sideways keeps a nearly full-screen table). `App.jsx` lets
   `<main>` grow to 1600px for this tool only. Text uses the app's mono font at weight 500 and the 9px dim
   uppercase labels; avatars are 16x16 pixel faces from a hash of the staff number (`pixelAvatar.js`, palette is artwork, not theme);
@@ -490,6 +491,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   written once (`tripRows` gives each row's `up` / `down` / `label`; a row edge that is `open` is dashed: the trip goes on outside the table). Today is a grey band.
   City names come from `cityOfIata`; its `CITY` list corrects airports the database files under a nearby town (KUL Sepang, DPS Kuta).
   Deadhead legs are named on their own `DH AAA-BBB` chip.
+  Live cards are `cp-card-bg3 cp-roster-live`: they follow Card style, but Glass leaves out the blur there, which would trap
+  the ⋮ menu's tap-outside layer inside the card. Dim text on a card or on today's band is `--cp-muted`, not `--cp-dim`.
   Table only: statistics, the crew list and the widget still go by duty.
   The table is continuous: it runs from the picked month through `settings.rosterMonths` months (1-6, default 2, Settings → Modules →
   Roster; `monthWindow` / `windowDates` in `rosterMonths.js`), one column a person (all their months merged, `has(date)` says which
@@ -519,7 +522,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   no menu, own rosters untouched. The owner is whoever backs up under the code; anyone holding the code can also see its duty logs.
   **Duty window (`DutyDetail.jsx`, `utils/rosterMap.js`)** — titled with the destination city (`destOf`). A flight duty starts with its route on the Briefing's `CartoRouteMap`
   (`legs` = sector numbers, `lineColor`, `still` = no gestures, so a finger scrolls the window); offline it offers the outline map. Under it the
-  tabs FLIGHT / LIMITS / CREW. Local station time is large and white; UTC is always a small gold outlined tag that says UTC.
+  tabs FLIGHT / LIMITS / CREW (the window grows to a taller tab and never shrinks back). Local station time is large and white; UTC is always a small gold outlined tag that says UTC.
   The roster does not create or open duty logs. **Qualifications** (`ExpiryTab.jsx`, `utils/expiry.js`, stored as `expiry`): added in
   a window (16 full-name items in `utils/expiryItems.js`, or your own); an empty date = no expiry, listed last. A year calendar
   (‹ year › centred; 12 month boxes in one row from 640px, else two rows of 6; tiny `ExpiryIcon`s, each kind its own colour, in a box of the urgency colour; opens on the year of the earliest expiry) jumps to and

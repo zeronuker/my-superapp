@@ -34,12 +34,14 @@ const Moon = () => <svg width="10" height="10" viewBox="0 0 12 12" fill="current
 // One person's day. A duty is a tinted tile, a free day plain text. `trip` (tripRows) puts one thin frame round the days of a trip:
 // filled = flying, empty = away, with the city written in the gap. Rows touch, so the frame runs on from row to row;
 // `under` = the row above ends in a night's line, half of which hangs into this one.
-function Cell({ rec, cell, trip = {}, under, blank, master, narrow, small, leaving, onOpen }) {
+function Cell({ rec, cell, trip = {}, under, blank, today, master, narrow, small, phone, leaving, onOpen }) {
   const kind = cellColorKind(cell)
   const color = KIND_COLOR[kind]
   const away = cell.kind === 'layover'
   const quiet = blank || (!away && isQuiet(cell))
-  const [top, ...rest] = blank ? ['No roster'] : blockText(rec, cell, narrow)
+  const [top, ...lines] = blank ? ['No roster'] : blockText(rec, cell, narrow)
+  // a phone leaves the flight number to the duty window, however slim its columns
+  const rest = phone && narrow ? lines.filter((text, i) => i === 0 || text.startsWith('DH ')) : lines
   const { up, down } = trip
   const label = trip.label ?? (away && !up && !down ? { port: cell.at, place: 'mid' } : null)
   const night = !away && label?.place === 'seam'
@@ -71,7 +73,7 @@ function Cell({ rec, cell, trip = {}, under, blank, master, narrow, small, leavi
           flex: 1, minHeight: narrow ? 46 : 42, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1, padding: `2px ${px}px`, boxSizing: 'border-box',
           ...(quiet ? {} : { borderRadius: round(up === 'join', down === 'join' || label?.place === 'end'), background: `color-mix(in srgb, ${color} var(${master ? '--cp-tile' : '--cp-tile-soft'}), var(--cp-bg2))` }),
         }}>
-          <span style={{ ...cut, ...(quiet ? { fontSize: narrow ? 10 : 12, color: 'var(--cp-dim)' } : { fontSize: narrow ? 11 : master && !small ? 14 : 12.5, fontWeight: master ? 700 : 500 }) }}>{top}</span>
+          <span style={{ ...cut, ...(quiet ? { fontSize: narrow ? 10 : 12, color: today ? 'var(--cp-muted)' : 'var(--cp-dim)' } : { fontSize: narrow ? 11 : master && !small ? 14 : 12.5, fontWeight: master ? 700 : 500 }) }}>{top}</span>
           {rest.map((text, i) => (/^DH /.test(text)
             ? <span key={i} style={{ ...cut, alignSelf: 'flex-start', maxWidth: '100%', boxSizing: 'border-box', marginTop: 2, padding: '0 5px', fontSize: narrow ? 9 : 10, color: 'var(--cp-muted)', border: '1px solid var(--cp-border)', borderRadius: 4 }}>{text}</span>
             : <span key={i} style={{ ...cut, fontSize: narrow ? 9.5 : 11, letterSpacing: narrow ? '-0.045em' : undefined, color: 'var(--cp-muted)' }}>{small ? text.split(' · ')[0] : text}</span>))}
@@ -85,7 +87,7 @@ function Cell({ rec, cell, trip = {}, under, blank, master, narrow, small, leavi
     </>
   )
   return cell.duties.length > 0 || away
-    ? <button type="button" data-col={rec.id} onClick={() => onOpen(rec, cell)} aria-label={away ? `Layover in ${cityOfIata(cell.at)}` : undefined} className={`cp-roster-block${leaving ? LEAVING : ''}`} style={{ ...style, cursor: 'pointer' }}>{inner}</button>
+    ? <button type="button" data-col={rec.id} onClick={() => onOpen(rec, cell)} aria-label={away ? `Layover in ${cityOfIata(cell.at)}${nights ? `, ${nights}` : ''}` : undefined} className={`cp-roster-block${leaving ? LEAVING : ''}`} style={{ ...style, cursor: 'pointer' }}>{inner}</button>
     : <div data-col={rec.id} className={leaving ? LEAVING : undefined} style={style}>{inner}</div>
 }
 
@@ -214,27 +216,28 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
   const heading = new Set(dates.filter((d, i) => starts(d) && d.slice(0, 7) !== dates[i - 1]?.slice(0, 7)))
   const views = recs.map(rec => dates.map(date => dayView(rec.roster, date)))
   const trips = recs.map((rec, i) => tripRows(rec.roster, views[i], heading))
-  // the entrance goes row by row, but the rows of a trip rise together: its frame never comes apart
+  // the entrance goes row by row for the first 14, but the rows of a trip rise together: its frame never comes apart
   let step = -1
   const steps = dates.map((date, at) => {
     if (at < (riseFrom ?? Infinity)) return -1
     if (step < 0 || !trips.some(t => t.get(date)?.up === 'join')) step++
     return step
   })
+  const lastStep = steps[(riseFrom ?? 0) + 13] ?? Infinity
   const row = (date, at) => {
     const cells = views.map(v => v[at])
     const allFree = n > 1 && cells.every((c, i) => !c.busy && recs[i].has(date))
     const today = date === todayIso
     const weekend = ['Sat', 'Sun'].includes(dowOf(date))
-    const rises = steps[at] >= 0 && at - riseFrom < 14
+    const rises = steps[at] >= 0 && steps[at] <= lastStep
     return (
       <div key={date} data-date={date} className={rises ? 'cp-roster-rise' : undefined} style={{
         ...(rises ? { '--rise-i': steps[at] } : {}), display: 'grid', gridTemplateColumns: allFree ? `${dateCol}px minmax(0, 1fr)` : grid, columnGap: gap, alignItems: 'stretch',
-        borderRadius: 4, background: today ? 'color-mix(in srgb, var(--cp-today) 8%, transparent)' : undefined,
+        borderRadius: 4, background: today ? 'color-mix(in srgb, var(--cp-today) 5%, transparent)' : undefined,
       }}>
         <div style={{ fontFamily: 'var(--cb-font-mono)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', letterSpacing: 0 }}>
           <div style={{ fontSize: 16, lineHeight: 1.3, fontWeight: today ? 700 : 500, ...(today ? { background: 'var(--cp-today)', color: 'var(--cp-bg2)', borderRadius: 4, padding: '0 5px' } : { color: weekend ? 'var(--cp-weekend)' : 'var(--cp-txt)' }) }}>{dayNum(date)}</div>
-          <div style={{ fontSize: 9.5, letterSpacing: '0.06em', color: weekend ? 'var(--cp-weekend)' : 'var(--cp-dim)' }}>{today ? 'TODAY' : dowOf(date).toUpperCase()}</div>
+          <div style={{ fontSize: 9.5, letterSpacing: '0.06em', color: weekend ? 'var(--cp-weekend)' : today ? 'var(--cp-muted)' : 'var(--cp-dim)' }}>{today ? 'TODAY' : dowOf(date).toUpperCase()}</div>
           {!today && !date.startsWith(month) && !starts(date) && <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--cp-dim)' }}>{shortDate(date).split(' ')[1].toUpperCase()}</div>}
         </div>
         {allFree
@@ -242,7 +245,7 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
               {n === 2 ? 'Both free' : 'All free'}
             </div>
           : recs.map((rec, i) => <Cell key={rec.id} rec={rec} cell={cells[i]} trip={trips[i].get(date)} under={views[i][at - 1]?.kind !== 'layover' && trips[i].get(dates[at - 1])?.label?.place === 'seam'}
-              blank={headed && !cells[i].busy && !rec.has(date)} master={rec.id === masterId} narrow={narrow} small={small} leaving={leavingIds.includes(rec.id)} onOpen={onOpen} />)}
+              blank={headed && !cells[i].busy && !rec.has(date)} master={rec.id === masterId} today={today} narrow={narrow} small={small} phone={!!swap} leaving={leavingIds.includes(rec.id)} onOpen={onOpen} />)}
       </div>
     )
   }
@@ -261,7 +264,7 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
               </button>
             )}
           </span>
-          {swap ? <SwapHead {...swap} /> : recs.map(rec => {
+          {swap ? <SwapHead {...swap} narrow={narrow} /> : recs.map(rec => {
             const master = rec.id === masterId
             const p = rec.roster.person ?? {}
             return (

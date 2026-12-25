@@ -29,8 +29,10 @@ describe('blockText', () => {
   it('a day an earlier duty only ends on is quiet: off after it, or where they landed', () => {
     const day = roster => { const cell = dayView(roster, '2026-12-22'); return [isQuiet(cell), blockText({ roster }, cell)] }
     expect(day(rec.roster)).toEqual([true, ['Lands SYD 08:00']])
+    expect(blockText(rec, dayView(rec.roster, '2026-12-22'), true)).toEqual(['↓ SYD 08:00'])
     const night = { person: { base: 'KUL' }, duties: [{ ...free('2026-12-21', 'standby'), report: '2026-12-21T09:00:00Z', release: '2026-12-21T19:00:00Z' }, free('2026-12-22', 'off')] }
     expect(day(night)).toEqual([true, ['Off after 03:00']])
+    expect(blockText({ roster: night }, dayView(night, '2026-12-22'), true)).toEqual(['Off 03:00'])
   })
   it('gives one word for a free day', () => {
     const say = kind => { const roster = { person: { base: 'KUL' }, duties: [free('2026-12-25', kind)] }; return blockText({ roster }, dayView(roster, '2026-12-25')) }

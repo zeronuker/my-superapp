@@ -71,7 +71,7 @@ const FREE_TEXT = { off: 'Off', leave: 'Leave', ro: 'Request off', none: '—' }
 export const isQuiet = cell => !cell.legs && !(cell.busy && cell.own.length > 0)
 
 /** What one month-table day says, as lines. Times are local station times, as the roster prints them.
- *  `narrow`: a flight's number gets a line of its own. A layover day says nothing: its trip names the city. */
+ *  `narrow`: shorter words, and a flight's number gets a line of its own. A layover day says nothing: its trip names the city. */
 export function blockText(rec, cell, narrow = false) {
   const r = rec.roster
   if (cell.kind === 'layover') return []
@@ -82,7 +82,8 @@ export function blockText(rec, cell, narrow = false) {
   if (!cell.own.length) {
     // an earlier day's duty ends today: free from then, unless a flight only brought them to another station
     const last = lead.sectors[lead.sectors.length - 1]
-    return [last && last.to !== r.person?.base ? `Lands ${last.to} ${last.arrLocal.time}` : `Off after ${end}`]
+    if (last && last.to !== r.person?.base) return [`${narrow ? '↓' : 'Lands'} ${last.to} ${last.arrLocal.time}`]
+    return [narrow ? `Off ${end}` : `Off after ${end}`]
   }
   const start = hm(lead.report, reportTz(r, lead))
   // the report is today and it leaves after midnight

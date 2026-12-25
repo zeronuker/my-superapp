@@ -109,7 +109,7 @@ export default function RosterModule() {
   const lowLandscape = useMedia('(orientation: landscape) and (max-height: 500px)')
   const [leavingCols, setLeavingCols] = useState([]) // columns fading out before the crew list comes back
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(HIDDEN_KEY) === '1' } catch (_) { return false } })
-  const [openRows, setOpenRows] = useState({}) // record id -> details open
+  const [openRows, setOpenRows] = useState({}) // person -> details open
   const [all, setAll] = useState(false)
   // a phone shows one other person and one live card at a time. For this visit only: never the stored order, which is backed up
   const [otherKey, setOtherKey] = useState(null) // whose roster is beside the master's; null: the first
@@ -226,6 +226,8 @@ export default function RosterModule() {
     const has = inWindow(recs)
     return { id: has[0].id, roster: mergeMonths(recs), has: date => recs.some(r => covers(r.roster, date)) }
   }
+  // the strip is about the month picked: a master whose first roster here is a later month has none
+  const strip = master?.roster.month === month ? master : null
   // the crew list shows everyone, and what they are doing now whichever month is shown
   const crew = people.map(recs => ({ ...(ofMonth(recs) ?? recs[recs.length - 1]), roster: mergeMonths(recs) }))
   const side = landscape && width >= 820 // the crew list beside the month
@@ -294,7 +296,8 @@ export default function RosterModule() {
     if (rec !== crew[0]) setOtherKey(key)
   }
   const heads = swap && main ? {
-    me: master && face(people[0]), people: others.map(face), current: compared[0] && face(compared[0]), live: personKey(liveNow.roster),
+    me: master && face(people[0]), people: (master ? people.slice(1) : people).map(face), current: compared[0] && face(compared[0]), live: personKey(liveNow.roster),
+    leaving: records[leavingId] && personKey(records[leavingId].roster),
     onMe: () => setLiveKey(null), onNext: nextPerson, onList: () => setListing(true),
   } : null
 
@@ -447,7 +450,11 @@ export default function RosterModule() {
           NO {monthsText.toUpperCase()} ROSTER FOR {own.roster.person?.name} (MASTER)
         </Fade>
         <div key={screen} className={`cp-roster-tab ${screenAnim.className}`} style={screenAnim.style}>
-          {shownTab === 'roster' && width !== null && master && <MonthStrip key={`${main.id}${month}`} roster={master.roster} todayIso={todayIso} wide={!swap} />}
+          {shownTab === 'roster' && width !== null && (
+            <Collapse open={!!strip} style={{ margin: '0 -4px' }}>{/* room at the sides for today's outline */}
+              {strip && <div style={{ padding: '0 4px' }}><MonthStrip key={`${main.id}${month}`} roster={strip.roster} todayIso={todayIso} wide={!swap} /></div>}
+            </Collapse>
+          )}
           {shownTab === 'roster' && width !== null && (
             <div className={`cp-roster-body${side ? ' is-side' : ''}`}>
               {side ? (
@@ -475,7 +482,7 @@ export default function RosterModule() {
         note={files[removingExp] ? 'Its attached file is deleted too. This cannot be undone.' : undefined}
         onConfirm={() => confirmRemoveExpiry(removingExp)} onCancel={() => setRemovingExp(null)} />
       <DutyDetail detail={detail} onClose={() => setDetail(null)} />
-      <Sheet open={listing} onClose={() => setListing(false)} title="CREW"><CrewPick people={crew} colorOf={colorOf} nowMs={nowMs} shown={recs.map(r => r.id)} onPick={pickPerson} /></Sheet>
+      <Sheet open={listing} onClose={() => setListing(false)} title="CREW" large><CrewPick people={crew} colorOf={colorOf} nowMs={nowMs} shown={recs.map(r => r.id)} onPick={pickPerson} /></Sheet>
       {codeWindows}
       <ImportSheet results={results} onClose={() => setResults(null)} />
       <ConfirmDeleteModal open={!!replacing?.open} title={replacing?.title} name={replacing?.name} action="Replace"
