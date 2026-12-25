@@ -1,6 +1,6 @@
 // Roster storage on the device: IndexedDB, same commit-confirmed approach as briefingStorage.js.
 // 'rosters' holds one record per person-month ({ id, roster, pdf, addedAt }); 'meta' holds the
-// strip order + master and the expiry list ({ k, ...value }).
+// strip order + master, the expiry list and each qualification's attached file ({ k, ...value }).
 const DB_NAME = 'cb-rosters'
 const ROSTERS = 'rosters'
 const META = 'meta'
@@ -39,4 +39,6 @@ export const rosterDb = {
   remove: id => run(ROSTERS, 'readwrite', s => s.delete(id)),
   getMeta: k => run(META, 'readonly', s => s.get(k)).then(v => v ?? null),
   putMeta: (k, value) => run(META, 'readwrite', s => s.put({ ...value, k })),
+  metaKeys: () => run(META, 'readonly', s => s.getAllKeys()),
+  removeMeta: k => run(META, 'readwrite', s => s.delete(k)),
 }

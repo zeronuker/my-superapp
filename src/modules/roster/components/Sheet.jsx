@@ -7,14 +7,15 @@ import ChamferFrame from '@brand/ChamferFrame'
 const mono = 'var(--cb-font-mono)'
 
 // A centred window over a dimmed backdrop (same enter/exit as ConfirmDeleteModal). Closes on a tap outside or on CLOSE.
+// `footer` = the window's own buttons, in place of CLOSE.
 // `large`: the kit's Window kind for long content: full screen on a phone, Tourney title, ✕ top right.
-export default function Sheet({ open, title, subtitle, onClose, children, maxWidth = 460, large }) {
+export default function Sheet({ open, title, subtitle, onClose, children, footer, maxWidth = 460, large }) {
   const presence = usePresence(open)
   useScrollLock(presence.mounted)
   // the caller has usually cleared its data by the time the window closes: it leaves with what it last showed
   const last = useRef({})
-  if (open) last.current = { title, subtitle, children }
-  const shown = open ? { title, subtitle, children } : last.current
+  if (open) last.current = { title, subtitle, children, footer }
+  const shown = open ? { title, subtitle, children, footer } : last.current
   if (!presence.mounted) return null
   return createPortal(
     <div className={`cp-backdrop-in${large ? ' cp-win-back' : ''}${presence.closing ? ' is-closing' : ''}`} onClick={onClose} style={{
@@ -31,7 +32,8 @@ export default function Sheet({ open, title, subtitle, onClose, children, maxWid
           {large && <button type="button" onClick={onClose} aria-label="Close" className="cp-btn" style={{ boxShadow: 'var(--cp-key)', width: 38, height: 38, minWidth: 0, padding: 0, flexShrink: 0, fontSize: 16 }}>✕</button>}
         </div>
         <div style={{ overflowY: 'auto', minHeight: 0, flex: 1, fontFamily: 'var(--cb-font-mono)', letterSpacing: '0.04em' }}>{shown.children}</div>
-        {!large && <button onClick={onClose} className="cp-btn" style={{ marginTop: 12, alignSelf: 'stretch', boxShadow: 'var(--cp-key)', letterSpacing: '0.1em' }}>CLOSE</button>}
+        {shown.footer}
+        {!large && !shown.footer && <button onClick={onClose} className="cp-btn" style={{ marginTop: 12, alignSelf: 'stretch', boxShadow: 'var(--cp-key)', letterSpacing: '0.1em' }}>CLOSE</button>}
       </ChamferFrame>
     </div>,
     document.body,

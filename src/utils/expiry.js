@@ -17,7 +17,7 @@ export const sortByDate = list => [...list].sort((a, b) => at(a).localeCompare(a
 /** '' when it has a name and a date (or never expires), else the message to show under the form. */
 export function expiryError(text, date, noExpiry = false) {
   if (!String(text).trim()) return 'Enter what expires.'
-  if (!date && !noExpiry) return 'Pick the expiry date, or choose No expiry.'
+  if (!date && !noExpiry) return 'Pick the expiry date, or choose Never.'
   return ''
 }
 
@@ -29,6 +29,14 @@ export function leftText(days) {
   if (n < 730) { const m = Math.floor(n / 30.44); return past ? [`${m}M`, 'AGO'] : [String(m), 'MTHS'] }
   const y = (n / 365).toFixed(1)
   return past ? [`${y}Y`, 'AGO'] : [y, 'YRS']
+}
+
+const WORDS = { DAY: 'day', DAYS: 'days', MTHS: 'months', YRS: 'years' }
+/** The same time as a sentence, for the window: '3.4 years left', 'Expires today', 'Expired 13 days ago'. */
+export function leftLine(days) {
+  if (days === 0) return 'Expires today'
+  const [n, unit] = leftText(Math.abs(days))
+  return days < 0 ? `Expired ${n} ${WORDS[unit]} ago` : `${n} ${WORDS[unit]} left`
 }
 
 /** The 12 months of a year, January first, each with what expires in it, soonest first. */

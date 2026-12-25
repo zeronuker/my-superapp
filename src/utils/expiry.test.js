@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { daysLeft, band, yearShare, sortByDate, expiryError, leftText, yearMonths, calendarYears } from './expiry.js'
+import { daysLeft, band, yearShare, sortByDate, expiryError, leftText, leftLine, yearMonths, calendarYears } from './expiry.js'
 
 describe('expiry', () => {
   it('counts days and bands them', () => {
@@ -45,5 +45,16 @@ describe('year calendar', () => {
   it('opens on the year of the earliest expiry', () => {
     expect(calendarYears(list, today)).toEqual({ first: 2026, last: 2030, open: 2026 })
     expect(calendarYears([], today)).toEqual({ first: 2026, last: 2026, open: 2026 })
+  })
+})
+
+describe('leftLine', () => {
+  it('says the time left, or since, in words', () => {
+    expect(leftLine(1241)).toBe('3.4 years left')
+    expect(leftLine(189)).toBe('6 months left')
+    expect(leftLine(1)).toBe('1 day left')
+    expect(leftLine(0)).toBe('Expires today')
+    expect(leftLine(-1)).toBe('Expired 1 day ago')
+    expect(leftLine(-200)).toBe('Expired 6 months ago')
   })
 })

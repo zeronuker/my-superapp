@@ -30,7 +30,7 @@ export function itemsToLines(items) {
     .filter(Boolean)
 }
 
-async function openPdf(buffer) {
+export async function openPdf(buffer) {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.min.mjs')
   const { default: workerSrc } = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
   pdfjs.GlobalWorkerOptions.workerSrc = workerSrc

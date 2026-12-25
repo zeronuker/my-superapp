@@ -87,7 +87,7 @@ function useNow(ms = 15000) {
 }
 
 export default function RosterModule() {
-  const { ready, records, order, masterId, loadError, load, importFiles, bringToFront, makeMaster, remove, expiry, addExpiry, updateExpiry, removeExpiry } = useRosterStore()
+  const { ready, records, order, masterId, loadError, load, importFiles, bringToFront, makeMaster, remove, expiry, addExpiry, updateExpiry, removeExpiry, files, setFile } = useRosterStore()
   const [tab, setTab] = useState('roster')
   const span = useCalculatorStore(s => s.settings.rosterMonths)
   const animStyle = useCalculatorStore(s => s.settings.animStyle)
@@ -437,11 +437,12 @@ export default function RosterModule() {
           )}
           {shownTab === 'stats' && width !== null && <StatsTab key={master.id} rec={master} todayIso={todayIso} nowMs={nowMs} wide={width >= STATS_TWO_PX}
             onOpen={(rec, cell) => setDetail({ rec, cell, master: true })} />}
-          {shownTab === 'expiry' && <ExpiryTab animStyle={animStyle} slot={titleSlot} wide={width >= STATS_TWO_PX} list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onUpdate={updateExpiry} onRemove={setRemovingExp} />}
+          {shownTab === 'expiry' && <ExpiryTab animStyle={animStyle} slot={titleSlot} wide={width >= STATS_TWO_PX} list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onUpdate={updateExpiry} files={files} onFile={setFile} onRemove={setRemovingExp} />}
         </div>
       </div>
       {syncLine}
       <ConfirmDeleteModal open={!!removingExp} what="qualification" name={(() => { const e = expiry.find(x => x.id === removingExp); return e && qualName(e) })()}
+        note={files[removingExp] ? 'Its attached file is deleted too. This cannot be undone.' : undefined}
         onConfirm={() => confirmRemoveExpiry(removingExp)} onCancel={() => setRemovingExp(null)} />
       <DutyDetail detail={detail} onClose={() => setDetail(null)} />
       {codeWindows}

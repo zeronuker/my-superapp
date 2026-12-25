@@ -8,15 +8,15 @@ const mono = 'var(--cb-font-mono)'
 
 // Styled replacement for window.confirm on delete buttons. Portalled to <body>
 // so it centres on the screen, not on a transformed page ancestor.
-// `what` is the noun shown in the title ("briefing", "log"); `name` is optional detail.
-export default function ConfirmDeleteModal({ open, what, name, onConfirm, onCancel, title, action = 'Delete' }) {
+// `what` is the noun shown in the title ("briefing", "log"); `name` is optional detail; `note` = what it does, in place of the usual line.
+export default function ConfirmDeleteModal({ open, what, name, onConfirm, onCancel, title, action = 'Delete', note = 'This cannot be undone.' }) {
   const presence = usePresence(open)
   useScrollLock(presence.mounted)
   // keeps its wording while it closes, when the caller has already cleared what it was about
   const last = useRef({})
-  if (open) last.current = { what, name, title, action }
+  if (open) last.current = { what, name, title, action, note }
   if (!presence.mounted) return null
-  const shown = open ? { what, name, title, action } : last.current
+  const shown = open ? { what, name, title, action, note } : last.current
 
   return createPortal(
     <div className={`cp-backdrop-in${presence.closing ? ' is-closing' : ''}`} onClick={onCancel} style={{
@@ -30,7 +30,7 @@ export default function ConfirmDeleteModal({ open, what, name, onConfirm, onCanc
         </div>
         <div style={{ fontSize: 12, color: 'var(--cp-dim)', lineHeight: 1.5, marginBottom: 18 }}>
           {shown.name && <div style={{ fontFamily: 'var(--cb-font-mono)', color: 'var(--cp-txt)', marginBottom: 4, wordBreak: 'break-word' }}>{shown.name}</div>}
-          This cannot be undone.
+          {shown.note}
         </div>
         {/* Cancel on the left, the action on the right (DESIGN.md) */}
         <div style={{ display: 'flex', gap: 8 }}>

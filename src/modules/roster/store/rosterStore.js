@@ -13,19 +13,24 @@ export const rosterId = r => `${r.airline}:${r.person?.staffNo || r.person?.name
 const saveOrder = (s) => rosterDb.putMeta('order', { ids: s.order, masterId: s.masterId }).catch(() => {})
 const saveSync = (s) => rosterDb.putMeta('sync', { at: s.settingsAt, removed: s.removed }).catch(() => {})
 
+// A qualification's attached file is kept under this key, on this device only: it is never part of the backup.
+const FILE = 'file:'
+export const fileKey = id => FILE + id
+
 export const useRosterStore = create((set, get) => ({
   ready: false,
   records: {},      // id -> { id, roster, pdf, addedAt }
   order: [],        // ids of the rosters beside the master, first = nearest the master
   masterId: null,
   expiry: [],       // [{ id, text, date }] — the user's own list, typed by hand
+  files: {},        // qualification id -> true if a file is attached on this device
   settingsAt: 0,
   removed: {},
   loadError: null,
 
   async load() {
     try {
-      const [all, order, expiry, sync] = await Promise.all([rosterDb.getAll(), rosterDb.getMeta('order'), rosterDb.getMeta('expiry'), rosterDb.getMeta('sync')])
+      const [all, order, expiry, sync, keys] = await Promise.all([rosterDb.getAll(), rosterDb.getMeta('order'), rosterDb.getMeta('expiry'), rosterDb.getMeta('sync'), rosterDb.metaKeys()])
       // a parser fix since this roster was stored: read its saved PDF again
       const fresh = await Promise.all(all.map(async rec => {
         if (rec.v === PARSER_VERSION || !rec.pdf) return rec
@@ -46,7 +51,7 @@ export const useRosterStore = create((set, get) => ({
       for (const rec of giveColors([masterId, ...kept, ...rest].filter(Boolean).map(id => records[id]))) {
         if (rec !== records[rec.id]) { records[rec.id] = rec; await rosterDb.put(rec) }
       }
-      set({ ready: true, records, masterId, order: [...kept, ...rest], expiry: expiry?.list ?? [], settingsAt: sync?.at ?? 0, removed: sync?.removed ?? {} })
+      set({ ready: true, records, masterId, order: [...kept, ...rest], expiry: expiry?.list ?? [], files: Object.fromEntries(keys.filter(k => k.startsWith(FILE)).map(k => [k.slice(FILE.length), true])), settingsAt: sync?.at ?? 0, removed: sync?.removed ?? {} })
     } catch (e) {
       set({ ready: true, loadError: e.message || 'Could not open the roster storage on this device.' })
     }
@@ -112,6 +117,8 @@ export const useRosterStore = create((set, get) => ({
     const s = get()
     saveOrder(s); saveSync(s)
     rosterDb.putMeta('expiry', { list: s.expiry }).catch(() => {})
+    // a qualification deleted on another device takes its file here with it
+    for (const id of Object.keys(s.files)) if (!s.expiry.some(e => e.id === id)) s.setFile(id, null).catch(() => {})
   },
 
   /** Tap on a roster in the strip: it moves to the front of the others, so it is compared with the master. */
@@ -135,6 +142,7 @@ export const useRosterStore = create((set, get) => ({
     set(st => ({ expiry: [...st.expiry, entry], settingsAt: Date.now() }))
     rosterDb.putMeta('expiry', { list: get().expiry }).catch(() => {})
     saveSync(get())
+    return entry.id
   },
 
   updateExpiry(id, text, date, item) {
@@ -148,6 +156,19 @@ export const useRosterStore = create((set, get) => ({
     set(st => ({ expiry: st.expiry.filter(e => e.id !== id), settingsAt: Date.now() }))
     rosterDb.putMeta('expiry', { list: get().expiry }).catch(() => {})
     saveSync(get())
+    if (get().files[id]) get().setFile(id, null).catch(() => {})
+  },
+
+  /** Attach a file ({ type, data }) to a qualification in place of the one it has, or take it off (null). Throws if the device cannot store it. */
+  async setFile(id, file) {
+    if (file) {
+      await rosterDb.putMeta(fileKey(id), file)
+      navigator.storage?.persist?.().catch(() => {}) // ask the browser not to clear the only copy when space runs low
+    } else await rosterDb.removeMeta(fileKey(id))
+    set(st => {
+      const { [id]: _was, ...files } = st.files
+      return { files: file ? { ...files, [id]: true } : files }
+    })
   },
 
   async remove(id) {

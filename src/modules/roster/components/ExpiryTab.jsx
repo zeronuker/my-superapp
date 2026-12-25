@@ -4,12 +4,18 @@ import DatePicker from '@brand/DatePicker'
 import Select from '@brand/Select'
 import ExpiryIcon from './ExpiryIcon'
 import { EXPIRY_ITEMS, EXPIRY_OPTIONS, OTHER, qualName, iconFor } from '../../../utils/expiryItems'
-import { daysLeft, band, yearShare, sortByDate, expiryError, leftText, calendarYears, yearMonths } from '../../../utils/expiry'
+import { daysLeft, band, yearShare, sortByDate, expiryError, leftText, leftLine, calendarYears, yearMonths } from '../../../utils/expiry'
 import { MONTHS } from '../../../utils/rosterMonths'
 import { shortDate } from '../rosterUi'
 import { animDurationMs, useTransitionAnim } from '../../../useTransitionAnim'
 import { Label, Fade } from './ui'
 import Sheet from './Sheet'
+import FileViewer, { FileThumb } from './FileViewer'
+import ConfirmDeleteModal from '../../../components/ConfirmDeleteModal'
+import ModeStrip from '../../../components/ModeStrip'
+import { prepareFile } from '../services/qualFile'
+import { rosterDb } from '../services/rosterStorage'
+import { fileKey } from '../store/rosterStore'
 import Collapse from '../../../components/Collapse'
 import { MenuChip } from '../../../components/LinkChips'
 
@@ -17,6 +23,8 @@ const mono = 'var(--cb-font-mono)'
 const COLOR = { green: 'var(--cp-green)', amber: 'var(--cp-yellow)', red: 'var(--cp-red)', expired: 'var(--cp-red)', none: 'var(--cp-border2)' }
 const GROUPS = [['expired', 'EXPIRED'], ['red', 'WITHIN 30 DAYS'], ['amber', 'WITHIN 90 DAYS'], ['green', 'ALL GOOD'], ['none', 'NO EXPIRY']]
 
+const DANGER = { border: '1px solid var(--cb-danger)', background: 'color-mix(in srgb, var(--cb-danger) 10%, var(--cb-surface-2))', color: 'var(--cb-danger)' }
+const WHEN = [{ id: 'date', label: 'ON A DATE' }, { id: 'never', label: 'NEVER' }]
 const SORTS = [['date', 'Earliest expiry'], ['name', 'A–Z']]
 const SORT_KEY = 'cp_roster_quals_sort'
 
@@ -37,14 +45,18 @@ function Dial({ e, today, color }) {
   )
 }
 
+const Clip = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" /></svg>
+)
+
 // `isNew`: it pops in (one just added or edited); the others are simply there.
-function Card({ e, today, leaving, isNew, onEdit, onRemove }) {
+function Card({ e, today, leaving, isNew, onEdit }) {
   const [pops] = useState(isNew)
   const color = COLOR[bandOf(e, today)]
   const name = qualName(e)
   return (
     <div className={leaving ? 'cp-roster-pop is-closing' : pops ? 'cp-roster-pop' : undefined} style={{
-      display: 'grid', gridTemplateColumns: '46px minmax(0, 1fr) 28px 28px', alignItems: 'center', gap: 10, padding: '8px 10px',
+      display: 'grid', gridTemplateColumns: '46px minmax(0, 1fr) 28px', alignItems: 'center', gap: 10, padding: '8px 10px',
       border: '1px solid var(--cp-border)', borderLeft: `4px solid ${color}`, borderRadius: 4, background: 'var(--cp-bg2)',
     }}>
       <Dial e={e} today={today} color={color} />
@@ -55,7 +67,6 @@ function Card({ e, today, leaving, isNew, onEdit, onRemove }) {
       <button type="button" onClick={() => onEdit(e)} aria-label={`Edit ${name}`} title="Edit" className="cp-btn" style={{ width: 28, height: 28, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5l3.5 3.5" /></svg>
       </button>
-      <button onClick={() => onRemove(e.id)} aria-label={`Remove ${name}`} className="cp-btn" style={{ width: 28, height: 28, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', border: '1px solid color-mix(in srgb, var(--cp-red) 40%, transparent)', background: 'color-mix(in srgb, var(--cp-red) 10%, var(--cb-surface-2))', color: 'var(--cp-red)', fontSize: 12, lineHeight: 1, flexShrink: 0 }}>✕</button>
     </div>
   )
 }
@@ -99,14 +110,25 @@ function YearCalendar({ list, today, wide, onJump }) {
 }
 
 // Your own qualifications and their expiry dates (licence, medical, passport ...), typed in by hand, soonest first.
-export default function ExpiryTab({ list, today, leavingId, onAdd, onUpdate, onRemove, slot, wide, animStyle }) {
+export default function ExpiryTab({ list, today, leavingId, files, onFile, onAdd, onUpdate, onRemove, slot, wide, animStyle }) {
   const [adding, setAdding] = useState(false) // the window is open, to add or to edit
   const [editId, setEditId] = useState(null) // the one being edited; null = a new one
-  const [item, setItem] = useState(EXPIRY_ITEMS[0].code)
+  const [item, setItem] = useState('') // '' = not chosen yet
   const [custom, setCustom] = useState('')
   const [date, setDate] = useState('')
   const [never, setNever] = useState(false)
   const [error, setError] = useState('')
+  const [pick, setPick] = useState(undefined) // the file chosen in the window: undefined = leave as it is, null = take it off
+  const [stored, setStored] = useState(null) // the file it has on this device, once read
+  const [asking, setAsking] = useState(null) // { file } = replace with it?, { file: null } = remove?
+  const [busy, setBusy] = useState(false)
+  const [viewing, setViewing] = useState(null) // the file opened from its thumbnail
+  const fileRef = useRef(null)
+  const visit = useRef(0) // which opening of the window a slow read belongs to
+  const attached = pick === undefined ? !!files[editId] : !!pick
+  const file = pick === undefined ? stored : pick
+  // deleted from the window: it closes as the card goes
+  useEffect(() => { if (leavingId && leavingId === editId) setAdding(false) }, [leavingId, editId])
   const [sort, setSort] = useState(() => { try { return localStorage.getItem(SORT_KEY) === 'name' ? 'name' : 'date' } catch (_) { return 'date' } })
   const pickSort = id => { setSort(id); try { localStorage.setItem(SORT_KEY, id) } catch (_) { /* private mode: for this visit only */ } }
   const sortAnim = useTransitionAnim(sort, SORTS.map(s => s[0]), animStyle)
@@ -164,21 +186,59 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onUpdate, onR
   // by date, two columns read down then across, split evenly (the left one takes the odd card)
   const half = wide ? Math.ceil(sorted.length / 2) : sorted.length
   const columns = [sorted.slice(0, half), sorted.slice(half)].filter(c => c.length)
-  const card = e => <div key={e.id} data-exp={e.id}><Card e={e} today={today} leaving={leavingId === e.id} isNew={!known.current.has(e.id)} onEdit={edit} onRemove={onRemove} /></div>
+  const card = e => <div key={e.id} data-exp={e.id}><Card e={e} today={today} leaving={leavingId === e.id} isNew={!known.current.has(e.id)} onEdit={edit} /></div>
+  const fresh = () => { visit.current++; setPick(undefined); setStored(null); setBusy(false); setError(''); setAdding(true) }
   const edit = (e) => {
     const listed = EXPIRY_ITEMS.some(i => i.code === e.item)
-    setEditId(e.id); setItem(listed ? e.item : OTHER); setCustom(listed ? '' : e.text); setDate(e.date); setNever(!e.date); setError(''); setAdding(true)
+    setEditId(e.id); setItem(listed ? e.item : OTHER); setCustom(listed ? '' : e.text); setDate(e.date); setNever(!e.date); fresh()
+    if (!files[e.id]) return
+    const mine = visit.current
+    rosterDb.getMeta(fileKey(e.id)).catch(() => null).then(f => { if (mine === visit.current) setStored(f ?? {}) })
   }
-  const open = () => { setEditId(null); setCustom(''); setDate(''); setNever(false); setError(''); setAdding(true) }
-  const save = () => {
+  const open = () => { setEditId(null); setItem(''); setCustom(''); setDate(''); setNever(false); fresh() }
+  // Attaching, replacing and removing take effect with ADD / SAVE, like the rest of the window.
+  const readFile = async (file) => {
+    const mine = visit.current
+    setBusy(true); setError('')
+    try {
+      const ready = await prepareFile(file)
+      if (mine === visit.current) setPick({ ...ready, name: file.name })
+    } catch (e) { if (mine === visit.current) setError(e.message) }
+    if (mine === visit.current) setBusy(false)
+  }
+  const chooseFile = (ev) => {
+    const file = ev.target.files[0]
+    ev.target.value = '' // the same file can be picked again
+    if (!file) return
+    if (attached) setAsking({ file })
+    else readFile(file)
+  }
+  const confirmFile = () => {
+    if (asking.file) readFile(asking.file)
+    else setPick(null)
+    setAsking(null)
+  }
+  const save = async () => {
     const picked = EXPIRY_ITEMS.find(i => i.code === item)
     const text = picked ? picked.name : custom
-    const msg = expiryError(text, date, never)
+    const msg = item ? expiryError(text, date, never) : 'Choose a qualification.'
     setError(msg)
     if (msg) return
     const values = [text, never ? '' : date, picked?.code]
-    if (editId) { known.current.delete(editId); onUpdate(editId, ...values) } // it pops in if its new date moves it
-    else onAdd(...values)
+    let id = editId
+    if (id) { known.current.delete(id); onUpdate(id, ...values) } // it pops in if its new date moves it
+    else id = onAdd(...values)
+    if (pick !== undefined) {
+      const mine = visit.current
+      setBusy(true)
+      try { await onFile(id, pick && { type: pick.type, data: pick.data }) } catch (_) {
+        // the qualification itself is saved: stay open on it, so the file can be tried again
+        if (mine === visit.current) { setEditId(id); setBusy(false); setError('Saved, but this device could not store the file. It may be full.') }
+        return
+      }
+      if (mine !== visit.current) return
+      setBusy(false)
+    }
     setAdding(false)
   }
   // `slot` = where the buttons go: the title bar on a phone, the tab row on bigger screens
@@ -193,6 +253,18 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onUpdate, onR
           items={SORTS.map(([id, label]) => ({ label: `${sort === id ? '✓' : '\u2003'} ${label}`, onClick: () => pickSort(id) }))} />
       </Fade>
       {addButton}
+    </div>
+  )
+  const title = item === OTHER ? custom.trim() || 'OTHER QUALIFICATION' : item ? qualName({ item }) : 'ADD A QUALIFICATION'
+  const key = { boxShadow: 'var(--cp-key)', flex: 1, minWidth: 0, padding: '11px 4px', letterSpacing: '0.1em' }
+  const footer = (
+    <div style={{ marginTop: 16 }}>
+      <Collapse open={!!error}><div key={error} role="alert" className="cp-roster-fade" style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10.5, color: 'var(--cp-red)', paddingBottom: 10 }}>{error}</div></Collapse>
+      <div style={{ display: 'flex', gap: 8 }}>
+        {editId && <button type="button" onClick={() => onRemove(editId)} disabled={busy} aria-label={`Remove ${title}`} className="cp-btn" style={{ ...key, ...DANGER }}>DELETE</button>}
+        <button type="button" onClick={() => setAdding(false)} className="cp-btn" style={key}>CANCEL</button>
+        <button type="button" onClick={save} disabled={busy} className="cp-btn cp-primary" style={{ ...key, boxShadow: undefined }}>{editId ? 'SAVE' : 'ADD'}</button>
+      </div>
     </div>
   )
   return (
@@ -224,19 +296,51 @@ export default function ExpiryTab({ list, today, leavingId, onAdd, onUpdate, onR
             </div>
           </div>
         )}
-      <Sheet open={adding} onClose={() => setAdding(false)} title={editId ? 'EDIT QUALIFICATION' : 'ADD A QUALIFICATION'}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <Select value={item} onChange={v => { setItem(v); setError('') }} aria-label="What expires" style={{ minWidth: 0, width: '100%', fontSize: 12, padding: '8px', background: 'var(--cp-bginput)', border: '1px solid var(--cp-border)', borderRadius: 4, color: 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)', outline: 'none', cursor: 'pointer' }}
+      <Sheet open={adding} onClose={() => setAdding(false)} footer={footer}
+        title={<span key={item} className="cp-roster-fade" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{item && <ExpiryIcon name={iconFor({ item, text: custom })} />}<span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{title}</span></span>}>
+        {/* the gaps sit inside each fold, so nothing jumps when it is gone */}
+        <Label style={{ marginTop: 8 }}>Qualification</Label>
+        <div style={{ position: 'relative' }}>
+          <Select value={item} onChange={v => { setItem(v); setError('') }} aria-label="What expires" className="cp-input" style={{ minWidth: 0, minHeight: 38, fontSize: 12, padding: '10px 8px', cursor: 'pointer' }}
             options={EXPIRY_OPTIONS} />
-          {/* the row gap sits inside each fold, so nothing jumps when it is gone */}
-          <Collapse open={item === OTHER} style={{ marginTop: -10 }}><div style={{ paddingTop: 10 }}>
-            <input className="cp-input" value={custom} onChange={e => { setCustom(e.target.value); setError('') }} placeholder="Name of the qualification" aria-label="What expires, in your words" maxLength={60} style={{ width: '100%', boxSizing: 'border-box', fontSize: 12, padding: '8px' }} />
-          </div></Collapse>
-          <Collapse open={!never} style={{ marginTop: -10 }}><div style={{ paddingTop: 10 }}><DatePicker className="cp-input" style={{ fontSize: 12 }} value={date} onChange={v => { setDate(v); setError('') }} aria-label="Expiry date" /></div></Collapse>
-          <button type="button" onClick={() => { setNever(n => !n); setError('') }} aria-pressed={never} className={`cp-btn${never ? ' active' : ''}`} style={{ boxShadow: 'var(--cp-key)', letterSpacing: '0.1em' }}>{never ? '✓ ' : ''}NO EXPIRY</button>
-          <Fade show={error} role="alert" style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10.5, color: 'var(--cp-red)' }}>{error}</Fade>
-          <button type="button" onClick={save} className="cp-btn cp-primary" style={{ letterSpacing: '0.1em' }}>{editId ? 'SAVE' : 'ADD'}</button>
+          <Fade show={!item} style={{ position: 'absolute', left: 9, top: 0, bottom: 0, display: 'flex', alignItems: 'center', fontSize: 12, color: 'var(--cp-dim)', pointerEvents: 'none' }}>Choose one</Fade>
         </div>
+        <Collapse open={item === OTHER}><div style={{ paddingTop: 8 }}>
+          <input className="cp-input" value={custom} onChange={e => { setCustom(e.target.value); setError('') }} placeholder="Name of the qualification" aria-label="What expires, in your words" maxLength={60} style={{ width: '100%', boxSizing: 'border-box', fontSize: 12, padding: '8px' }} />
+        </div></Collapse>
+        <Label style={{ marginTop: 18 }}>Expires</Label>
+        <div className="cp-qual-when"><ModeStrip options={WHEN} value={never ? 'never' : 'date'} onChange={v => { setNever(v === 'never'); setError('') }} marginBottom={0} /></div>
+        <Collapse open={!never}><div style={{ paddingTop: 8 }}>
+          <DatePicker className="cp-input" style={{ fontSize: 12 }} value={date} onChange={v => { setDate(v); setError('') }} aria-label="Expiry date" />
+          <Collapse open={!!date}><div key={date} className="cp-roster-fade" style={{ paddingTop: 6, fontSize: 11, color: date && COLOR[bandOf({ date }, today)] }}>{date && leftLine(daysLeft(date, today))}</div></Collapse>
+        </div></Collapse>
+        <Label style={{ marginTop: 18 }}>File (optional)</Label>
+        {/* no `capture`: iPhone and iPad then offer the camera, the photo library and files */}
+        <input ref={fileRef} type="file" accept="image/*,application/pdf" onChange={chooseFile} aria-label="Choose a file to attach" tabIndex={-1} style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }} />
+        <Collapse open={!attached}>
+          <button type="button" onClick={() => fileRef.current.click()} disabled={busy} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', width: '100%', padding: '16px 10px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, border: '1px dashed var(--cp-acc)', borderRadius: 4, background: 'var(--cp-accdim)', color: 'var(--cp-acc)', fontFamily: 'var(--cb-font-mono)', fontSize: 11, letterSpacing: '0.1em', cursor: 'pointer' }}>
+            <Clip />{busy ? 'PLEASE WAIT…' : 'ATTACH FILE'}
+            <span style={{ fontFamily: 'var(--cb-font-body)', fontSize: 11, letterSpacing: 0, textTransform: 'none', color: 'var(--cp-dim)' }}>Photo, screenshot or PDF. Stays on this device.</span>
+          </button>
+        </Collapse>
+        <Collapse open={attached}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 8, border: '1px solid var(--cp-border)', borderRadius: 4, background: 'var(--cp-bg2)' }}>
+            <FileThumb file={file} onOpen={() => setViewing(file)} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 11, color: 'var(--cp-txt)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pick?.name || (file?.type === 'application/pdf' ? 'PDF' : file?.type ? 'Photo' : '\u00a0')}</div>
+              <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 11, letterSpacing: 0, color: 'var(--cp-dim)', margin: '2px 0 10px' }}>Tap the picture to open it</div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                <button type="button" onClick={() => fileRef.current.click()} disabled={busy} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', fontSize: 10, padding: '7px 10px', minWidth: 0 }}>{busy ? 'WAIT…' : 'REPLACE'}</button>
+                <button type="button" onClick={() => setAsking({ file: null })} disabled={busy} aria-label="Remove the attached file" className="cp-btn" style={{ boxShadow: 'var(--cp-key)', fontSize: 10, padding: '7px 10px', minWidth: 0, ...DANGER }}>REMOVE</button>
+              </div>
+            </div>
+          </div>
+        </Collapse>
+      </Sheet>
+      <ConfirmDeleteModal open={!!asking} title={asking?.file ? 'REPLACE THE CURRENT FILE?' : 'REMOVE THE FILE?'} name={asking?.file?.name} action={asking?.file ? 'Replace' : 'Remove'}
+        note={`Takes effect when you tap ${editId ? 'SAVE' : 'ADD'}.`} onConfirm={confirmFile} onCancel={() => setAsking(null)} />
+      <Sheet large open={!!viewing} onClose={() => setViewing(null)} title={title} maxWidth={760}>
+        {viewing && <FileViewer file={viewing} name={title} />}
       </Sheet>
     </div>
   )

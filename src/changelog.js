@@ -418,6 +418,8 @@ export const CHANGELOG = [
       "IMP: Settings: Navigation is now Widgets, and roster months, default history and calculation method are small drop-down menus.",
       "IMP: Roster: every screen, tab, month, column and card that comes, goes or moves is now animated, and route maps fade in.",
       "IMP: The map credit is now a small ⓘ in the corner instead of a wide strip over the map; tap it to read the credit.",
+      "NEW: Attach a PDF or photo to a qualification in the Roster tool, see it as a thumbnail and tap to open it, also offline. Files stay on this device and are not backed up.",
+      "IMP: The add and edit window for a qualification is redesigned in three clear steps; each card has one button, and Delete is now inside the window.",
       "FIX: The tab highlight no longer slides past the first or last tab, which made the page scroll sideways on phones.",
       "FIX: Removing someone with several months no longer makes their row flash back.",
       "IMP: Roster: sync codes show their first four characters, and the table stops at the last day.",

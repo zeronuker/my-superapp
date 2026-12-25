@@ -517,7 +517,12 @@ when asked. The service worker caches aggressively; users get an update prompt
   a window (16 full-name items in `utils/expiryItems.js`, or your own); an empty date = no expiry, listed last. A year calendar
   (‹ year › centred; 12 month boxes in one row from 640px, else two rows of 6; tiny `ExpiryIcon`s, each kind its own colour, in a box of the urgency colour; opens on the year of the earliest expiry) jumps to and
   blinks a month's cards. Cards show a countdown dial, grouped by urgency (two columns split evenly, read down), or one A–Z list (sort button, saved per device `cp_roster_quals_sort`).
-  Sort and + sit in the title bar on a phone, else in the tab row. ✕ asks first (`ConfirmDeleteModal`).
+  Sort and + sit in the title bar on a phone, else in the tab row. A card has one button, which opens the window (what / when it expires / its file; Delete is in there too and asks
+  first, `ConfirmDeleteModal`). ATTACH FILE in that window keeps ONE file (PDF up to 10 MB, or a picture redrawn as a JPEG of at most 2000 px) per qualification
+  (`services/qualFile.js`, `FileViewer.jsx`; the window shows its first page as a thumbnail, a tap opens the file). It is stored on this device only, in the `meta` store as
+  `file:<id>` (`store.files` = which ids have one), and is NEVER part of the backup: whoever holds the sync code can read that. Replacing or
+  removing asks first and takes effect on SAVE. Deleting the qualification, here or on another device, deletes its file. The input has no
+  `capture` on purpose: iPhone and iPad then offer camera, library and files.
   **Backup (`services/rosterCloud.js`, `utils/rosterSync.js`, `api/dutylog-sync.js` `&kind=roster`)** — under the Duty Log's sync code, in
   the same inbox handler (no new function; closed to the CVR site): each PDF as base64 (id = `syncId(rosterId)`, label name · month),
   plus one `roster-settings` JSON entry (master, order, expiry, `removed` = { cloud id: time }). One pass (module open, every change,
