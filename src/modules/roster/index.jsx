@@ -13,7 +13,8 @@ import useDutyLogStore from '../dutylog/store/dutylogStore'
 import { useCalculatorStore } from '../../store/calculatorStore'
 import { animDurationMs, useTransitionAnim, usePresence } from '../../useTransitionAnim'
 import TabLoading from '../../components/TabLoading'
-import { personColor, monthLabel } from './rosterUi'
+import { personColor, monthLabel, stamp } from './rosterUi'
+import { useOnlineStatus } from '../../utils/useOnlineStatus'
 import CrewList, { PhoneCard, CrewMenu, crewMenu } from './components/CrewList'
 import MonthStrip from './components/MonthStrip'
 import MonthTable from './components/MonthTable'
@@ -29,9 +30,9 @@ import { Fade } from './components/ui'
 import QrScanner from '../dutylog/components/QrScanner'
 import ScanViewfinderLoader from '../dutylog/components/ScanViewfinderLoader'
 import { CODE_RE } from '../dutylog/services/sync'
-import { fetchView, cachedView } from './services/rosterViewCloud'
+import { fetchView, cachedView, savedView, forgetView } from './services/rosterViewCloud'
 import { loadCodes, saveCodes, lastCode, saveLastCode } from './services/viewCodes'
-import { rememberCode, colorCodes, chipName } from '../../utils/rosterView'
+import { rememberCode, colorCodes, chipName, sameView } from '../../utils/rosterView'
 
 const mono = 'var(--cb-font-mono)'
 const body = 'var(--cb-font-body)'
@@ -156,24 +157,43 @@ export default function RosterModule() {
   const myColor = records[masterId]?.color
   const chips = colorCodes(codes, myColor).map(c => ({ ...c, label: chipName(codes, c), tone: personColor(c.color), leaving: c.code === leavingCode }))
 
-  const keepCodes = (change) => { const list = colorCodes(change(colorCodes(loadCodes(), myColor)), myColor); setCodes(list); saveCodes(list) }
+  const online = useOnlineStatus()
+  const keepCodes = (change) => {
+    const had = loadCodes()
+    const list = colorCodes(change(colorCodes(had, myColor)), myColor)
+    setCodes(list)
+    saveCodes(list)
+    had.filter(c => !list.some(x => x.code === c.code)).forEach(c => forgetView(c.code)) // its copy goes with it
+  }
+  // the copy on this device first, then what changed since
   const loadView = async (code, fresh) => {
     wanted.current = code
     setViewBusy(true)
     setReading(r => (fresh ? { code, on: true } : { ...r, on: false }))
     setViewError('')
-    try {
-      const got = await fetchView(code)
-      if (wanted.current !== code) return
-      setView({ code, ...got })
+    const show = (got) => {
+      // nothing new: whoever was tapped to the front stays there
+      setView(v => (v?.code === code && sameView(v, got) ? { ...v, savedAt: got.savedAt } : { code, ...got, cloudOrder: got.order }))
       setViewCode(code)
       saveLastCode(code)
       const person = got.records[got.masterId].roster.person
       const owner = firstName(person?.name ?? 'ROSTER').toUpperCase()
       keepCodes(list => rememberCode(list, code, owner))
       if (fresh) { setAdding(false); setCodeInput(''); setTab('roster') }
+      fresh = false
+    }
+    try {
+      const saved = cachedView(code) ?? await savedView(code)
+      if (wanted.current !== code) return
+      if (saved) show(saved)
+      if (navigator.onLine) {
+        const got = await fetchView(code)
+        if (wanted.current === code) show(got)
+      } else if (!saved) throw new Error('You are offline, and this code has not been opened on this device before.')
     } catch (e) {
-      if (wanted.current === code) setViewError(e.message)
+      if (wanted.current !== code) return
+      if (e.gone) setView(null)
+      setViewError(e.message)
     } finally {
       if (wanted.current === code) { setViewBusy(false); setReading(r => ({ ...r, on: false })) }
     }
@@ -189,10 +209,9 @@ export default function RosterModule() {
     if (!code) { wanted.current = null; setViewBusy(false); setReading(r => ({ ...r, on: false })); setViewCode(null); return }
     setViewCode(code)
     setTab('roster')
-    const had = cachedView(code)
-    if (had) setView({ code, ...had }) // at once, then refreshed
     loadView(code)
   }
+  useEffect(() => { loadCodes().forEach(c => savedView(c.code)) }, []) // ready for a tap
   // no roster on this device: it opens on the code viewed last, until a backup brings its own
   useLayoutEffect(() => {
     const code = ready && !hasOwn && lastCode()
@@ -212,7 +231,8 @@ export default function RosterModule() {
   useEffect(() => {
     const back = () => { if (document.visibilityState === 'visible' && viewCode && !reading.on) loadView(viewCode) } // not over a code being added
     document.addEventListener('visibilitychange', back)
-    return () => document.removeEventListener('visibilitychange', back)
+    window.addEventListener('online', back)
+    return () => { document.removeEventListener('visibilitychange', back); window.removeEventListener('online', back) }
   }, [viewCode, reading.on]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const shown = viewing ? (view?.code === viewCode ? view : { records: {}, masterId: null, order: [] }) : { records, masterId, order }
@@ -366,9 +386,13 @@ export default function RosterModule() {
       {scan.mounted && <QrScanner onResult={onScanned} onClose={() => setScanning(false)} closing={scan.closing} />}
     </Fragment>
   )
+  // with a copy to show, a failed refresh is no error: the line says how old the copy is
+  const savedAt = view?.code === viewCode ? view?.savedAt : null
+  const failed = viewError && !savedAt
+  const state = savedAt && !online ? `OFFLINE · SAVED ${stamp(savedAt)}` : savedAt && viewError ? `NOT UPDATED · SAVED ${stamp(savedAt)}` : `${viewCode}${viewBusy ? ' · LOADING…' : ''}`
   const viewNote = (
-    <Fade show={viewing} style={{ border: `1px solid ${viewError ? 'var(--cp-red)' : 'var(--cp-orange)'}`, color: viewError ? 'var(--cp-red)' : 'var(--cp-orange)', borderRadius: 4, padding: '7px 10px', fontSize: 10, letterSpacing: '0.1em', marginBottom: 12 }}>
-      {viewError ? `COULD NOT LOAD · ${viewError}` : `VIEW ONLY · ${viewCode}${viewBusy ? ' · LOADING…' : ''}`}
+    <Fade show={viewing} style={{ border: `1px solid ${failed ? 'var(--cp-red)' : 'var(--cp-orange)'}`, color: failed ? 'var(--cp-red)' : 'var(--cp-orange)', borderRadius: 4, padding: '7px 10px', fontSize: 10, letterSpacing: '0.1em', marginBottom: 12 }}>
+      {failed ? `COULD NOT LOAD · ${viewError}` : `VIEW ONLY · ${state}`}
     </Fade>
   )
 

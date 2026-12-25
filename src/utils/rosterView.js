@@ -44,3 +44,10 @@ export function buildView(items, settings) {
   const coloured = giveColors([masterId, ...order].filter(Boolean).map(id => byId.get(id)))
   return { records: Object.fromEntries(coloured.map(r => [r.id, r])), masterId, order }
 }
+
+/** True when `got` brings nothing the view on screen lacks. Its `cloudOrder` is the order it came with, before any tapping. */
+export function sameView(shown, got) {
+  const ids = Object.keys(got.records)
+  return shown.masterId === got.masterId && String(shown.cloudOrder) === String(got.order) &&
+    ids.length === Object.keys(shown.records).length && ids.every(id => shown.records[id]?.roster === got.records[id].roster)
+}

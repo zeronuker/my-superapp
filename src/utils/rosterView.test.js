@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { rememberCode, colorCodes, chipName, buildView, MAX_VIEW_CODES } from './rosterView.js'
+import { rememberCode, colorCodes, chipName, buildView, sameView, MAX_VIEW_CODES } from './rosterView.js'
 
 const item = (staffNo, sentAt = 100) => ({ id: `OD-${staffNo}-2026-12`, sentAt, roster: { airline: 'OD', month: '2026-12', person: { staffNo, name: 'X' } } })
 
@@ -33,5 +33,14 @@ describe('rosterView', () => {
   })
   it('works without a settings entry', () => {
     expect(buildView([item('1')], null).masterId).toBe('OD:1:2026-12')
+  })
+  it('knows a refresh that brings nothing new, whoever was tapped to the front meanwhile', () => {
+    const items = [item('1'), item('2'), item('3')]
+    const got = buildView(items, null)
+    const shown = { ...got, cloudOrder: got.order, order: [...got.order].reverse() }
+    expect(sameView(shown, buildView(items, null))).toBe(true)
+    expect(sameView(shown, buildView(items.slice(1), null))).toBe(false)
+    expect(sameView(shown, buildView([item('1'), ...items.slice(1)], null))).toBe(false) // read again
+    expect(sameView(shown, buildView(items, { order: ['OD:3:2026-12'] }))).toBe(false)
   })
 })

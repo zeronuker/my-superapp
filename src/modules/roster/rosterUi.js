@@ -41,6 +41,9 @@ export const dayNum = iso => Number(iso.slice(8))
 export const monthLabel = month => (month ? `${MON[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}` : '')
 export const shortDate = iso => `${dayNum(iso)} ${MON[Number(iso.slice(5, 7)) - 1]}`
 
+/** '25 DEC 19:30', in this device's own time. */
+export const stamp = ms => new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(',', '').toUpperCase()
+
 export const hm = (iso, tz) => msToLocal(Date.parse(iso), tz).time
 
 /** '2h 05m' / '3 days' until an instant (rounded down). */

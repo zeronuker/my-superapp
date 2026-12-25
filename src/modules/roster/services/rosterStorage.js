@@ -1,6 +1,6 @@
 // Roster storage on the device: IndexedDB, same commit-confirmed approach as briefingStorage.js.
 // 'rosters' holds one record per person-month ({ id, roster, pdf, addedAt }); 'meta' holds the
-// strip order + master, the expiry list and each qualification's attached file ({ k, ...value }).
+// strip order + master, the expiry list, each qualification's attached file and the copies of viewed sync codes ({ k, ...value }).
 const DB_NAME = 'cb-rosters'
 const ROSTERS = 'rosters'
 const META = 'meta'

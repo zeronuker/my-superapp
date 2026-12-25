@@ -18,9 +18,10 @@ export function lastCode() {
 /** At app start: gets that code's rosters ready, so the Roster tool opens on them. */
 export async function preloadView() {
   const code = lastCode()
-  if (!code || !navigator.onLine) return
+  if (!code) return
   const { loadMasterRoster } = await import('./masterRoster')
   if (await loadMasterRoster()) return
-  const { fetchView } = await import('./rosterViewCloud')
-  await fetchView(code)
+  const { fetchView, savedView } = await import('./rosterViewCloud')
+  await savedView(code)
+  if (navigator.onLine) await fetchView(code)
 }
