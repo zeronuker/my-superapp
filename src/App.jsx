@@ -15,6 +15,7 @@ import { METAR_CACHE_KEY } from './utils/moduleCacheKeys'
 import { useOnlineStatus } from './utils/useOnlineStatus'
 import TabLoading from './components/TabLoading'
 import DashboardHome from './components/DashboardHome'
+import { preloadView } from './modules/roster/services/viewCodes'
 import SettingsPanel from './components/settings/SettingsPanel'
 import LiveAlertHost from './LiveAlert'
 import { showAlert } from './alertBus'
@@ -209,6 +210,9 @@ export default function App() {
 
   // A module opens at its top: the window keeps its scroll offset when the content swaps (iPad launcher is tall enough to scroll)
   React.useEffect(() => { window.scrollTo(0, 0) }, [activeCalculator])
+
+  // A device with no roster of its own shows the sync code viewed last: fetched now, so the Roster tool opens on it.
+  React.useEffect(() => { preloadView().catch(() => {}) }, []) // the Roster tool tries again and says what went wrong
 
   // ── Animation speed + reduced motion ───────────────────────────────────
   // --cp-dur drives every transition (0ms when animations are off).

@@ -505,7 +505,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   roster icons in all three sets (`public/icons/set-a|set-b/roster.svg`, emoji 👥). Reset All does NOT wipe rosters (user data).
   The master is marked by a square avatar and a bold name, not a star; other people's blocks use the same duty-type colours, muted (`--cp-tile` / `--cp-tile-soft`).
   **Months (`utils/rosterMonths.js`)** — records stay one per person-month; the UI works in people (`personKey`). `MonthPicker` (‹, month and year
-  lists, ›; go to this month is on the left, on STATISTICS only: on ROSTER the table's own today button sets the current month and lands on today, or just scrolls when that month is picked) on ROSTER picks a month ANYONE has (the master may have none: their column is left out
+  lists, ›; go to this month is on the left, on STATISTICS only: on ROSTER the table's own today button scrolls to today and leaves the picked month alone; only when today is not in the table does it bring up the current month, from its first day, then scroll) on ROSTER picks a month ANYONE has (the master may have none: their column is left out
   and a line says so) and on STATISTICS a month the master has; it opens on the current one. The crew list and the Home
   widget use `mergeMonths`. REMOVE removes every month of a person.
   **STATISTICS (`StatsTab.jsx`, `monthStory` in `rosterStats.js`)** — the master only: calendar (duty day = `DutyDetail`, day off =
@@ -518,7 +518,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   yearly limits. The detail sheet says so. 'tight' = within 30 minutes of the maximum.
   **View by sync code (`utils/rosterView.js`, `services/rosterViewCloud.js`, `components/RosterCodes.jsx`)** — a row above the roster, its first face in line with the tabs,
   switches between MY ROSTER and up to 5 remembered codes (`cp_roster_view_codes`, named after the owner); The row is your pixel face (square), then round buttons: each code in its owner's colour (`colorCodes`, kept with the code), and a QR one that adds a code; tapping the
-  open code closes it. The module always opens on your own roster; a device with none opens on the add roster screen, which has the
+  open code closes it. The module always opens on your own roster; a device with none opens on the code viewed last (`viewCodes.js`:
+  `cp_roster_view_last`, `App.jsx` fetches it at app start with `preloadView`), its row starting with a square add roster button, and only with no code remembered on the add roster screen, which has the
   code box (no switching row there). Viewing only GETs the `kind=roster` backup and keeps it in memory: no tabs, no add,
   no menu, own rosters untouched. The owner is whoever backs up under the code; anyone holding the code can also see its duty logs.
   **Duty window (`DutyDetail.jsx`, `utils/rosterMap.js`)** — titled with the destination city (`destOf`). A flight duty starts with its route on the Briefing's `CartoRouteMap`

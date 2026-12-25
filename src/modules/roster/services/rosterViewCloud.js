@@ -1,13 +1,14 @@
 // Read-only: fetches the rosters backed up under a sync code and reads them on this device. It only ever GETs,
-// and stores nothing but the list of codes (localStorage).
+// and stores nothing: what was read stays in memory for this visit.
 import { fetchTimeout } from '../../../utils/fetchTimeout'
 import { readRosterPdf } from '../../../utils/rosterParse'
 import { SETTINGS_ID, fromB64 } from '../../../utils/rosterSync'
 import { buildView } from '../../../utils/rosterView'
 
-const KEY = 'cp_roster_view_codes'
-export const loadCodes = () => { try { return JSON.parse(localStorage.getItem(KEY)) || [] } catch (_) { return [] } }
-export const saveCodes = list => { try { localStorage.setItem(KEY, JSON.stringify(list)) } catch (_) { /* private mode: for this visit only */ } }
+const seen = new Map() // code/id/time -> roster: saves reading again what has not changed
+const running = new Map() // code -> the fetch under way, shared by all who ask
+const views = new Map() // code -> its last view
+export const cachedView = code => views.get(code) ?? null
 
 async function get(code, id) {
   const params = new URLSearchParams({ code, kind: 'roster' })
@@ -22,8 +23,13 @@ async function get(code, id) {
   return data
 }
 
-/** The view for a code. `seen` (id -> item) saves reading again what has not changed. */
-export async function fetchView(code, seen = new Map()) {
+/** The view for a code. */
+export function fetchView(code) {
+  if (!running.has(code)) running.set(code, readView(code).finally(() => running.delete(code)))
+  return running.get(code)
+}
+
+async function readView(code) {
   const { items } = await get(code)
   const settings = items.some(i => i.id === SETTINGS_ID) ? JSON.parse((await get(code, SETTINGS_ID)).text) : null
   const read = []
@@ -38,5 +44,7 @@ export async function fetchView(code, seen = new Map()) {
     read.push({ id: item.id, sentAt: item.sentAt, roster: seen.get(key) })
   }
   if (!read.length) throw new Error('No rosters are backed up under this code yet.')
-  return buildView(read, settings)
+  const view = buildView(read, settings)
+  views.set(code, view)
+  return view
 }

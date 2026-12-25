@@ -110,27 +110,32 @@ function Status({ rec, nowMs }) {
 
 // The month: one row per date, the master's tile stronger than the others'. A date everyone is free becomes one full-width bar.
 // `swap` (a phone): the headings are buttons, see SwapHead.
-// `onHome`: goes to the current month, null when it is the one picked. The today button does that first; the new table opens at today.
-export default function MonthTable({ recs, dates, months, masterId, colorOf, todayIso, nowMs, narrow, small, status, swap, leavingIds, onHome, onOpen }) {
+// The today button scrolls to today; with today not in the table, `onHome` (null when the current month is the one picked) brings up the
+// current month, whose new table sees `glide.current` set: it comes in from its first day, then scrolls to today.
+export default function MonthTable({ recs, dates, months, masterId, colorOf, todayIso, nowMs, narrow, small, status, swap, leavingIds, onHome, glide, onOpen }) {
   const month = dates[0]?.slice(0, 7)
   // a heading before each month's first day, once more than one is in the table
   const headed = new Set(months.filter(m => dates.some(d => d.startsWith(m)))).size > 1
   const boxRef = useRef(null)
   const headRef = useRef(null)
-  const jumpTo = onHome ? null : jumpDate(dates, todayIso) // another month opens at its first day
+  const jumpTo = jumpDate(dates, todayIso)
+  const [gliding] = useState(() => glide.current && !!jumpTo && animDurationMs() > 0)
+  const openAt = onHome || gliding ? null : jumpTo // another month opens at its first day
   const rowOf = date => boxRef.current?.querySelector(`[data-date="${date}"]`)
   // First row of the entrance animation (null: none). Set only after positioning: the rise moves rows with a
   // transform, which would spoil the measuring.
   const [riseFrom, setRiseFrom] = useState(null)
   const timer = useRef(0)
-  const firstRef = useRef(jumpTo ?? dates[0]) // the date at the top of the box
+  const firstRef = useRef(openAt ?? dates[0]) // the date at the top of the box
   const locked = useRef(false) // while columns are re-arranging, scrolling is the table's own doing
   const relay = useRef(0)
-  // Opens on jumpTo, else at the top.
+  // Opens on openAt, else at the top.
   useLayoutEffect(() => {
-    const el = jumpTo && rowOf(jumpTo)
+    const el = openAt && rowOf(openAt)
     if (el) settle(boxRef.current, headRef.current, el)
-    setRiseFrom(Math.max(0, dates.indexOf(jumpTo)))
+    setRiseFrom(Math.max(0, dates.indexOf(openAt)))
+    glide.current = false
+    if (gliding) timer.current = setTimeout(jump, animDurationMs() + 13 * 45) // once its 14 rows are in (.cp-roster-rise)
   }, [])
   useEffect(() => () => { clearTimeout(timer.current); clearTimeout(relay.current) }, [])
   const onScroll = () => {
@@ -182,7 +187,7 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
       else if (d) el.animate([{ transform: `translateX(calc(${d * 100}% + ${d * gap}px))` }, { transform: 'none' }], { duration: ms * 2.2, easing: spring })
     }
   }, [ids])
-  // Scroll the box (not the page) back to the opening position.
+  // Scroll the box (not the page) to today; already there: nothing happens.
   const jump = () => {
     const box = boxRef.current
     const el = rowOf(jumpTo)
@@ -193,6 +198,7 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
     settle(box, headRef.current, el)
     if (!animDurationMs()) return
     const target = box.scrollTop
+    if (Math.abs(target - start) < 2) return
     box.scrollTop = start
     box.scrollTo({ top: target, behavior: 'smooth' })
     // once it has stood still (or 1.5s), correct again and blink today twice
@@ -256,7 +262,7 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
         <div ref={headRef} className="cp-roster-head" style={{ display: 'grid', gridTemplateColumns: grid, columnGap: gap, position: 'sticky', top: 0, zIndex: 5, margin: '0 -8px', padding: '0 8px', background: 'var(--cp-bg2)', borderBottom: '1px solid var(--cp-border)' }}>
           <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {(jumpTo || onHome) && (
-              <button onClick={onHome ?? jump} aria-label="Jump to today and the two days before" title="Jump to today and the two days before" className="cp-btn" style={{
+              <button onClick={jumpTo ? jump : onHome} aria-label="Jump to today and the two days before" title="Jump to today and the two days before" className="cp-btn" style={{
                 width: 28, height: 28, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', color: 'var(--cp-today)', borderColor: 'var(--cp-today)', display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

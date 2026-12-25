@@ -11,7 +11,7 @@ const keycap = (on, square, tone) => ({
 })
 const QR = 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 20h1M17 20v1M20 14v3'
 
-export function CodeRow({ chips, current, own, ownTone, onPick, onAdd }) {
+export function CodeRow({ chips, current, own, ownTone, addIcon, onPick, onAdd }) {
   const button = (key, on, label, click, inside, { square, leaving, tone } = {}) => (
     <button key={key} type="button" className={`cp-btn cp-roster-fade${leaving ? ' is-closing' : ''}`} aria-pressed={on} aria-label={label} title={label} onClick={click} style={keycap(on, square, tone)}>{inside}</button>
   )
@@ -20,7 +20,9 @@ export function CodeRow({ chips, current, own, ownTone, onPick, onAdd }) {
   const codeFace = code => <span style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 11, fontWeight: 700, lineHeight: 1.1, letterSpacing: '0.08em', marginRight: '-0.08em' }}>{code.slice(0, 2)}<br />{code.slice(2, 4)}</span>
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, minWidth: 0 }}>
-      {own && button('own', !current, 'My roster', () => onPick(null), face(own), { square: true, tone: ownTone })}
+      {/* no roster of your own yet: the way to the add roster page */}
+      {own ? button('own', !current, 'My roster', () => onPick(null), face(own), { square: true, tone: ownTone })
+        : button('first', false, 'Add your roster', () => onPick(null), addIcon, { square: true, tone: 'var(--cp-acc)' })}
       {/* tapping the open one closes it */}
       {chips.map(c => button(c.code, current === c.code, c.label, () => onPick(current === c.code ? null : c.code), codeFace(c.code), { tone: c.tone, leaving: c.leaving }))}
       {button('add', false, 'Add a sync code', onAdd,

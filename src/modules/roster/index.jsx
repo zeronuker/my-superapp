@@ -28,7 +28,8 @@ import Sheet from './components/Sheet'
 import { Fade } from './components/ui'
 import QrScanner from '../dutylog/components/QrScanner'
 import { CODE_RE } from '../dutylog/services/sync'
-import { fetchView, loadCodes, saveCodes } from './services/rosterViewCloud'
+import { fetchView, cachedView } from './services/rosterViewCloud'
+import { loadCodes, saveCodes, lastCode, saveLastCode } from './services/viewCodes'
 import { rememberCode, colorCodes, chipName } from '../../utils/rosterView'
 
 const mono = 'var(--cb-font-mono)'
@@ -121,11 +122,10 @@ export default function RosterModule() {
 
   // Backup under the sync code: a pass when the module opens, after every change here, and when the app comes back to the screen.
   const syncCode = useDutyLogStore(s => s.syncCode)
-  const [sync, setSync] = useState({ state: syncCode ? 'idle' : 'off', error: null })
+  const [syncError, setSyncError] = useState(null)
   const runSync = () => {
-    if (!useDutyLogStore.getState().syncCode) { setSync({ state: 'off', error: null }); return }
-    setSync({ state: 'busy', error: null })
-    syncRosters().then(() => setSync({ state: 'done', error: null }), e => setSync({ state: 'error', error: e.message }))
+    if (!useDutyLogStore.getState().syncCode) { setSyncError(null); return }
+    syncRosters().then(() => setSyncError(null), e => setSyncError(e.message))
   }
   const changeKey = `${ready}|${Object.values(records).map(r => `${r.id}@${r.addedAt}`).join(',')}|${masterId}|${order.join(',')}|${JSON.stringify(expiry)}`
   useEffect(() => { if (ready) runSync() }, [changeKey, syncCode]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -146,7 +146,8 @@ export default function RosterModule() {
   const [scanning, setScanning] = useState(false)
   const scan = usePresence(scanning)
   const [leavingCode, setLeavingCode] = useState(null)
-  const seen = useRef(new Map())
+  const auto = useRef(false) // the code showing was opened by itself, for want of a roster here
+  const glide = useRef(false) // the today button is bringing up the current month (MonthTable)
   const wanted = useRef(null) // the code asked for last: an older answer is dropped
   const hasOwn = !!masterId
   const viewing = !!viewCode
@@ -159,10 +160,11 @@ export default function RosterModule() {
     setViewBusy(true)
     setViewError('')
     try {
-      const got = await fetchView(code, seen.current)
+      const got = await fetchView(code)
       if (wanted.current !== code) return
       setView({ code, ...got })
       setViewCode(code)
+      saveLastCode(code)
       const person = got.records[got.masterId].roster.person
       const owner = firstName(person?.name ?? 'ROSTER').toUpperCase()
       keepCodes(list => rememberCode(list, code, owner))
@@ -180,11 +182,20 @@ export default function RosterModule() {
   }
   const pickCode = (code) => {
     setViewError('')
+    auto.current = false
     if (!code) { wanted.current = null; setViewBusy(false); setViewCode(null); return }
     setViewCode(code)
     setTab('roster')
+    const had = cachedView(code)
+    if (had) setView({ code, ...had }) // at once, then refreshed
     loadView(code)
   }
+  // no roster on this device: it opens on the code viewed last, until a backup brings its own
+  useLayoutEffect(() => {
+    const code = ready && !hasOwn && lastCode()
+    if (code) { pickCode(code); auto.current = true }
+  }, [ready]) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (hasOwn && auto.current) pickCode(null) }, [hasOwn]) // eslint-disable-line react-hooks/exhaustive-deps
   // it fades out (1x), then goes
   const forgetCode = (code) => {
     if (viewCode === code) pickCode(null)
@@ -335,17 +346,16 @@ export default function RosterModule() {
   const action = !phone || !main || viewing ? null : tab === 'expiry' ? <div key="slot" ref={setTitleSlot} className="cp-roster-fade" style={{ display: 'flex' }} /> : tab === 'roster' ? <div key="add" className="cp-roster-fade" style={{ display: 'flex' }}>{addButton}</div> : null
   const header = <ModuleHeader title="ROSTER" subtitle="CREW SCHEDULES" action={action} />
 
-  const SYNC_TEXT = { idle: 'SYNC CODE SET', busy: 'SYNCING…', done: 'BACKED UP UNDER YOUR SYNC CODE', error: `SYNC FAILED · ${sync.error}` }
-  // Statistics stays clean; a failed backup still shows
+  // only a failed backup is worth a line
   const syncLine = (
-    <Fade show={sync.state !== 'off' && !viewing && (!main || tab !== 'stats' || sync.state === 'error')}><div key={sync.state} className="cp-roster-fade" style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.16em', color: sync.state === 'error' ? 'var(--cp-red)' : 'var(--cp-dim)', marginTop: 16 }}>{SYNC_TEXT[sync.state]}</div></Fade>
+    <Fade show={!!syncError && !viewing} style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 9, letterSpacing: '0.16em', color: 'var(--cp-red)', marginTop: 16 }}>SYNC FAILED · {syncError}</Fade>
   )
 
   const input = <input ref={fileRef} type="file" accept="application/pdf,.pdf" multiple onChange={pick} aria-label="Import roster PDF" style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }} />
 
   if (!ready) return <div ref={rootRef} style={ROOT}>{header}<TabLoading compact /></div>
 
-  const codeRow = (viewing || codes.length > 0 || hasOwn) && <CodeRow chips={chips} current={viewCode} own={records[masterId]?.roster.person} ownTone={personColor(myColor ?? 0)} onPick={pickCode} onAdd={() => { setViewError(''); setAdding(true) }} />
+  const codeRow = (viewing || codes.length > 0 || hasOwn) && <CodeRow chips={chips} current={viewCode} own={records[masterId]?.roster.person} ownTone={personColor(myColor ?? 0)} addIcon={<Icon d={ADD_ICON} />} onPick={pickCode} onAdd={() => { setViewError(''); setAdding(true) }} />
   const boxProps = { chips, value: codeInput, onChange: setCodeInput, onView: viewTyped, onScan: () => { setAdding(false); setScanning(true) }, onForget: forgetCode, busy: viewBusy, error: viewError }
   const codeWindows = (
     <Fragment key="codes">{/* keyed: the same windows stay open when the page behind them changes */}
@@ -468,7 +478,7 @@ export default function RosterModule() {
                 </div>
               ) : swap ? <PhoneCard key={personKey(liveNow.roster)} rec={liveNow} color={colorOf(liveNow.id)} nowMs={nowMs} master={liveNow === crew[0]} leaving={leavingId === liveNow.id} menu={viewing ? [] : crewMenu(liveNow, liveNow === crew[0], menuActions)} /> : list}
               <div className="cp-roster-month">
-                <MonthTable key={`${viewCode ?? ''}${main.id}${month}${span}`} masterId={master?.id} recs={recs} dates={dates} months={shownMonths} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(tableWidth, recs.length)} small={smallColumns(tableWidth, recs.length)} status={full} swap={heads} onHome={month === homeMonth ? null : () => setPicked(null)} leavingIds={[...leavingCols, leavingId]}
+                <MonthTable key={`${viewCode ?? ''}${main.id}${month}${span}`} masterId={master?.id} recs={recs} dates={dates} months={shownMonths} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(tableWidth, recs.length)} small={smallColumns(tableWidth, recs.length)} status={full} swap={heads} glide={glide} onHome={month === homeMonth ? null : () => { glide.current = true; setPicked(null) }} leavingIds={[...leavingCols, leavingId]}
                   onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === master?.id })} />
               </div>
             </div>
