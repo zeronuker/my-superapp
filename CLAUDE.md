@@ -473,7 +473,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   the table with the hide / show crew handle (saved per device, `cp_roster_crew_hidden`); hidden, the table shows as many as all 10 and its column
   headings carry status and countdown. Otherwise the list sits above the table (first 4 + ALL n). A block reads route, then times and flight number
   (`blockText` in `rosterUi.js`); columns under 170px (`smallColumns`) leave the number out, under 130px (`narrowColumns`) they use short lines ("Off 06:00", "↓ SYD 08:00") and the number gets its own, except on a phone, which never shows it.
-  **Phone (module under 600px wide, not side mode)** — no crew list: ONE live card (`PhoneCard`) and two columns, you and one other person. The second heading (`SwapHead.jsx`)
+  **Phone (module under 600px wide, not side mode)** — no crew list: ONE live card (`PhoneCard`; in flight the local departure and arrival times sit under the bar, on standby it says "SBY to 19:00") and two columns, you and one other person. The second heading (`SwapHead.jsx`)
   is that person's large face, then everyone else as small overlapped faces in two rows. Tap the large face = the next person and their live card, tap your
   own face = your live card (a coloured line marks whose card shows), tap the small faces = the full list (`CrewPick`, full screen). The small faces
   are EVERYONE else, also those without a roster in the months shown, so nobody is out of reach. The large face trades
