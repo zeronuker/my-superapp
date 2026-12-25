@@ -468,11 +468,15 @@ when asked. The service worker caches aggressively; users get an update prompt
   import so the main bundle stays light). UI: header (no clock), then tabs ROSTER / STATISTICS / QUALIFICATIONS via `ModeStrip`. Add roster is an icon button: in the title bar on a phone,
   right of the month selector on an upright tablet, and a dashed ADD ROSTER button under the crew list in side mode
   (hide / show crew is a slim handle on the list's edge). The ROSTER tab is
-  the crew list (`CrewList.jsx`: master first, then `order`; status, countdown, ▶ details (the master's open by default), ⋮ menu with make master / calendar file / remove;
-  tap a row = move to front and compare) and the month table. "Side" mode (module ≥ 820px, landscape, over 500px high) puts the list left of
+  the month strip (`MonthStrip.jsx`, `monthDays`: a bar a day of the picked month, the master's), the crew list (`CrewList.jsx`: the master's live card,
+  then one slim row a person in `order`; ▶ opens the details with the ⋮ menu: make master / calendar file / remove; tap a row = move to front and compare) and the month table. "Side" mode (module ≥ 820px, landscape, over 500px high) puts the list left of
   the table with the hide / show crew handle (saved per device, `cp_roster_crew_hidden`); hidden, the table shows as many as all 10 and its column
-  headings carry status and countdown. Otherwise the list sits above the table (first 4 + ALL n). Columns under 130px use three short lines a
-  block (`compareCount` / `narrowColumns` in `rosterCompare.js`, `blockText` in `rosterUi.js`). The page is at least screen-high so the table
+  headings carry status and countdown. Otherwise the list sits above the table (first 4 + ALL n). A block reads route, then times and flight number
+  (`blockText` in `rosterUi.js`); columns under 170px (`smallColumns`) leave the number out, under 130px (`narrowColumns`) they use three short lines.
+  **Phone (module under 600px wide, not side mode)** — no crew list: ONE live card (`PhoneCard`) and two columns, you and one other person. The second heading (`SwapHead.jsx`)
+  is that person's large face, then everyone else as small overlapped faces in two rows. Tap the large face = the next person and their live card, tap your
+  own face = your live card (a coloured line marks whose card shows), tap the small faces = the full list (`CrewPick`). The large face trades
+  places with the small one. Who is picked is local state only: not saved, not synced, and it does not change `order`. The page is at least screen-high so the table
   (and the side list) scroll inside (`.cp-roster-page` in index.css; a phone held sideways keeps a nearly full-screen table). `App.jsx` lets
   `<main>` grow to 1600px for this tool only. Text uses the app's mono font at weight 500 and the 9px dim
   uppercase labels; avatars are 16x16 pixel faces from a hash of the staff number (`pixelAvatar.js`, palette is artwork, not theme);
@@ -481,9 +485,11 @@ when asked. The service worker caches aggressively; users get an update prompt
   **The table places a flight on the day it departs** (`dayView` in `rosterCompare.js`; local date as printed), so a night duty is not
   written on both days: a date with departures shows just those legs; a date with none, away from base with the next flight leaving
   from that station within 7 days, reads LAYOVER (busy, so never free); a flight that only lands that day reads "↓ … lands".
-  A date that both flies and night-stops (lands away that day, next leg leaves from there 5 h or more later) adds a
-  `LAYOVER XXX` line under the flight (`stay`). `LAYOVER` and `DH` labels are drawn as chips (`label` in `MonthTable.jsx`).
-  Deadhead legs are named on their own `DH AAA-BBB` line.
+  **Quiet days, one frame a trip** — duty days are tiles in their duty colour, free days are plain dim text. A night stop (lands away, next leg leaves from
+  there 5 h or more later: `stays`) joins its days in one teal frame (`--cp-away`) from the flight out to the flight back, with the city and nights
+  written once (`tripRows` gives each row's `up` / `down` / `label`; a row edge that is `open` is dashed: the trip goes on outside the table). Today is a grey band.
+  City names come from `cityOfIata`; its `CITY` list corrects airports the database files under a nearby town (KUL Sepang, DPS Kuta).
+  Deadhead legs are named on their own `DH AAA-BBB` chip.
   Table only: statistics, the crew list and the widget still go by duty.
   The table is continuous: it runs from the picked month through `settings.rosterMonths` months (1-6, default 2, Settings → Modules →
   Roster; `monthWindow` / `windowDates` in `rosterMonths.js`), one column a person (all their months merged, `has(date)` says which
@@ -491,9 +497,9 @@ when asked. The service worker caches aggressively; users get an update prompt
   The table runs past the month's last day to the last printed duty of anyone shown (`tableDates`, small JAN under those dates);
   statistics stay inside the roster's own period.
   The month table opens on today minus two
-  (`jumpDate`), placed by a rect-measuring loop (`settle`, MonthTable) because iPad Safari scales `offsetTop` under the app's zoom; its sticky header is one open sheet with the rows (card colour, same column gap, a thin person-colour bar, soft fade; today's frame is drawn outside the row);
+  (`jumpDate`), placed by a rect-measuring loop (`settle`, MonthTable) because iPad Safari scales `offsetTop` under the app's zoom; its sticky header is one open sheet with the rows (card colour, same column gap, soft fade);
   roster icons in all three sets (`public/icons/set-a|set-b/roster.svg`, emoji 👥). Reset All does NOT wipe rosters (user data).
-  The master is marked by a larger square avatar and a chip round the name (`masterChip`), not a star; other people's blocks use the same duty-type colours, muted.
+  The master is marked by a square avatar and a bold name, not a star; other people's blocks use the same duty-type colours, muted (`--cp-tile` / `--cp-tile-soft`).
   **Months (`utils/rosterMonths.js`)** — records stay one per person-month; the UI works in people (`personKey`). `MonthPicker` (‹, month and year
   lists, ›; go to this month is on the left) on ROSTER picks a month ANYONE has (the master may have none: their column is left out
   and a line says so) and on STATISTICS a month the master has; it opens on the current one. The crew list and the Home
@@ -506,13 +512,14 @@ when asked. The service worker caches aggressively; users get an update prompt
   **FTL (`rosterFtl.js`)** — per duty only, through `computeFTL`: acclimatised to base, two-pilot crew (cabin rank = cabin crew), report
   time in base-local, preceding rest from the previous busy duty's release, planned FDP = report to last arrival; no weekly / monthly /
   yearly limits. The detail sheet says so. 'tight' = within 30 minutes of the maximum.
-  **View by sync code (`utils/rosterView.js`, `services/rosterViewCloud.js`, `components/RosterCodes.jsx`)** — a row above the roster
-  switches between MY ROSTER and up to 5 remembered codes (`cp_roster_view_codes`, named after the owner); The row is your pixel face (square), then round buttons: each code owner's face, and a QR one that adds a code; tapping the
+  **View by sync code (`utils/rosterView.js`, `services/rosterViewCloud.js`, `components/RosterCodes.jsx`)** — a row above the roster, its first face in line with the tabs,
+  switches between MY ROSTER and up to 5 remembered codes (`cp_roster_view_codes`, named after the owner); The row is your pixel face (square), then round buttons: each code in its owner's colour (`colorCodes`, kept with the code), and a QR one that adds a code; tapping the
   open code closes it. The module always opens on your own roster; a device with none opens on the add roster screen, which has the
   code box (no switching row there). Viewing only GETs the `kind=roster` backup and keeps it in memory: no tabs, no add,
   no menu, own rosters untouched. The owner is whoever backs up under the code; anyone holding the code can also see its duty logs.
-  **Duty map (`utils/rosterMap.js`, `DutyDetail.jsx`)** — a flight duty's window starts with its route on the Briefing's `CartoRouteMap`
-  (`legs` = sector numbers, `lineColor`, `still` = no gestures, so a finger scrolls the window); offline it offers the outline map.
+  **Duty window (`DutyDetail.jsx`, `utils/rosterMap.js`)** — titled with the destination city (`destOf`). A flight duty starts with its route on the Briefing's `CartoRouteMap`
+  (`legs` = sector numbers, `lineColor`, `still` = no gestures, so a finger scrolls the window); offline it offers the outline map. Under it the
+  tabs FLIGHT / LIMITS / CREW. Local station time is large and white; UTC is always a small gold outlined tag that says UTC.
   The roster does not create or open duty logs. **Qualifications** (`ExpiryTab.jsx`, `utils/expiry.js`, stored as `expiry`): added in
   a window (16 full-name items in `utils/expiryItems.js`, or your own); an empty date = no expiry, listed last. A year calendar
   (‹ year › centred; 12 month boxes in one row from 640px, else two rows of 6; tiny `ExpiryIcon`s, each kind its own colour, in a box of the urgency colour; opens on the year of the earliest expiry) jumps to and
