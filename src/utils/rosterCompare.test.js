@@ -4,7 +4,7 @@ import listA from './__fixtures__/roster-batik-list-a.json'
 import listB from './__fixtures__/roster-batik-list-b.json'
 import firefly from './__fixtures__/roster-firefly.json'
 import { parseRoster } from './rosterParse.js'
-import { dayCell, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, shortName, shortPorts, colorKind, flightProgress, reportTz, releaseTz, compareCount, narrowColumns, dayView, stays, tripRows, destOf } from './rosterCompare.js'
+import { dayCell, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, shortName, routeShort, colorKind, flightProgress, reportTz, releaseTz, compareCount, narrowColumns, dayView, stays, tripRows, destOf } from './rosterCompare.js'
 import { localToMs, msToLocal, zoneOfIata } from './rosterTime.js'
 
 const items = rows => rows.map(([str, x, y, w, page]) => ({ str, x, y, w, h: 8, page }))
@@ -110,8 +110,9 @@ describe('helpers', () => {
     expect(routeOf(AR.duties.find(d => d.date === '2026-12-05'))).toBe('KUL-CGK-KUL')
   })
   it('shortens a route of more than four airports to the first three, in order', () => {
-    expect(shortPorts(['KUL', 'KBV', 'KUL', 'BKI'], 3)).toBe('KUL-KBV-KUL-BKI')
-    expect(shortPorts(['KUL', 'KBR', 'KUL', 'BKI', 'KUL'], 4)).toBe('KUL-KBR-KUL… · 4')
+    const fly = (...ports) => routeShort({ sectors: ports.slice(1).map((to, i) => ({ from: ports[i], to })) })
+    expect(fly('KUL', 'KBV', 'KUL', 'BKI')).toBe('KUL-KBV-KUL-BKI')
+    expect(fly('KUL', 'KBR', 'KUL', 'BKI', 'KUL')).toBe('KUL-KBR-KUL… · 4')
   })
   it('makes initials and short names, skipping bin / binti', () => {
     expect(initialsOf('AMIR RASHID BIN ABDUL RAHMAN')).toBe('AR')

@@ -52,10 +52,8 @@ export const routeOf = duty => duty.sectors.length
   ? [duty.sectors[0].from, ...duty.sectors.map(s => s.to)].join('-')
   : ''
 
-/** Airports in order: 'KUL-CGK-KUL', or for more than four the first three and how many sectors, 'KUL-KBR-KUL… · 4'. */
-export const shortPorts = (ports, sectors) => (ports.length <= 4 ? ports.join('-') : `${ports.slice(0, 3).join('-')}… · ${sectors}`)
-/** That for a whole duty. */
-export const routeShort = duty => shortPorts(routeOf(duty).split('-'), duty.sectors.length)
+/** For a live card: 'KUL-CGK-KUL', or for more than four airports the first three and how many sectors, 'KUL-KBR-KUL… · 4'. */
+export const routeShort = duty => (duty.sectors.length <= 3 ? routeOf(duty) : `${routeOf(duty).split('-').slice(0, 3).join('-')}… · ${duty.sectors.length}`)
 
 /** What the roster says about one base-local day. */
 export function dayCell(r, date) {
