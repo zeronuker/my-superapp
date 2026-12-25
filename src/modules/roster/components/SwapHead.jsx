@@ -14,7 +14,7 @@ const SMALL = 20 // a small face
 const Line = ({ on, color }) => <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 2, borderRadius: 1, background: color, opacity: on ? 1 : 0, transition: 'opacity var(--cp-dur) var(--cb-ease), background-color var(--cp-dur) var(--cb-ease)' }} />
 
 // centre and width of every face on the screen
-const spots = box => Object.fromEntries([...box.querySelectorAll('[data-face]')].map(el => {
+export const spots = box => Object.fromEntries([...box.querySelectorAll('[data-face]')].map(el => {
   const f = el.getBoundingClientRect()
   return [el.dataset.face, [f.left + f.width / 2, f.top + f.height / 2, f.width]]
 }))

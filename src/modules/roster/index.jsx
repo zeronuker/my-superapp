@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { ModuleHeader } from '../../components/ModuleChrome'
 import ModeStrip from '../../components/ModeStrip'
 import ConfirmDeleteModal from '../../components/ConfirmDeleteModal'
@@ -7,6 +8,7 @@ import { useRosterStore } from './store/rosterStore'
 import { personKey, recordsOf, mergeMonths, defaultMonth, monthWindow, windowDates } from '../../utils/rosterMonths'
 import { syncRosters } from './services/rosterCloud'
 import { baseTzOf, compareCount, narrowColumns, smallColumns, firstName, covers } from '../../utils/rosterCompare'
+import { ALL_ON, hideColumn, showColumn, frontColumn, forgetColumn, hiddenOf, columnsOf } from '../../utils/rosterColumns'
 import { msToLocal } from '../../utils/rosterTime'
 import { buildIcs, icsName } from '../../utils/rosterIcs'
 import useDutyLogStore from '../dutylog/store/dutylogStore'
@@ -38,6 +40,8 @@ const body = 'var(--cb-font-body)'
 const ROOT = { fontFamily: mono, letterSpacing: '0.04em' }
 const TABS = [{ id: 'roster', label: 'ROSTER' }, { id: 'stats', label: 'STATISTICS' }, { id: 'expiry', label: 'QUALIFICATIONS' }]
 const HIDDEN_KEY = 'cp_roster_crew_hidden'
+const COLUMNS_KEY = 'cp_roster_columns' // { 'own' or a sync code: which columns are hidden or kept (rosterColumns.js) }, this device only
+const DOCK_PX = 38 // the strip at the table's right for hidden avatars
 const LIST_PX = 344 // the crew list beside the month, with its gap
 const RAIL_PX = 24 // the handle left there while the crew list is hidden
 const STATS_TWO_PX = 640 // Statistics puts the calendar beside the cards from this width
@@ -90,7 +94,7 @@ function useNow(ms = 15000) {
 }
 
 export default function RosterModule() {
-  const { ready, records, order, masterId, loadError, load, importFiles, bringToFront, makeMaster, remove, expiry, addExpiry, updateExpiry, removeExpiry, files, setFile } = useRosterStore()
+  const { ready, records, order, masterId, loadError, load, importFiles, bringToFront, sendToBack, makeMaster, remove, expiry, addExpiry, updateExpiry, removeExpiry, files, setFile } = useRosterStore()
   const [tab, setTab] = useState('roster')
   const span = useCalculatorStore(s => s.settings.rosterMonths)
   const animStyle = useCalculatorStore(s => s.settings.animStyle)
@@ -109,7 +113,14 @@ export default function RosterModule() {
   const nowMs = useNow()
   const landscape = useMedia('(orientation: landscape) and (min-height: 501px)')
   const lowLandscape = useMedia('(orientation: landscape) and (max-height: 500px)')
-  const [leavingCols, setLeavingCols] = useState([]) // columns fading out before the crew list comes back
+  const [leavingCols, setLeavingCols] = useState([]) // columns fading out before the table is rearranged
+  const [hiding, setHiding] = useState(null) // the one of them whose avatar stays, to move to the right
+  const [columns, setColumns] = useState(() => { try { return JSON.parse(localStorage.getItem(COLUMNS_KEY)) ?? {} } catch (_) { return {} } })
+  const storeColumns = change => setColumns(all => {
+    const next = change(all)
+    try { localStorage.setItem(COLUMNS_KEY, JSON.stringify(next)) } catch (_) { /* private mode: for this visit only */ }
+    return next
+  })
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(HIDDEN_KEY) === '1' } catch (_) { return false } })
   const [openRows, setOpenRows] = useState({}) // person -> details open
   const [all, setAll] = useState(false)
@@ -162,7 +173,9 @@ export default function RosterModule() {
     const list = colorCodes(change(colorCodes(had, myColor)), myColor)
     setCodes(list)
     saveCodes(list)
-    had.filter(c => !list.some(x => x.code === c.code)).forEach(c => forgetView(c.code)) // its copy goes with it
+    const gone = had.filter(c => !list.some(x => x.code === c.code)).map(c => c.code)
+    gone.forEach(code => forgetView(code)) // its copy goes with it
+    if (gone.length) storeColumns(all => Object.fromEntries(Object.entries(all).filter(([key]) => !gone.includes(key))))
   }
   // the copy on this device first, then what changed since
   const loadView = async (code, fresh) => {
@@ -241,9 +254,13 @@ export default function RosterModule() {
   const main = shown.masterId ? shown.records[shown.masterId] : null
   const stored = [main, ...shown.order.map(id => shown.records[id])].filter(Boolean)
   const keys = [...new Set(stored.map(r => personKey(r.roster)))]
-  const people = keys.map(key => recordsOf(stored, key))
+  const swap = !(landscape && width >= 820) && width !== null && width < 600 // a phone: no hiding, tapping an avatar swaps the rosters
+  const who = viewCode ?? 'own'
+  const choice = columns[who] ?? ALL_ON
+  const saveChoice = change => storeColumns(all => ({ ...all, [who]: change(all[who] ?? ALL_ON) }))
+  const imported = keys.map(key => recordsOf(stored, key))
   // the Roster tab offers every month anyone has; Statistics is about the master, so only theirs
-  const months = shownTab === 'stats' ? (people[0] ?? []).map(r => r.roster.month) : [...new Set(stored.map(r => r.roster.month))].sort()
+  const months = shownTab === 'stats' ? (imported[0] ?? []).map(r => r.roster.month) : [...new Set(stored.map(r => r.roster.month))].sort()
   const baseTz = main ? baseTzOf(main.roster) : 'Asia/Kuala_Lumpur'
   const todayIso = msToLocal(nowMs, baseTz).date
   const homeMonth = defaultMonth(months, todayIso.slice(0, 7))
@@ -252,23 +269,36 @@ export default function RosterModule() {
   const shownMonths = month ? monthWindow(month, shownTab === 'stats' ? 1 : span) : []
   const inWindow = recs => recs.filter(r => shownMonths.includes(r.roster.month))
   const ofMonth = recs => inWindow(recs)[0]
+  const keyOf = recs => personKey(recs[0].roster)
+  // hidden people go under the rest of the crew list, the master's card stays on top
+  const off = swap ? [] : hiddenOf(choice, imported.filter(ofMonth).map(keyOf))
+  const isOff = recs => off.includes(keyOf(recs))
+  const people = [...imported.slice(0, 1), ...imported.slice(1).filter(p => !isOff(p)), ...imported.slice(1).filter(isOff)]
   const master = main ? ofMonth(people[0]) : null // none when only someone else has the month shown
   const own = master ?? people[0]?.[people[0].length - 1]
   const others = people.slice(1).filter(ofMonth) // those with a roster in the months shown
   // one column a person: all their months as one roster, and which dates it really speaks for
   const column = recs => {
     const has = inWindow(recs)
-    return { id: has[0].id, roster: mergeMonths(recs), has: date => recs.some(r => covers(r.roster, date)) }
+    return { id: has[0].id, key: keyOf(recs), roster: mergeMonths(recs), has: date => recs.some(r => covers(r.roster, date)) }
   }
   // the crew list shows everyone, and what they are doing now whichever month is shown
   const crew = people.map(recs => ({ ...(ofMonth(recs) ?? recs[recs.length - 1]), roster: mergeMonths(recs) }))
   const side = landscape && width >= 820 // the crew list beside the month
   const full = side && hidden
   const tableWidth = side ? width - (hidden ? RAIL_PX : LIST_PX) : width
-  const swap = !side && width !== null && width < 600
-  const keyOf = recs => personKey(recs[0].roster)
-  const compared = swap ? [others.find(p => keyOf(p) === otherKey) ?? others[0]].filter(Boolean) : others.slice(0, compareCount(tableWidth, others.length, { full }))
-  const shownPeople = master ? [people[0], ...compared] : compared
+  // who has a column, for a choice and a list of the others; a hidden master leaves room for one more
+  const room = (c, list, px, all) => compareCount(px, list.length, { full: all }) + (master && c.off.includes(keyOf(people[0])) ? 1 : 0)
+  const tableOf = (c, list, px = tableWidth, all = full) => {
+    const on = list.filter(p => !c.off.includes(keyOf(p)))
+    const cols = columnsOf(on.map(keyOf), room(c, on, px, all), c.kept)
+    return [...(master && !c.off.includes(keyOf(people[0])) ? [people[0]] : []), ...on.filter(p => cols.includes(keyOf(p)))]
+  }
+  const now = { off, kept: choice.kept }
+  const shownPeople = swap ? [master && people[0], others.find(p => keyOf(p) === otherKey) ?? others[0]].filter(Boolean) : tableOf(now, others)
+  const compared = shownPeople.filter(p => p !== people[0])
+  const docked = people.filter(p => isOff(p) && ofMonth(p))
+  const colsWidth = tableWidth - (docked.length ? DOCK_PX : 0)
   const recs = shownPeople.map(column)
   const dates = windowDates(shownPeople.flatMap(inWindow).map(r => r.roster))
   const lastShown = [...shownMonths].reverse().find(m => stored.some(r => r.roster.month === m))
@@ -283,8 +313,8 @@ export default function RosterModule() {
   const toggleCrew = () => {
     if (leavingCols.length) return
     // the list takes room back: the columns that no longer fit fade out first (1x), then it slides in
-    const stay = compareCount(width - LIST_PX, others.length)
-    const going = hidden ? compared.slice(stay).map(p => column(p).id) : []
+    const stay = hidden ? tableOf(now, others, width - LIST_PX, false) : shownPeople
+    const going = shownPeople.filter(p => !stay.includes(p)).map(p => column(p).id)
     const ms = going.length ? animDurationMs() : 0
     if (ms) {
       setLeavingCols(going)
@@ -293,13 +323,47 @@ export default function RosterModule() {
     try { localStorage.setItem(HIDDEN_KEY, hidden ? '0' : '1') } catch (_) { /* private mode: for this visit only */ }
   }
 
+  // An avatar tapped in the table: hides that column, or brings it back as the last one. The person goes to the bottom of the crew list.
+  // Columns that make way fade out first (1x), then the rest move over.
+  const toggleColumn = (key) => {
+    const hide = !off.includes(key)
+    if (leavingCols.length || (hide && shownPeople.length < 2)) return
+    const change = c => (hide ? hideColumn : showColumn)(c, key)
+    const person = people.find(p => keyOf(p) === key)
+    const isMaster = person === people[0]
+    const next = tableOf(change(now), isMaster ? others : [...others.filter(p => p !== person), person])
+    const apply = () => {
+      // drawn on its own: the new order is drawn at once too, and alone it would take the column away before its avatar can fly off
+      if (hide) flushSync(() => { saveChoice(change); setLeavingCols([]); setHiding(null) })
+      else { saveChoice(change); setLeavingCols([]) }
+      if (isMaster) return
+      const ids = person.map(r => r.id)
+      if (viewing) setView(v => ({ ...v, order: [...v.order.filter(x => !ids.includes(x)), ...ids] }))
+      else sendToBack(ids)
+    }
+    const going = shownPeople.filter(p => !next.includes(p)).map(p => column(p).id)
+    const ms = going.length ? animDurationMs() : 0
+    if (!ms) { apply(); return }
+    setLeavingCols(going)
+    setHiding(hide ? key : null)
+    setTimeout(apply, ms)
+  }
+  // a row tapped in the crew list: that person goes to the front, back in the table if they were hidden
+  const pickRow = (id) => {
+    const key = personKey(shown.records[id].roster)
+    saveChoice(c => frontColumn(c, key, compared.length))
+    if (viewing) setView(v => ({ ...v, order: [id, ...v.order.filter(x => x !== id)] }))
+    else bringToFront(id)
+  }
+
   // the row pops out first (1x), then the person goes, every month of theirs
   const confirmRemove = (id) => {
+    const key = personKey(records[id].roster)
     // the month shown goes last: without it the row would come back as their next month
     const ids = [...recordsOf(stored, personKey(records[id].roster)).map(r => r.id).filter(x => x !== id), id]
     setRemoving(null)
     setLeavingId(id)
-    setTimeout(async () => { for (const x of ids) await remove(x); setLeavingId(null) }, animDurationMs())
+    setTimeout(async () => { for (const x of ids) await remove(x); saveChoice(c => forgetColumn(c, key)); setLeavingId(null) }, animDurationMs())
   }
 
   const downloadIcs = () => {
@@ -311,7 +375,7 @@ export default function RosterModule() {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  const menuActions = { onMakeMaster: makeMaster, onRemove: setRemoving, onIcs: downloadIcs }
+  const menuActions = { onMakeMaster: id => { saveChoice(c => forgetColumn(c, personKey(records[id].roster))); makeMaster(id) }, onRemove: setRemoving, onIcs: downloadIcs }
   // the phone's headings and card: tapping the other person's name shows their card, tapping again goes on to the next person
   const liveNow = swap && crew.find(r => personKey(r.roster) === liveKey) || crew[0]
   const face = recs => { const rec = ofMonth(recs) ?? recs[recs.length - 1]; return { key: keyOf(recs), person: rec.roster.person, color: colorOf(rec.id) } }
@@ -466,7 +530,7 @@ export default function RosterModule() {
   const list = (
     <CrewList people={crew} comparedIds={recs.map(r => r.id)} colorOf={colorOf} nowMs={nowMs} side={side} wide={!side && width >= 600} readOnly={viewing}
       openRows={openRows} onToggle={(id, open) => setOpenRows(o => ({ ...o, [id]: open }))} all={all} onAll={() => setAll(a => !a)}
-      leavingId={leavingId} onPick={viewing ? id => setView(v => ({ ...v, order: [id, ...v.order.filter(x => x !== id)] })) : bringToFront} {...menuActions}
+      leavingId={leavingId} off={off} onPick={pickRow} {...menuActions}
       footer={side && !viewing && (
         <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '10px', marginBottom: 12, border: '1px dashed var(--cp-acc)', color: 'var(--cp-acc)', background: 'var(--cp-accdim)', opacity: busy ? 0.4 : 1 }}>
           <Icon d={ADD_ICON} /> {busy ? 'READING…' : 'ADD ROSTER'}
@@ -497,7 +561,8 @@ export default function RosterModule() {
                 </div>
               ) : swap ? <PhoneCard key={personKey(liveNow.roster)} rec={liveNow} color={colorOf(liveNow.id)} nowMs={nowMs} master={liveNow === crew[0]} leaving={leavingId === liveNow.id} menu={viewing ? [] : crewMenu(liveNow, liveNow === crew[0], menuActions)} /> : list}
               <div className="cp-roster-month">
-                <MonthTable key={`${viewCode ?? ''}${main.id}${month}${span}`} masterId={master?.id} recs={recs} dates={dates} months={shownMonths} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(tableWidth, recs.length)} small={smallColumns(tableWidth, recs.length)} status={full} swap={heads} glide={glide} onHome={month === homeMonth ? null : () => { glide.current = true; setPicked(null) }} leavingIds={[...leavingCols, leavingId]}
+                <MonthTable key={`${viewCode ?? ''}${main.id}${month}${span}`} masterId={master?.id} recs={recs} dates={dates} months={shownMonths} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(colsWidth, recs.length)} small={smallColumns(colsWidth, recs.length)} status={full} swap={heads} glide={glide} onHome={month === homeMonth ? null : () => { glide.current = true; setPicked(null) }} leavingIds={[...leavingCols, leavingId]}
+                  dock={docked.map(p => ({ ...face(p), master: p === people[0] }))} dockPx={DOCK_PX} hiding={hiding} onToggle={toggleColumn}
                   onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === master?.id })} />
                 <CrewMenu open={listing && !!heads} onClose={() => setListing(false)} people={crew} colorOf={colorOf} nowMs={nowMs} shown={recs.map(r => r.id)} onPick={pickPerson} />
               </div>

@@ -1044,6 +1044,8 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
   .cp-roster-fade { animation: cb-fade-in var(--cp-dur) var(--cb-ease) backwards; }
   .cp-roster-fade.is-closing { animation: cb-fade-out var(--cp-dur) var(--cb-ease-in) forwards; }
   .cp-roster-rise { animation: cb-rise var(--cp-dur) var(--cb-ease) backwards; animation-delay: calc(var(--rise-i, 0) * 45ms); }
+  .cp-roster-off { animation: cp-roster-off var(--cp-dur) var(--cb-ease-in) forwards; }
+  @keyframes cp-roster-off { to { opacity: 0; transform: translateX(28px); } }
   .cp-roster-row::before, .cp-roster-chev { transition: opacity var(--cp-dur) var(--cb-ease), transform var(--cp-dur) var(--cb-ease); }
 }
 
@@ -1069,6 +1071,7 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
 .cp-roster-row { position: relative; border-bottom: 1px solid var(--cp-border2); padding-left: 9px; }
 .cp-roster-row::before { content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 1px; background: var(--p); opacity: 0; }
 .cp-roster-row[data-compared="true"]::before { opacity: 1; }
+.cp-roster-row[data-off="true"] > :first-child { opacity: 0.5; } /* hidden from the table */
 .cp-roster-list .cp-collapse-inner:has([role="menu"]) { overflow: visible; }
 .cp-roster-chev { display: inline-block; }
 /* three tabs, the longest "QUALIFICATIONS", beside the icon buttons: sized by their words, tighter on a phone */

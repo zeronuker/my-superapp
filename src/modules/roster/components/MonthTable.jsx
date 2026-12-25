@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Face } from './PixelAvatar'
-import SwapHead from './SwapHead'
+import SwapHead, { spots } from './SwapHead'
 import Collapse from '../../../components/Collapse'
 import { liveColumn, ProgressBar } from './CrewList'
 import { Dot, Flt, WrapName } from './ui'
@@ -11,6 +11,8 @@ import { cityOfIata } from '../../../utils/rosterTime'
 import { KIND_COLOR, dowOf, dayNum, blockText, isQuiet, shortDate, monthLabel } from '../rosterUi'
 
 
+const tap = { display: 'flex', alignItems: 'center', padding: 0, background: 'none', border: 'none', textAlign: 'left', fontFamily: 'inherit', WebkitTapHighlightColor: 'transparent' }
+const OFF = ' cp-roster-off' // a column being hidden: it slides away to the right, where its avatar goes
 const LEAVING = ' cp-roster-fade is-closing' // a column on its way out
 
 // height of the soft fade under the sticky header (.cp-roster-head::after), and the space above the first row
@@ -47,7 +49,7 @@ const Long = ({ route }) => {
 // One person's day. A duty is a tinted tile, a free day plain text. `trip` (tripRows) puts one thin frame round the days of a trip:
 // filled = flying, empty = away, with the city written in the gap. Rows touch, so the frame runs on from row to row;
 // `under` = the row above ends in a night's line, half of which hangs into this one.
-function Cell({ rec, cell, trip = {}, under, blank, today, master, narrow, small, phone, leaving, onOpen }) {
+function Cell({ rec, cell, trip = {}, under, blank, today, master, narrow, small, phone, leaving = '', onOpen }) {
   const kind = cellColorKind(cell)
   const color = KIND_COLOR[kind]
   const away = cell.kind === 'layover'
@@ -102,8 +104,8 @@ function Cell({ rec, cell, trip = {}, under, blank, today, master, narrow, small
     </>
   )
   return cell.duties.length > 0 || away
-    ? <button type="button" data-col={rec.id} onClick={() => onOpen(rec, cell)} aria-label={away ? `Layover in ${cityOfIata(cell.at)}${nights ? `, ${nights}` : ''}` : undefined} className={`cp-roster-block${leaving ? LEAVING : ''}`} style={{ ...style, cursor: 'pointer' }}>{inner}</button>
-    : <div data-col={rec.id} className={leaving ? LEAVING : undefined} style={style}>{inner}</div>
+    ? <button type="button" data-col={rec.id} onClick={() => onOpen(rec, cell)} aria-label={away ? `Layover in ${cityOfIata(cell.at)}${nights ? `, ${nights}` : ''}` : undefined} className={`cp-roster-block${leaving}`} style={{ ...style, cursor: 'pointer' }}>{inner}</button>
+    : <div data-col={rec.id} className={leaving} style={style}>{inner}</div>
 }
 
 // A column's heading while the crew list is hidden: the status, flight progress and countdown the list would show.
@@ -127,7 +129,8 @@ function Status({ rec, nowMs }) {
 // `swap` (a phone): the headings are buttons, see SwapHead.
 // The today button scrolls to today; with today not in the table, `onHome` (null when the current month is the one picked) brings up the
 // current month, whose new table sees `glide.current` set: it comes in from its first day, then scrolls to today.
-export default function MonthTable({ recs, dates, months, masterId, colorOf, todayIso, nowMs, narrow, small, status, swap, leavingIds, onHome, glide, onOpen }) {
+// `dock`: the hidden people { key, person, color }, faded down the right edge. A tap on an avatar there or in a heading: onToggle(key).
+export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates, months, masterId, colorOf, todayIso, nowMs, narrow, small, status, swap, leavingIds, onHome, glide, onOpen }) {
   const month = dates[0]?.slice(0, 7)
   // a heading before each month's first day, once more than one is in the table
   const headed = new Set(months.filter(m => dates.some(d => d.startsWith(m)))).size > 1
@@ -182,9 +185,32 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
 
   // Columns that changed places glide there (heading and the blocks on screen); newly shown ones fade in.
   const lastIds = useRef(ids)
+  // where the avatars were, read before React moves them: one that is hidden or brought back flies between its heading and the right edge
+  const outerRef = useRef(null)
+  const docked = dock.map(p => p.key).join('|')
+  const before = useRef({ docked })
+  if (before.current.docked !== docked) before.current = { docked, was: before.current.docked.split('|'), spots: outerRef.current && spots(outerRef.current) }
+  useLayoutEffect(() => {
+    const { spots: from, was } = before.current
+    before.current.spots = null
+    const ms = animDurationMs()
+    if (!from || !ms || swap) return
+    const to = spots(outerRef.current)
+    const spring = getComputedStyle(document.documentElement).getPropertyValue('--cb-spring').trim() || 'ease'
+    for (const el of outerRef.current.querySelectorAll('[data-face]')) {
+      const id = el.dataset.face
+      const a = from[id], b = to[id]
+      if (!was.includes(id) && !docked.split('|').includes(id)) continue // in a heading all along: moves with it
+      if (!a) { el.animate([{ opacity: 0 }, {}], { duration: ms, easing: 'ease' }); continue }
+      const by = i => `${((a[i] - b[i]) / b[2]) * 100}%` // of the face itself, so the app's zoom does not matter
+      el.animate([{ transform: `translate(${by(0)}, ${by(1)}) scale(${a[2] / b[2]})`, zIndex: 3, opacity: was.includes(id) ? 0.55 : 1 }, { transform: 'none', zIndex: 3 }], { duration: ms * 2.2, easing: spring })
+    }
+  }, [docked])
   useLayoutEffect(() => {
     const was = lastIds.current.split('|')
     const changed = lastIds.current !== ids
+    const flew = before.current.was // the avatars at the right edge before this change
+    before.current.was = null
     lastIds.current = ids
     const ms = animDurationMs()
     if (!changed || !ms) return
@@ -198,7 +224,10 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
       el.getAnimations().forEach(a => a.cancel())
       const from = was.indexOf(el.dataset.col)
       const d = from - recs.findIndex(r => r.id === el.dataset.col) // columns are equal, so their width says how far
-      if (from < 0) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease' })
+      if (from < 0 && flew?.includes(recs.find(r => r.id === el.dataset.col).key)) {
+        // brought back: in from the right; of its heading only the name, the avatar flies in by itself
+        (el.querySelector('[data-name]') ?? el).animate([{ opacity: 0, transform: 'translateX(28px)' }, { opacity: 1, transform: 'none' }], { duration: ms * 2.2, easing: spring })
+      } else if (from < 0) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease' })
       else if (d) el.animate([{ transform: `translateX(calc(${d * 100}% + ${d * gap}px))` }, { transform: 'none' }], { duration: ms * 2.2, easing: spring })
     }
   }, [ids])
@@ -267,14 +296,16 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
               {n === 2 ? 'Both free' : 'All free'}
             </div>
           : recs.map((rec, i) => <Cell key={rec.id} rec={rec} cell={cells[i]} trip={trips[i].get(date)} under={views[i][at - 1]?.kind !== 'layover' && trips[i].get(dates[at - 1])?.label?.place === 'seam'}
-              blank={headed && !cells[i].busy && !rec.has(date)} master={rec.id === masterId} today={today} narrow={narrow} small={small} phone={!!swap} leaving={leavingIds.includes(rec.id)} onOpen={onOpen} />)}
+              blank={headed && !cells[i].busy && !rec.has(date)} master={rec.id === masterId} today={today} narrow={narrow} small={small} phone={!!swap} leaving={hiding === rec.key && hiding ? OFF : leavingIds.includes(rec.id) ? LEAVING : ''} onOpen={onOpen} />)}
       </div>
     )
   }
+  const strip = dock.length ? dockPx : 0
   return (
+    <div ref={outerRef}>
       <div ref={boxRef} onScroll={onScroll} className="cp-roster-scroll" style={{ overflowY: 'auto', overflowX: 'hidden', border: '1px solid var(--cp-border)', borderRadius: 4 }}>
-        <div style={{ padding: '0 8px' }}>
-        <div ref={headRef} className="cp-roster-head" style={{ display: 'grid', gridTemplateColumns: grid, columnGap: gap, position: 'sticky', top: 0, zIndex: 5, margin: '0 -8px', padding: '0 8px', background: 'var(--cp-bg2)', borderBottom: '1px solid var(--cp-border)' }}>
+        <div style={{ padding: `0 ${8 + strip}px 0 8px` }}>
+        <div ref={headRef} className="cp-roster-head" style={{ display: 'grid', gridTemplateColumns: grid, columnGap: gap, position: 'sticky', top: 0, zIndex: 5, margin: `0 ${-8 - strip}px 0 -8px`, padding: `0 ${8 + strip}px 0 8px`, background: 'var(--cp-bg2)', borderBottom: '1px solid var(--cp-border)' }}>
           <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {(jumpTo || onHome) && (
               <button onClick={jumpTo ? jump : onHome} aria-label="Jump to today and the two days before" title="Jump to today and the two days before" className="cp-btn" style={{
@@ -290,11 +321,11 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
             const master = rec.id === masterId
             const p = rec.roster.person ?? {}
             return (
-              <div key={rec.id} data-col={rec.id} className={leavingIds.includes(rec.id) ? LEAVING : undefined} style={{ minWidth: 0, padding: `10px ${narrow ? 2 : 0}px`, fontFamily: 'var(--cb-font-mono)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: narrow ? 4 : 8 }}>
-                  <Face person={p} color={colorOf(rec.id)} size={narrow ? 22 : 26} square={master} />
-                  <span style={{ minWidth: 0, lineHeight: 1.25, fontSize: narrow ? 10.5 : 13, letterSpacing: 0, fontWeight: master ? 700 : 400, color: master ? 'var(--cp-txt)' : 'var(--cp-muted)' }}><WrapName name={shortName(p.name)} /></span>
-                </div>
+              <div key={rec.id} data-col={rec.id} data-key={rec.key} className={leavingIds.includes(rec.id) && hiding !== rec.key ? LEAVING : undefined} style={{ minWidth: 0, padding: `10px ${narrow ? 2 : 0}px`, fontFamily: 'var(--cb-font-mono)' }}>
+                <button type="button" onClick={() => onToggle(rec.key)} disabled={n < 2} aria-label={`Hide ${p.name}`} style={{ ...tap, width: '100%', gap: narrow ? 4 : 8, cursor: n < 2 ? 'default' : 'pointer' }}>
+                  <Face data-face={rec.key} person={p} color={colorOf(rec.id)} size={narrow ? 22 : 26} square={master} />
+                  <span data-name className={hiding === rec.key ? LEAVING : undefined} style={{ minWidth: 0, lineHeight: 1.25, fontSize: narrow ? 10.5 : 13, letterSpacing: 0, fontWeight: master ? 700 : 400, color: master ? 'var(--cp-txt)' : 'var(--cp-muted)' }}><WrapName name={shortName(p.name)} /></span>
+                </button>
                 <Collapse open={status}><Status rec={rec} nowMs={nowMs} /></Collapse>
               </div>
             )
@@ -310,5 +341,15 @@ export default function MonthTable({ recs, dates, months, masterId, colorOf, tod
         </div>
         </div>
       </div>
+      {dock.length > 0 && (
+        <div style={{ position: 'absolute', top: 6, right: 4, maxHeight: 'calc(100% - 12px)', zIndex: 6, display: 'flex', flexDirection: 'column' }}>
+          {dock.map(p => (
+            <button key={p.key} type="button" onClick={() => onToggle(p.key)} aria-label={`Show ${p.person?.name}`} title={shortName(p.person?.name)} style={{ ...tap, justifyContent: 'center', width: dockPx, flex: '0 1 36px', minHeight: 0, cursor: 'pointer' }}>
+              <Face data-face={p.key} person={p.person} color={p.color} size={28} square={p.master} style={{ opacity: 0.55 }} />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }

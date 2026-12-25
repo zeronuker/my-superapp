@@ -127,6 +127,12 @@ export const useRosterStore = create((set, get) => ({
     saveOrder(get()); saveSync(get())
   },
 
+  /** A person's months (`ids`) go to the end of the others: hidden from the table, or just brought back to it. */
+  sendToBack(ids) {
+    set(st => ({ order: [...st.order.filter(x => !ids.includes(x)), ...ids], settingsAt: Date.now() }))
+    saveOrder(get()); saveSync(get())
+  },
+
   /** Make a roster the master ("you"); the old master takes its place beside the new one. */
   makeMaster(id) {
     set(st => {

@@ -214,7 +214,7 @@ export function CrewMenu({ open, onClose, people, colorOf, nowMs, shown, onPick 
 }
 
 // Everyone else: a slim line, its details folded away.
-function Row({ rec, color, nowMs, compared, wide, open, onToggle, onPick, menu }) {
+function Row({ rec, color, nowMs, compared, off, wide, open, onToggle, onPick, menu }) {
   const c = liveColumn(rec, nowMs)
   const p = c.r.person ?? {}
   const countdown = usePresence(!open)
@@ -232,9 +232,9 @@ function Row({ rec, color, nowMs, compared, wide, open, onToggle, onPick, menu }
     </span>
   )
   return (
-    <div className="cp-roster-row" data-compared={compared} style={{ '--p': color }}>
+    <div className="cp-roster-row" data-compared={compared} data-off={off} style={{ '--p': color }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <button type="button" onClick={() => onPick(rec.id)} aria-label={`Compare with ${p.name}`} style={{
+        <button type="button" onClick={() => onPick(rec.id)} aria-label={off ? `Show ${p.name} in the table` : `Compare with ${p.name}`} style={{
           flex: 1, minWidth: 0, display: 'grid', alignItems: 'center', gap: 12, padding: '8px 0', minHeight: 56,
           gridTemplateColumns: wide ? '34px minmax(0, 1.4fr) minmax(0, 1.5fr) minmax(0, 1.55fr)' : '34px minmax(0, 1fr) auto',
           background: 'none', border: 'none', textAlign: 'left', fontFamily: 'var(--cb-font-mono)', letterSpacing: 0, color: 'var(--cp-txt)', cursor: 'pointer',
@@ -290,7 +290,7 @@ const tops = el => {
 }
 
 // Everyone imported, master first. Tapping a row moves it to the front, so it is compared with the master.
-export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wide, openRows, onToggle, all, onAll, leavingId, onPick, onMakeMaster, onRemove, onIcs, footer, readOnly }) {
+export default function CrewList({ people, comparedIds, off, colorOf, nowMs, side, wide, openRows, onToggle, all, onAll, leavingId, onPick, onMakeMaster, onRemove, onIcs, footer, readOnly }) {
   const listRef = useRef(null)
   const key = people.map(r => personKey(r.roster)).join('|')
   const before = useRef({ key, tops: null })
@@ -317,6 +317,24 @@ export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wi
     }
   }, [key])
 
+  // hidden from the table, or back in it: the row dims or lights up while it moves. Not a CSS transition: React moving the row would cancel it
+  const lastOff = useRef(off)
+  const offKey = off.join('|')
+  useLayoutEffect(() => {
+    const was = lastOff.current
+    lastOff.current = off
+    const ms = animDurationMs()
+    if (!ms) return
+    for (const el of listRef.current.querySelectorAll('[data-rid]')) {
+      const dim = off.includes(el.dataset.rid)
+      const row = el.querySelector('.cp-roster-row')
+      if (!row || dim === was.includes(el.dataset.rid)) continue
+      const timing = { duration: ms * 2.2, easing: 'ease' }
+      row.firstElementChild.animate([{ opacity: dim ? 1 : 0.5 }, {}], timing)
+      row.animate([{ opacity: dim ? 1 : 0 }, {}], { ...timing, pseudoElement: '::before' })
+    }
+  }, [offKey])
+
   const folds = !side && people.length > SHOWN
   return (
     <div ref={listRef} className="cp-roster-list" style={{ position: side ? undefined : 'relative', letterSpacing: 0 }}>
@@ -331,7 +349,7 @@ export default function CrewList({ people, comparedIds, colorOf, nowMs, side, wi
               ? <div key="card" className="cp-roster-fade"><MasterCard rec={rec} color={colorOf(rec.id)} nowMs={nowMs} wide={wide} menu={menu} /></div>
               : <div key="row" className="cp-roster-fade">
                   <Collapse open={!folds || all || i < SHOWN}>
-                    <Row rec={rec} color={colorOf(rec.id)} nowMs={nowMs} compared={comparedIds.includes(rec.id)} wide={wide}
+                    <Row rec={rec} color={colorOf(rec.id)} nowMs={nowMs} compared={comparedIds.includes(rec.id)} off={off.includes(who)} wide={wide}
                       open={!!openRows[who]} onToggle={open => onToggle(who, open)} onPick={onPick} menu={menu} />
                   </Collapse>
                 </div>}
