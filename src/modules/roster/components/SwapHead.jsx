@@ -4,7 +4,7 @@ import { animDurationMs } from '../../../useTransitionAnim'
 import { Face } from './PixelAvatar'
 
 const HEIGHT = 58
-const button = { height: HEIGHT, padding: 0, background: 'none', border: 'none', color: 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)', letterSpacing: 0, textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'center' }
+const button = { height: HEIGHT, padding: 0, background: 'none', border: 'none', color: 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)', letterSpacing: 0, textAlign: 'left', cursor: 'pointer', WebkitTapHighlightColor: 'transparent', display: 'flex', flexDirection: 'column', justifyContent: 'center' }
 const heading = { ...button, position: 'relative', zIndex: 1, flex: 1, minWidth: 0, gap: 3, fontSize: 11.5 }
 const cell = { position: 'relative', minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }
 const nameOf = p => <span style={{ display: 'block', width: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{firstName(p.person?.name)}</span>
