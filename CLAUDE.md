@@ -484,7 +484,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   are EVERYONE else, also those without a roster in the months shown, so nobody is out of reach. The large face trades
   places with the small one (`spots` is read before React moves them, so a quick second tap carries on from there). Who is picked is local state only: not saved, not synced, and it does not change `order`. The page is at least screen-high so the table
   (and the side list) scroll inside (`.cp-roster-page` in index.css; a phone held sideways keeps a nearly full-screen table). `App.jsx` lets
-  `<main>` grow to 1600px for this tool only. Text uses the app's mono font at weight 500 and the 9px dim
+  `<main>` grow to 1600px for this tool only (STATISTICS and QUALIFICATIONS keep their content to 860px, centred, and their row buttons end at that column's edge). Text uses the app's mono font at weight 500 and the 9px dim
   uppercase labels; avatars are 16x16 pixel faces from a hash of the staff number (`pixelAvatar.js`, palette is artwork, not theme);
   A person's colour is a number stored on the record (the Duty Log's 8 sector colours, then grey and brown; `color`, `giveColors` in `rosterUi.js`: kept for good, one person's months share it,
   a new person takes the lowest free one; not synced, so another device may give another colour).
@@ -509,7 +509,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   The table runs past the month's last day to the last printed duty of anyone shown (`tableDates`, small JAN under those dates);
   statistics stay inside the roster's own period.
   The month table opens on today minus two in the current month, any other month at its first day. Today's view never starts in the middle
-  of a trip (`topRow`: a later row up to today, else an earlier one that keeps today on screen; your column first), and `makeRoom` adds
+  of a trip (`topRow`: a later row up to today, else an earlier one that keeps today on screen; only the master's trips count, other people's may be cut), and `makeRoom` adds
   space under the last row so that row can reach the top. It is placed by a rect-measuring loop (`settle`, MonthTable) because iPad Safari scales `offsetTop` under the app's zoom; its sticky header is one open sheet with the rows (card colour, same column gap, soft fade);
   roster icons in all three sets (`public/icons/set-a|set-b/roster.svg`, emoji 👥). Reset All does NOT wipe rosters (user data).
   Opened crew rows close again when anyone is hidden or shown, the crew list is hidden or the tab changes. The table's row-by-row
@@ -519,7 +519,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   lists, ›; go to this month is on the left, on STATISTICS only: on ROSTER the table's own today button scrolls to today and leaves the picked month alone; only when today is not in the table does it bring up the current month, from its first day, then scroll) on ROSTER picks a month ANYONE has (the master may have none: their column is left out
   and a line says so) and on STATISTICS a month the master has; it opens on the current one. The crew list and the Home
   widget use `mergeMonths`. REMOVE removes every month of a person.
-  **STATISTICS (`StatsTab.jsx`, `monthStory` in `rosterStats.js`)** — the master only: a month route map (`monthMap` in `rosterMap.js`, drawn by `CartoRouteMap`'s `lines`: one 1px line an airport pair, solid once a leg
+  **STATISTICS (`StatsTab.jsx`, `monthStory` in `rosterStats.js`)** — the master only (the code avatars are hidden there): a month route map (`monthMap` in `rosterMap.js`, drawn by `CartoRouteMap`'s `lines`: one 1px line an airport pair, solid once a leg
   has landed, else dashed, grey only if never operated; offline = outline map; no calendar, duties open from the ROSTER tab; early starts 0500-0659 and night duties 0200-0459 go by the printed station times, flight duties only), then four headline panels, always open (All the numbers = 2 rows of 5; Your month = ring; Done and to go = dial;
   Layovers = a flag card a country, nights counted by `layovers`); from 640px the map is centred and the panels sit two by two. "Busy" is 65+ block hours, "steady" 40+.
   Duty colours are fixed per duty type (`KIND_COLOR` + `colorKind`): non-duty days (off, RO, leave) share grey, green is only for

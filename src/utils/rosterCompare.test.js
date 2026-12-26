@@ -270,10 +270,12 @@ describe('topRow', () => {
     expect(await top('2026-12-05', [trip(2, 6)], 0, i => i >= 1)).toBe('2026-12-02')
     expect(await top('2026-12-05', [trip(2, 6)], 0, i => i >= 2)).toBe('2026-12-03')
   })
-  it('keeps your own column whole when no row is clear for everyone', async () => {
-    const fits = i => i >= 1
-    // yours is cut on rows 3 to 5, the other two between them cut every row
-    expect(await top('2026-12-05', [trip(2, 5), trip(1, 6), trip(4, 6)], 0, fits)).toBe('2026-12-02')
+  it('looks at your own column only', async () => {
+    expect(await top('2026-12-05', [trip(1, 3), trip(2, 6)], 0)).toBe('2026-12-04')
+    expect(await top('2026-12-05', [trip(2, 6)], -1)).toBe('2026-12-03') // your column not shown
+  })
+  it('stays two days before today when no row in reach is clear', async () => {
+    expect(await top('2026-12-05', [trip(1, 6)], 0, i => i >= 1)).toBe('2026-12-03')
   })
 })
 

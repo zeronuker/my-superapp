@@ -44,6 +44,9 @@ const DOCK_PX = 38 // the strip at the table's right for hidden avatars
 const LIST_PX = 344 // the crew list beside the month, with its gap
 const RAIL_PX = 24 // the handle left there while the crew list is hidden
 const STATS_TWO_PX = 640 // Statistics puts the calendar beside the cards from this width
+// Statistics and Qualifications: their content's width, and the side space left in the wide panel
+const CONTENT_PX = 860
+const SIDE = `(100% - ${CONTENT_PX}px) / 2`
 
 // The module's own width in app px; null until it has been measured (before the first paint).
 function useWidth(ref) {
@@ -466,12 +469,13 @@ export default function RosterModule() {
       <Collapse open={!viewing}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingBottom: 5 }}>
           <div className="cp-roster-tabs" style={{ minWidth: 0, flex: phone ? 1 : undefined }}><ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={0} /></div>
-          {!phone && tab === 'expiry' && <div ref={setTitleSlot} className="cp-roster-fade" style={{ display: 'flex', marginLeft: 'auto' }} />}
+          {!phone && tab === 'expiry' && <div ref={setTitleSlot} className="cp-roster-fade" style={{ display: 'flex', marginLeft: 'auto', marginRight: `max(0px, ${SIDE})` }} />}
         </div>
       </Collapse>
       <Collapse open={shownTab !== 'expiry'} style={{ margin: '0 -6px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '3px 6px 5px' }}>
-          {codeRow}
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '3px 6px 5px', paddingRight: shownTab === 'stats' ? `max(6px, ${SIDE})` : 6, transition: 'padding-right var(--cp-dur) var(--cb-ease)' }}>
+          {/* Statistics is your own roster only: nothing to switch there */}
+          <Fade show={shownTab !== 'stats'} style={{ display: 'flex' }}>{codeRow}</Fade>
           <Fade show={!!month} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginLeft: 'auto', flex: phone ? '1 1 170px' : undefined }}>
             <div style={{ minWidth: 0, flex: phone ? 1 : undefined }}>
               <MonthPicker month={month} months={months} thisMonth={homeMonth} home={shownTab === 'stats'} short={phone} onChange={setPicked} />
@@ -547,7 +551,8 @@ export default function RosterModule() {
         <Fade show={shownTab === 'roster' && !master} style={{ fontSize: 10, letterSpacing: '0.1em', color: 'var(--cp-orange)', marginBottom: 8 }}>
           NO {monthsText.toUpperCase()} ROSTER FOR {own.roster.person?.name} (MASTER)
         </Fade>
-        <div key={screen} className={`cp-roster-tab ${screenAnim.className}`} style={screenAnim.style}>
+        {/* only the month table needs the wide panel: the other tabs keep their content to a normal tool's width */}
+        <div key={screen} className={`cp-roster-tab ${screenAnim.className}`} style={{ ...screenAnim.style, ...(shownTab !== 'roster' && { maxWidth: CONTENT_PX, marginInline: 'auto' }) }}>
           {shownTab === 'roster' && width !== null && (
             <div className={`cp-roster-body${side ? ' is-side' : ''}`}>
               {side ? (

@@ -301,8 +301,8 @@ export const shortName = name => {
 
 /**
  * The row the roster table puts on top when it opens or jumps to today (null: today is not in it): two days before today, unless that cuts
- * a trip in two (`trips`: each column's tripRows). Then the nearest row that cuts none: towards today first, then back while today stays on
- * screen (`fits(i)`). Where trips overlap everywhere, `master`'s column stays whole and as few others as can be are cut.
+ * one of the master's trips in two (`trips`: each column's tripRows; `master`: its column, -1 when not shown). Then the nearest row that
+ * does not: towards today first, then back while today stays on screen (`fits(i)`). Other people's trips may be cut.
  */
 export function topRow(dates, todayIso, trips = [], master = -1, fits = () => true) {
   const today = dates.indexOf(todayIso)
@@ -310,11 +310,7 @@ export function topRow(dates, todayIso, trips = [], master = -1, fits = () => tr
   const start = Math.max(0, today - 2)
   const order = dates.map((_, i) => i).slice(start, today + 1)
   for (let i = start - 1; i >= 0 && fits(i); i--) order.push(i)
-  const cuts = i => {
-    const cut = trips.map(t => t.get(dates[i])?.up === 'join')
-    return cut.filter(Boolean).length + (cut[master] ? trips.length : 0)
-  }
-  return dates[order.reduce((best, i) => (cuts(i) < cuts(best) ? i : best))]
+  return dates[order.find(i => trips[master]?.get(dates[i])?.up !== 'join') ?? start]
 }
 
 // Month table widths in app px: the date column plus its own padding, the narrowest column (with its gap) when every
