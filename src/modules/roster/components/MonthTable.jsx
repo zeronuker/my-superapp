@@ -46,6 +46,13 @@ const Long = ({ route }) => {
   )
 }
 
+// 'times · number' on a tile cut by a slash: the number is left out where it has no room (it wraps out of sight).
+const Fits = ({ text }) => (
+  <span style={{ display: 'flex', flexWrap: 'wrap', height: '1.35em', lineHeight: 1.35, overflow: 'hidden', whiteSpace: 'pre' }}>
+    {text.split(' · ').map((part, i) => <span key={i}>{i ? ` · ${part}` : part}</span>)}
+  </span>
+)
+
 // One person's day. A duty is a tinted tile, a free day plain text. `trip` (tripRows) puts one thin frame round the days of a trip:
 // filled = flying, empty = away, with the city written in the gap. Rows touch, so the frame runs on from row to row;
 // `under` = the row above ends in a night's line, half of which hangs into this one.
@@ -65,9 +72,8 @@ function Cell({ rec, cell, trip = {}, under, blank, today, master, narrow, small
   const night = !away && label?.place === 'seam'
   const px = narrow ? 5 : small ? 9 : 12
   const fill = `color-mix(in srgb, ${color} var(${master ? '--cp-tile' : '--cp-tile-soft'}), var(--cp-bg2))`
-  // a departure, then rest: the tile is cut by a slash, the duty left of it and REST right of it (w = the right part at the top)
-  const split = resting && !restBox && (narrow ? { w: 22, lean: 7, right: 2, size: 8, spacing: 0 }
-    : small ? { w: 33, lean: 10, right: 5, size: 9.5, spacing: 0 } : { w: 100, lean: 42, right: 16, size: 14, spacing: '0.12em' })
+  // a departure, then rest: the tile is cut by a slash, the duty left of it and REST right of it
+  const split = resting && !restBox && (narrow ? { lean: 7, gap: 1, size: 8, spacing: 0 } : { lean: 14, gap: 4, size: 11, spacing: '0.06em' })
   const cut = { display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
   const round = (a, b) => `${a ? 0 : 4}px ${a ? 0 : 4}px ${b ? 0 : 4}px ${b ? 0 : 4}px`
   const line = `1.5px solid color-mix(in srgb, var(--cp-away) ${master ? 75 : 50}%, var(--cp-bg2))`
@@ -90,23 +96,30 @@ function Cell({ rec, cell, trip = {}, under, blank, today, master, narrow, small
       <Moon /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{narrow ? label.port : cityOfIata(label.port)}{nights && <span style={{ display: slim ? 'block' : 'inline', color: 'var(--cp-muted)', fontWeight: 400 }}> {nights}</span>}</span>
     </span>
   )
+  const words = !away && (
+    <>
+      <span style={{ ...cut, ...(restBox ? { fontSize: narrow ? 11 : 14, fontWeight: 700 } : quiet ? { fontSize: narrow ? 10 : 12, color: today ? 'var(--cp-muted)' : 'var(--cp-dim)' } : { fontSize: narrow ? 11 : master && !small ? 14 : 12.5, fontWeight: master ? 700 : 500 }) }}>{/^\w{3}(-\w{3}){3,}$/.test(top) ? <Long route={top} /> : top}</span>
+      {rest.map((text, i) => (/^DH /.test(text)
+        ? <span key={i} style={{ ...cut, alignSelf: 'flex-start', maxWidth: '100%', boxSizing: 'border-box', marginTop: 2, padding: '0 5px', fontSize: narrow ? 9 : 10, color: 'var(--cp-muted)', border: '1px solid var(--cp-border)', borderRadius: 4 }}>{text}</span>
+        : <span key={i} style={{ ...cut, fontSize: narrow ? 9.5 : 11, letterSpacing: narrow ? '-0.045em' : undefined, color: 'var(--cp-muted)' }}>{small ? text.split(' · ')[0] : split ? <Fits text={text} /> : text}</span>))}
+    </>
+  )
   const inner = (
     <>
       {!away && (
         <span style={{
-          position: 'relative', flex: 1, minHeight: narrow ? 46 : 42, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1, padding: `2px ${px}px`, boxSizing: 'border-box',
+          flex: 1, minHeight: narrow ? 46 : 42, minWidth: 0, display: 'flex', flexDirection: split ? 'row' : 'column', justifyContent: 'center', gap: split ? 0 : 1, padding: split ? 0 : `2px ${px}px`, boxSizing: 'border-box',
           ...(restBox ? { border: '1.5px dashed var(--cp-muted)', borderRadius: 4, background: 'color-mix(in srgb, var(--cp-muted) 7%, var(--cp-bg2))' } : quiet ? {} : { borderRadius: round(up === 'join', down === 'join' || label?.place === 'end'), background: split ? 'color-mix(in srgb, var(--cp-muted) 9%, var(--cp-bg2))' : fill }),
           ...(split && { overflow: 'hidden' }),
         }}>
-          {split && <>
-            <span aria-hidden="true" style={{ position: 'absolute', inset: 0, background: fill, clipPath: `polygon(0 0, calc(100% - ${split.w}px) 0, calc(100% - ${split.w + split.lean}px) 100%, 0 100%)` }} />
-            <span aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'var(--cp-muted)', clipPath: `polygon(calc(100% - ${split.w + 1}px) 0, calc(100% - ${split.w - 1}px) 0, calc(100% - ${split.w + split.lean - 1}px) 100%, calc(100% - ${split.w + split.lean + 1}px) 100%)` }} />
-            <span style={{ position: 'absolute', right: split.right, top: 0, bottom: 0, display: 'flex', alignItems: 'center', fontSize: split.size, fontWeight: 700, letterSpacing: split.spacing, color: 'var(--cp-muted)' }}>REST</span>
-          </>}
-          <span style={{ ...cut, position: split ? 'relative' : undefined, ...(restBox ? { fontSize: narrow ? 11 : 14, fontWeight: 700 } : quiet ? { fontSize: narrow ? 10 : 12, color: today ? 'var(--cp-muted)' : 'var(--cp-dim)' } : { fontSize: narrow ? 11 : master && !small ? 14 : 12.5, fontWeight: master ? 700 : 500 }) }}>{/^\w{3}(-\w{3}){3,}$/.test(top) ? <Long route={top} /> : top}</span>
-          {rest.map((text, i) => (/^DH /.test(text)
-            ? <span key={i} style={{ ...cut, position: split ? 'relative' : undefined, alignSelf: 'flex-start', maxWidth: '100%', boxSizing: 'border-box', marginTop: 2, padding: '0 5px', fontSize: narrow ? 9 : 10, color: 'var(--cp-muted)', border: '1px solid var(--cp-border)', borderRadius: 4 }}>{text}</span>
-            : <span key={i} style={{ ...cut, position: split ? 'relative' : undefined, fontSize: narrow ? 9.5 : 11, letterSpacing: narrow ? '-0.045em' : undefined, color: 'var(--cp-muted)' }}>{small ? text.split(' · ')[0] : text}</span>))}
+          {split ? <>
+            <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1, padding: `2px ${split.gap}px 2px ${px}px`, background: fill }}>{words}</span>
+            <span aria-hidden="true" style={{ position: 'relative', width: split.lean, flexShrink: 0 }}>
+              <span style={{ position: 'absolute', inset: 0, background: fill, clipPath: 'polygon(0 0, 100% 0, 0 100%)' }} />
+              <span style={{ position: 'absolute', inset: 0, background: 'var(--cp-muted)', clipPath: 'polygon(calc(100% - 1px) 0, 100% 0, 1px 100%, 0 100%)' }} />
+            </span>
+            <span style={{ flex: '1 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: `0 ${split.gap}px`, fontSize: split.size, fontWeight: 700, letterSpacing: split.spacing, color: 'var(--cp-muted)' }}>REST</span>
+          </> : words}
         </span>
       )}
       {city}
