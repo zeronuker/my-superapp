@@ -100,8 +100,13 @@ function Dial({ flown, total }) {
   const arc = 'M20 100 A80 80 0 0 1 180 100'
   return (
     <svg viewBox="0 0 200 112" role="img" aria-label={`${pct}% of ${minToHm(total)} hours done`} style={{ display: 'block', width: '100%', maxWidth: 250, margin: '0 auto', fontFamily: 'var(--cb-font-mono)' }}>
+      {/* across the dial: yellow at the start, green at the finish */}
+      <linearGradient id="cp-dial-grad" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="180" y2="0">
+        <stop offset="0" style={{ stopColor: 'var(--cp-yellow)' }} />
+        <stop offset="1" style={{ stopColor: 'var(--cp-green)' }} />
+      </linearGradient>
       <path d={arc} fill="none" stroke="var(--cp-bg3)" strokeWidth="16" />
-      {pct > 0 && <path d={arc} fill="none" stroke="var(--cp-acc)" strokeWidth="16" pathLength="100" strokeDasharray={`${pct} 100`} />}
+      {pct > 0 && <path d={arc} fill="none" stroke="url(#cp-dial-grad)" strokeWidth="16" pathLength="100" strokeDasharray={`${pct} 100`} />}
       <text x="100" y="84" textAnchor="middle" fill="var(--cp-txt)" fontSize="30" fontWeight="700">{pct}%</text>
       <text x="100" y="102" textAnchor="middle" fill="var(--cp-dim)" fontSize="9" letterSpacing="1.5">OF {minToHm(total)} DONE</text>
     </svg>

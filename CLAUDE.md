@@ -399,8 +399,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   blank); arrival fuel = the PDF's "LDW FUEL", which the XmlOFP only gives as
   `ArrivalFuel` with the contingency still in it (so minus contingency);
   anything the named fuel lines don't cover shows as "Extra" so the bar adds up.
-  Weight bars: share of the OPERATIONAL limit, green up to 70%, amber to 80%,
-  red above. Only one format prints some items: MORA, pax/cargo, take-off
+  Weight bars: share of the OPERATIONAL limit, one green-yellow-red gradient over
+  the whole limit, its stops matching the legend's 70% / 80%. Only one format prints some items: MORA, pax/cargo, take-off
   alternate and EDTO status (PDF); commercial flight number (XmlOFP).
 - **Briefing → "Go to duty log" (`BriefingView.jsx` `openLog`, `LogEditor.jsx` focus effect)** — the duty log tab is
   switched in FIRST and then the window closes (1x pop-out), so the tab's slide-in plays under the closing window

@@ -29,6 +29,8 @@ const FUEL_COLORS = {
   tankering: '#fb923c', extra: '#a78bfa', taxi: '#cbd5e1',
 }
 const LEVEL_COLORS = { green: 'var(--cp-green)', amber: 'var(--cp-yellow)', red: 'var(--cp-red)' }
+// One gradient over the whole limit, the bar showing as much of it as is used; the stops keep the legend true.
+const WEIGHT_GRADIENT = 'linear-gradient(90deg, var(--cp-green) 50%, var(--cp-yellow) 75%, var(--cp-red) 90%)'
 
 function Card({ title, children, style }) {
   return (
@@ -167,7 +169,7 @@ function WeightBar({ label, w, actual, open }) {
       </div>
       {level && (
         <div style={{ position: 'relative', height: 6, background: 'var(--cp-bg3)', borderRadius: 4, marginTop: 3 }}>
-          <i style={{ display: 'block', height: '100%', borderRadius: 4, width: `${Math.min(100, pct)}%`, background: LEVEL_COLORS[level] }} />
+          <i style={{ display: 'block', height: '100%', borderRadius: 4, width: '100%', background: WEIGHT_GRADIENT, clipPath: `inset(0 ${100 - Math.min(100, pct)}% 0 0 round 4px)` }} />
           {apct != null && <u className="fd-mk" data-open={!!open} style={{ position: 'absolute', top: -4, left: `${Math.min(100, apct)}%`, width: 3, height: 14, marginLeft: -1, borderRadius: 2, background: 'var(--cp-actual)', boxShadow: '0 0 0 2px var(--cp-bg2)' }} />}
         </div>
       )}
