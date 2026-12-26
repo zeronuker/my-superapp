@@ -309,7 +309,7 @@ export function DutyLogBackupSync() {
       <div style={{
         fontFamily: mono, fontSize: 9, color: 'var(--cp-dim)', letterSpacing: '0.06em', lineHeight: 1.6,
       }}>
-        To pull in another device's logs using a code, go to the Duty Log screen and use "Have a code? Enter here to view it."
+        To pull in another device's logs using a code, go to the Duty Log screen and use "Have a code?"
       </div>
 
       {error && (

@@ -4,9 +4,9 @@ import { Face } from './PixelAvatar'
 import SwapHead, { spots } from './SwapHead'
 import Collapse from '../../../components/Collapse'
 import { liveColumn, ProgressBar } from './CrewList'
-import { Dot, Flt, WrapName } from './ui'
+import { Dot, Flt, WrapName, ColorEdge } from './ui'
 import { animDurationMs } from '../../../useTransitionAnim'
-import { dayView, tripRows, jumpDate, cellColorKind, shortName } from '../../../utils/rosterCompare'
+import { dayView, tripRows, topRow, cellColorKind, shortName } from '../../../utils/rosterCompare'
 import { cityOfIata } from '../../../utils/rosterTime'
 import { KIND_COLOR, dowOf, dayNum, blockText, isQuiet, shortDate, monthLabel } from '../rosterUi'
 
@@ -15,14 +15,22 @@ const tap = { display: 'flex', alignItems: 'center', padding: 0, background: 'no
 const OFF = ' cp-roster-off' // a column being hidden: it slides away to the right, where its avatar goes
 const LEAVING = ' cp-roster-fade is-closing' // a column on its way out
 
-// height of the soft fade under the sticky header (.cp-roster-head::after), and the space above the first row
-const FADE = 8
+// Space under the last row (`[data-room]`), just enough for `el` to reach the top: near the month's end the box would stop short and cut a block.
+// Measured like settle below, against a 100px sample.
+function makeRoom(box, head, el) {
+  const room = box.querySelector('[data-room]')
+  room.style.height = '100px'
+  const { top, height } = room.getBoundingClientRect()
+  const short = box.getBoundingClientRect().bottom - head.getBoundingClientRect().bottom - (top - el.getBoundingClientRect().top)
+  room.style.height = `${Math.max(0, short / (height / 100))}px`
+}
 
-// Puts `el` FADE px under the sticky header, so the fade never covers it. A correction loop on measured rects: under the app's CSS zoom iPad Safari
+// Puts `el` right under the sticky header: a tile's own inset keeps it clear of the fade (.cp-roster-head::after). A correction loop on measured rects: under the app's CSS zoom iPad Safari
 // scales offsetTop and scroll units, so no unit is trusted.
 function settle(box, head, el) {
+  makeRoom(box, head, el)
   for (let i = 0; i < 6; i++) {
-    const gap = el.getBoundingClientRect().top - head.getBoundingClientRect().bottom - FADE
+    const gap = el.getBoundingClientRect().top - head.getBoundingClientRect().bottom
     if (Math.abs(gap) < 1) return
     box.scrollTop += gap
   }
@@ -53,10 +61,10 @@ const Fits = ({ text }) => (
   </span>
 )
 
-// One person's day. A duty is a tinted tile, a free day plain text. `trip` (tripRows) puts one thin frame round the days of a trip:
+// One person's day. A duty is a tile (yours in its whole colour, other people's tinted behind a full-colour edge), a free day plain text. `trip` (tripRows) puts one thin frame round the days of a trip:
 // filled = flying, empty = away, with the city written in the gap. Rows touch, so the frame runs on from row to row;
 // `under` = the row above ends in a night's line, half of which hangs into this one.
-function Cell({ rec, cell, trip = {}, under, blank, today, master, narrow, small, phone, leaving = '', onOpen }) {
+function Cell({ rec, cell, trip = {}, under, blank, master, narrow, small, phone, leaving = '', onOpen }) {
   const kind = cellColorKind(cell)
   const color = KIND_COLOR[kind]
   const away = cell.kind === 'layover'
@@ -71,18 +79,20 @@ function Cell({ rec, cell, trip = {}, under, blank, today, master, narrow, small
   const label = trip.label ?? (away && !up && !down ? { port: cell.at, place: 'mid' } : null)
   const night = !away && label?.place === 'seam'
   const px = narrow ? 5 : small ? 9 : 12
-  const fill = `color-mix(in srgb, ${color} var(${master ? '--cp-tile' : '--cp-tile-soft'}), var(--cp-bg2))`
+  // nobody's tile is dimmed: yours is solid, the others' tinted behind an edge with the second line as bright as the first
+  const fill = master ? color : `color-mix(in srgb, ${color} var(--cp-tile-soft), var(--cp-bg2))`
+  const tile = master
+    ? { background: fill, color: 'var(--cb-on-acc)', '--cp-muted': 'var(--cb-on-acc)', '--cp-border': 'var(--cb-on-acc)' }
+    : { background: fill, boxShadow: `inset 4px 0 0 ${color}`, '--cp-muted': 'var(--cp-txt)' }
   // a departure, then rest: the tile is cut by a slash, the duty left of it and REST right of it
   const split = resting && !restBox && (narrow ? { lean: 7, gap: 1, size: 8, spacing: 0 } : { lean: 14, gap: 4, size: 11, spacing: '0.06em' })
   const cut = { display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
   const round = (a, b) => `${a ? 0 : 4}px ${a ? 0 : 4}px ${b ? 0 : 4}px ${b ? 0 : 4}px`
-  const line = `1.5px solid color-mix(in srgb, var(--cp-away) ${master ? 75 : 50}%, var(--cp-bg2))`
+  const line = '2px solid var(--cp-away)'
   const dashed = line.replace('solid', 'dashed')
   const style = {
     position: 'relative', display: 'flex', flexDirection: 'column', width: '100%', minWidth: 0, minHeight: 52, boxSizing: 'border-box', textAlign: 'left', fontFamily: 'var(--cb-font-mono)', letterSpacing: 0,
-    padding: `${up === 'join' ? (under ? NIGHT / 2 : 0) : INSET}px 0 ${down === 'join' ? (night ? NIGHT / 2 : 0) : INSET}px`, border: 'none', color: 'var(--cp-txt)',
-    // inside a trip's frame today's band does not show: its edge would cut through the city written between two days
-    background: today && (up || down) ? `linear-gradient(var(--cp-bg2), var(--cp-bg2)) 0 ${up === 'join' ? 0 : INSET}px / 100% calc(100% - ${(up === 'join' ? 0 : INSET) + (down === 'join' ? 0 : INSET)}px) no-repeat` : 'none',
+    padding: `${up === 'join' ? (under ? NIGHT / 2 : 0) : INSET}px 0 ${down === 'join' ? (night ? NIGHT / 2 : 0) : INSET}px`, border: 'none', background: 'none', color: 'var(--cp-txt)',
   }
   // the days away have room for the nights: under the city where the column is slim
   const nights = away && label?.nights && `${label.nights} ${label.nights === 1 ? 'night' : 'nights'}`
@@ -90,7 +100,7 @@ function Cell({ rec, cell, trip = {}, under, blank, today, master, narrow, small
   const tall = nights && slim ? 34 : NIGHT
   const city = label && (
     <span style={{
-      display: 'flex', alignItems: 'center', gap: 6, height: tall, lineHeight: 1.35, padding: `0 ${px}px`, minWidth: 0, fontSize: narrow ? 10 : 11, fontWeight: 500, color: 'var(--cp-away)', whiteSpace: 'nowrap',
+      display: 'flex', alignItems: 'center', gap: 6, height: tall, lineHeight: 1.35, padding: `0 ${px}px`, minWidth: 0, fontSize: narrow ? 10 : 11, fontWeight: 500, color: master ? 'var(--cp-away)' : 'var(--cp-txt)', whiteSpace: 'nowrap',
       ...(label.place === 'seam' ? { position: 'absolute', left: 0, right: 0, bottom: -tall / 2, zIndex: 1 } : label.place === 'mid' ? { margin: 'auto 0' } : {}),
     }}>
       <Moon /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{narrow ? label.port : cityOfIata(label.port)}{nights && <span style={{ display: slim ? 'block' : 'inline', color: 'var(--cp-muted)', fontWeight: 400 }}> {nights}</span>}</span>
@@ -98,7 +108,7 @@ function Cell({ rec, cell, trip = {}, under, blank, today, master, narrow, small
   )
   const words = !away && (
     <>
-      <span style={{ ...cut, ...(restBox ? { fontSize: narrow ? 11 : 14, fontWeight: 700 } : quiet ? { fontSize: narrow ? 10 : 12, color: today ? 'var(--cp-muted)' : 'var(--cp-dim)' } : { fontSize: narrow ? 11 : master && !small ? 14 : 12.5, fontWeight: master ? 700 : 500 }) }}>{/^\w{3}(-\w{3}){3,}$/.test(top) ? <Long route={top} /> : top}</span>
+      <span style={{ ...cut, ...(restBox ? { fontSize: narrow ? 11 : 14, fontWeight: 700 } : quiet ? { fontSize: narrow ? 10 : 12, color: blank ? 'var(--cp-dim)' : 'var(--cp-muted)' } : { fontSize: narrow ? 11 : master && !small ? 14 : 12.5, fontWeight: master ? 700 : 500 }) }}>{/^\w{3}(-\w{3}){3,}$/.test(top) ? <Long route={top} /> : top}</span>
       {rest.map((text, i) => (/^DH /.test(text)
         ? <span key={i} style={{ ...cut, alignSelf: 'flex-start', maxWidth: '100%', boxSizing: 'border-box', marginTop: 2, padding: '0 5px', fontSize: narrow ? 9 : 10, color: 'var(--cp-muted)', border: '1px solid var(--cp-border)', borderRadius: 4 }}>{text}</span>
         : <span key={i} style={{ ...cut, fontSize: narrow ? 9.5 : 11, letterSpacing: narrow ? '-0.045em' : undefined, color: 'var(--cp-muted)' }}>{small ? text.split(' · ')[0] : split ? <Fits text={text} /> : text}</span>))}
@@ -108,12 +118,12 @@ function Cell({ rec, cell, trip = {}, under, blank, today, master, narrow, small
     <>
       {!away && (
         <span style={{
-          flex: 1, minHeight: narrow ? 46 : 42, minWidth: 0, display: 'flex', flexDirection: split ? 'row' : 'column', justifyContent: 'center', gap: split ? 0 : 1, padding: split ? 0 : `2px ${px}px`, boxSizing: 'border-box',
-          ...(restBox ? { border: '1.5px dashed var(--cp-muted)', borderRadius: 4, background: 'color-mix(in srgb, var(--cp-muted) 7%, var(--cp-bg2))' } : quiet ? {} : { borderRadius: round(up === 'join', down === 'join' || label?.place === 'end'), background: split ? 'color-mix(in srgb, var(--cp-muted) 9%, var(--cp-bg2))' : fill }),
+          flex: 1, minHeight: narrow ? 46 : 42, minWidth: 0, display: 'flex', flexDirection: split ? 'row' : 'column', justifyContent: 'center', gap: split ? 0 : 1, padding: split ? 0 : quiet || master ? `2px ${px}px` : `2px ${px}px 2px ${px + 2}px`, boxSizing: 'border-box',
+          ...(restBox ? { border: '1.5px dashed var(--cp-muted)', borderRadius: 4, background: 'color-mix(in srgb, var(--cp-muted) 7%, var(--cp-bg2))' } : quiet ? {} : { borderRadius: round(up === 'join', down === 'join' || label?.place === 'end'), ...(split ? { background: 'color-mix(in srgb, var(--cp-muted) 9%, var(--cp-bg2))' } : tile) }),
           ...(split && { overflow: 'hidden' }),
         }}>
           {split ? <>
-            <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1, padding: `2px ${split.gap}px 2px ${px}px`, background: fill }}>{words}</span>
+            <span style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1, padding: `2px ${split.gap}px 2px ${master ? px : px + 2}px`, ...tile }}>{words}</span>
             <span aria-hidden="true" style={{ position: 'relative', width: split.lean, flexShrink: 0 }}>
               <span style={{ position: 'absolute', inset: 0, background: fill, clipPath: 'polygon(0 0, 100% 0, 0 100%)' }} />
               <span style={{ position: 'absolute', inset: 0, background: 'var(--cp-muted)', clipPath: 'polygon(calc(100% - 1px) 0, 100% 0, 1px 100%, 0 100%)' }} />
@@ -162,21 +172,31 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
   const headed = new Set(months.filter(m => dates.some(d => d.startsWith(m)))).size > 1
   const boxRef = useRef(null)
   const headRef = useRef(null)
-  const jumpTo = jumpDate(dates, todayIso)
-  const [gliding] = useState(() => glide.current && !!jumpTo && animDurationMs() > 0)
-  const openAt = onHome || gliding ? null : jumpTo // another month opens at its first day
+  const hasToday = dates.includes(todayIso)
+  const [gliding] = useState(() => glide.current && hasToday && animDurationMs() > 0)
+  const opensOnToday = hasToday && !onHome && !gliding // another month opens at its first day
   const rowOf = date => boxRef.current?.querySelector(`[data-date="${date}"]`)
   // First row of the entrance animation (null: none). Set only after positioning: the rise moves rows with a
   // transform, which would spoil the measuring.
   const [riseFrom, setRiseFrom] = useState(null)
   const timer = useRef(0)
-  const firstRef = useRef(openAt ?? dates[0]) // the date at the top of the box
+  const firstRef = useRef(dates[0]) // the date at the top of the box
   const locked = useRef(false) // while columns are re-arranging, scrolling is the table's own doing
   const relay = useRef(0)
-  // Opens on openAt, else at the top.
+  // the row today's view starts at (topRow): going back is allowed while today's row still ends inside the box
+  const jumpRow = () => {
+    const room = boxRef.current.getBoundingClientRect().bottom - headRef.current.getBoundingClientRect().bottom
+    const end = rowOf(todayIso).getBoundingClientRect().bottom
+    return topRow(dates, todayIso, trips, recs.findIndex(r => r.id === masterId), i => end - rowOf(dates[i]).getBoundingClientRect().top <= room)
+  }
+
+  // Opens on today's view, else at the top.
   useLayoutEffect(() => {
-    const el = openAt && rowOf(openAt)
-    if (el) settle(boxRef.current, headRef.current, el)
+    const openAt = opensOnToday ? jumpRow() : null
+    if (openAt) {
+      firstRef.current = openAt
+      settle(boxRef.current, headRef.current, rowOf(openAt))
+    }
     setRiseFrom(Math.max(0, dates.indexOf(openAt)))
     glide.current = false
     if (gliding) timer.current = setTimeout(jump, animDurationMs() + (cascade ? 13 * 45 : 0)) // once its rows are in (.cp-roster-rise)
@@ -184,7 +204,7 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
   useEffect(() => () => { clearTimeout(timer.current); clearTimeout(relay.current) }, [])
   const onScroll = () => {
     if (locked.current) return
-    const under = headRef.current.getBoundingClientRect().bottom + FADE + 1
+    const under = headRef.current.getBoundingClientRect().bottom + 1
     for (const d of dates) {
       if (rowOf(d)?.getBoundingClientRect().bottom > under) { firstRef.current = d; return }
     }
@@ -259,9 +279,9 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
   }, [ids])
   // Scroll the box (not the page) to today; already there: nothing happens.
   const jump = () => {
+    if (!rowOf(todayIso)) return
     const box = boxRef.current
-    const el = rowOf(jumpTo)
-    if (!el) return
+    const el = rowOf(jumpRow())
     clearTimeout(timer.current)
     flushSync(() => setRiseFrom(null))
     const start = box.scrollTop
@@ -310,11 +330,12 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
     return (
       <div key={date} data-date={date} className={rises ? 'cp-roster-rise' : undefined} style={{
         ...(rises ? { '--rise-i': steps[at] } : {}), display: 'grid', gridTemplateColumns: allFree ? `${dateCol}px minmax(0, 1fr)` : grid, columnGap: gap, alignItems: 'stretch',
-        borderRadius: 4, background: today ? 'color-mix(in srgb, var(--cp-today) 5%, transparent)' : undefined,
+        borderRadius: 4,
       }}>
-        <div style={{ fontFamily: 'var(--cb-font-mono)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', letterSpacing: 0 }}>
-          <div style={{ fontSize: 16, lineHeight: 1.3, fontWeight: today ? 700 : 500, ...(today ? { background: 'var(--cp-today)', color: 'var(--cp-bg2)', borderRadius: 4, padding: '0 5px' } : { color: weekend ? 'var(--cp-weekend)' : 'var(--cp-txt)' }) }}>{dayNum(date)}</div>
-          <div style={{ fontSize: 9.5, letterSpacing: '0.06em', color: weekend ? 'var(--cp-weekend)' : today ? 'var(--cp-muted)' : 'var(--cp-dim)' }}>{today ? 'TODAY' : dowOf(date).toUpperCase()}</div>
+        {/* today: its date is a solid block, level with the tiles */}
+        <div style={{ fontFamily: 'var(--cb-font-mono)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', letterSpacing: 0, ...(today && { margin: `${INSET}px 0`, borderRadius: 4, background: 'var(--cp-today)' }) }}>
+          <div style={{ fontSize: 16, lineHeight: 1.3, fontWeight: today ? 700 : 500, color: today ? 'var(--cp-bg2)' : weekend ? 'var(--cp-weekend)' : 'var(--cp-txt)' }}>{dayNum(date)}</div>
+          <div style={{ fontSize: 9.5, letterSpacing: '0.06em', color: today ? 'var(--cp-bg2)' : weekend ? 'var(--cp-weekend)' : 'var(--cp-dim)' }}>{today ? 'TODAY' : dowOf(date).toUpperCase()}</div>
           {!today && !date.startsWith(month) && !starts(date) && <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--cp-dim)' }}>{shortDate(date).split(' ')[1].toUpperCase()}</div>}
         </div>
         {allFree
@@ -322,7 +343,7 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
               {n === 2 ? 'Both free' : 'All free'}
             </div>
           : recs.map((rec, i) => <Cell key={rec.id} rec={rec} cell={cells[i]} trip={trips[i].get(date)} under={views[i][at - 1]?.kind !== 'layover' && trips[i].get(dates[at - 1])?.label?.place === 'seam'}
-              blank={headed && !cells[i].busy && !rec.has(date)} master={rec.id === masterId} today={today} narrow={narrow} small={small} phone={!!swap} leaving={hiding === rec.key && hiding ? OFF : leavingIds.includes(rec.id) ? LEAVING : ''} onOpen={onOpen} />)}
+              blank={headed && !cells[i].busy && !rec.has(date)} master={rec.id === masterId} narrow={narrow} small={small} phone={!!swap} leaving={hiding === rec.key && hiding ? OFF : leavingIds.includes(rec.id) ? LEAVING : ''} onOpen={onOpen} />)}
       </div>
     )
   }
@@ -333,8 +354,8 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
         <div style={{ padding: `0 ${8 + strip}px 0 8px` }}>
         <div ref={headRef} className="cp-roster-head" style={{ display: 'grid', gridTemplateColumns: grid, columnGap: gap, position: 'sticky', top: 0, zIndex: 5, margin: `0 ${-8 - strip}px 0 -8px`, padding: `0 ${8 + strip}px 0 8px`, background: 'var(--cp-bg2)', borderBottom: '1px solid var(--cp-border)' }}>
           <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {(jumpTo || onHome) && (
-              <button onClick={jumpTo ? jump : onHome} aria-label="Jump to today and the two days before" title="Jump to today and the two days before" className="cp-btn" style={{
+            {(hasToday || onHome) && (
+              <button onClick={hasToday ? jump : onHome} aria-label="Jump to today and the two days before" title="Jump to today and the two days before" className="cp-btn" style={{
                 width: 28, height: 28, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', color: 'var(--cp-today)', borderColor: 'var(--cp-today)', display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -347,17 +368,18 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
             const master = rec.id === masterId
             const p = rec.roster.person ?? {}
             return (
-              <div key={rec.id} data-col={rec.id} data-key={rec.key} className={leavingIds.includes(rec.id) && hiding !== rec.key ? LEAVING : undefined} style={{ minWidth: 0, padding: `10px ${narrow ? 2 : 0}px`, fontFamily: 'var(--cb-font-mono)' }}>
-                <button type="button" onClick={() => onToggle(rec.key)} disabled={n < 2} aria-label={`Hide ${p.name}`} style={{ ...tap, width: '100%', gap: narrow ? 4 : 8, cursor: n < 2 ? 'default' : 'pointer' }}>
+              <div key={rec.id} data-col={rec.id} data-key={rec.key} className={leavingIds.includes(rec.id) && hiding !== rec.key ? LEAVING : undefined} style={{ position: 'relative', minWidth: 0, padding: `12px ${narrow ? 2 : 0}px 4px`, fontFamily: 'var(--cb-font-mono)' }}>
+                <ColorEdge top={6} color={colorOf(rec.id)} />
+                <button type="button" onClick={() => onToggle(rec.key)} disabled={n < 2} aria-label={`Hide ${p.name}`} style={{ ...tap, width: '100%', gap: narrow ? 4 : 8, cursor: n < 2 ? 'default' : 'pointer', padding: `4px 2px 4px ${narrow ? 6 : 8}px`, position: 'relative', zIndex: 2 }}>
                   <Face data-face={rec.key} person={p} color={colorOf(rec.id)} size={narrow ? 22 : 26} square={master} />
-                  <span data-name className={hiding === rec.key ? LEAVING : undefined} style={{ minWidth: 0, lineHeight: 1.25, fontSize: narrow ? 10.5 : 13, letterSpacing: 0, fontWeight: master ? 700 : 400, color: master ? 'var(--cp-txt)' : 'var(--cp-muted)' }}><WrapName name={shortName(p.name)} /></span>
+                  <span data-name className={hiding === rec.key ? LEAVING : undefined} style={{ minWidth: 0, lineHeight: 1.25, fontSize: narrow ? 10.5 : 13, letterSpacing: 0, fontWeight: master ? 700 : 400, color: 'var(--cp-txt)' }}><WrapName name={shortName(p.name)} /></span>
                 </button>
-                <Collapse open={status}><Status rec={rec} nowMs={nowMs} /></Collapse>
+                <div style={{ position: 'relative', zIndex: 2, paddingLeft: narrow ? 6 : 8 }}><Collapse open={status}><Status rec={rec} nowMs={nowMs} /></Collapse></div>
               </div>
             )
           })}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', marginTop: FADE, paddingBottom: 6 }}>
+        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', paddingBottom: 6 }}>
           {dates.map((d, i) => heading.has(d)
             ? <Fragment key={d}>
                 <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10, fontWeight: 700, letterSpacing: '0.2em', color: 'var(--cp-acc)', borderBottom: '1px solid var(--cp-border)', padding: '10px 2px 5px', marginBottom: 2 }}>{monthLabel(d.slice(0, 7)).toUpperCase()}</div>
@@ -365,6 +387,7 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
               </Fragment>
             : row(d, i))}
         </div>
+        <div data-room aria-hidden="true" />
         </div>
       </div>
       {dock.length > 0 && (

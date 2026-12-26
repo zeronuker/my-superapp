@@ -252,14 +252,30 @@ describe('rosterFtl', () => {
   })
 })
 
-describe('jumpDate', () => {
+describe('topRow', () => {
+  const d = Array.from({ length: 8 }, (_, i) => `2026-12-0${i + 1}`)
+  // a column whose trip runs over these day numbers: every day after the first is joined to the one above
+  const trip = (from, to) => new Map(d.slice(from, to).map(date => [date, { up: 'join' }]))
+  const top = async (...args) => (await import('./rosterCompare.js')).topRow(d, ...args)
   it('is two days before today, stopping at the first day, null outside the period', async () => {
-    const { jumpDate } = await import('./rosterCompare.js')
-    const d = ['2026-12-01', '2026-12-02', '2026-12-03']
-    expect(jumpDate(d, '2026-12-03')).toBe('2026-12-01')
-    expect(jumpDate(d, '2026-12-02')).toBe('2026-12-01')
-    expect(jumpDate(d, '2026-12-01')).toBe('2026-12-01')
-    expect(jumpDate(d, '2027-01-05')).toBeNull()
+    expect(await top('2026-12-05')).toBe('2026-12-03')
+    expect(await top('2026-12-01')).toBe('2026-12-01')
+    expect(await top('2027-01-05')).toBeNull()
+  })
+  it('moves towards today past a trip it would cut, else back to where the trip starts', async () => {
+    expect(await top('2026-12-05', [trip(1, 3)], 0)).toBe('2026-12-04')
+    expect(await top('2026-12-05', [trip(2, 6)], 0)).toBe('2026-12-02')
+  })
+  it('does not go back further than keeps today on screen', async () => {
+    expect(await top('2026-12-05', [trip(2, 6)], 0, i => i >= 1)).toBe('2026-12-02')
+    expect(await top('2026-12-05', [trip(2, 6)], 0, i => i >= 2)).toBe('2026-12-03')
+  })
+  it('looks at your own column only', async () => {
+    expect(await top('2026-12-05', [trip(1, 3), trip(2, 6)], 0)).toBe('2026-12-04')
+    expect(await top('2026-12-05', [trip(2, 6)], -1)).toBe('2026-12-03') // your column not shown
+  })
+  it('stays two days before today when no row in reach is clear', async () => {
+    expect(await top('2026-12-05', [trip(1, 6)], 0, i => i >= 1)).toBe('2026-12-03')
   })
 })
 

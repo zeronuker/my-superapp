@@ -37,3 +37,8 @@ export const Tile = ({ label, value, sub }) => (
     {sub && <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 9, color: 'var(--cp-dim)', marginTop: 1 }}>{sub}</div>}
   </div>
 )
+
+// The gradient heading over the master's column, one shape with the divider below it. It reaches `ext` px sideways onto a line
+// (`left` / `right`: there is one on that side), ends level with the other headings, on the header's rule (1px under its cell), and
+// A column heading's edge in its person's colour, down to the header's rule.
+export const ColorEdge = ({ top, color }) => <span aria-hidden="true" style={{ position: 'absolute', top, bottom: -1, left: 0, right: 0, borderRadius: 4, pointerEvents: 'none', boxShadow: `inset 4px 0 0 ${color}`, transition: 'box-shadow var(--cp-dur) var(--cb-ease)' }} />

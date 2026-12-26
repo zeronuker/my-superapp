@@ -16,6 +16,7 @@ const dim = { fontSize: 9, letterSpacing: '0.04em', color: 'var(--cp-dim)' }
 const label = { ...dim, fontSize: 10, letterSpacing: '0.14em' }
 const SHOWN = 4 // rows shown above the month before "ALL n"
 const CARD = 'cp-card-bg3 cp-roster-live' // a live card's face: follows Settings, Card style
+const MINE = ' cp-roster-mine' // your own card: a top bar in your column heading's gradient
 const onCard = { color: 'var(--cp-muted)' } // dim text is too faint on it
 
 const STATE = {
@@ -114,7 +115,7 @@ function MasterCard({ rec, color, nowMs, wide, menu }) {
   const p = c.r.person ?? {}
   const flight = c.flight && <Progress f={c.flight} />
   return (
-    <div className={CARD} style={{ borderRadius: 4, padding: wide ? '12px 8px 12px 14px' : '14px 8px 8px 14px', marginBottom: 8, display: 'flex', flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : undefined, gap: wide ? 20 : 0, position: 'relative' }}>
+    <div className={CARD + MINE} style={{ borderRadius: 4, padding: wide ? '12px 8px 12px 14px' : '14px 8px 8px 14px', marginBottom: 8, display: 'flex', flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : undefined, gap: wide ? 20 : 0, position: 'relative' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: wide ? '1 1 0' : undefined }}>
         <Face person={p} color={color} size={42} square />
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -151,7 +152,7 @@ export function PhoneCard({ rec, color, nowMs, master, menu, leaving }) {
   const p = c.r.person ?? {}
   const right = c.flight ? [c.flight.lands, 'to landing'] : c.next && [c.next.in, 'to go']
   return (
-    <div className={`${CARD} cp-roster-fade${leaving ? ' is-closing' : ''}`} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12, minHeight: 76, boxSizing: 'border-box', borderRadius: 4, padding: '8px 8px 8px 12px', marginBottom: 12, letterSpacing: 0 }}>
+    <div className={`${CARD} cp-roster-fade${leaving ? ' is-closing' : ''}${master ? MINE : ''}`} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12, minHeight: 76, boxSizing: 'border-box', borderRadius: 4, padding: '8px 8px 8px 12px', marginBottom: 12, letterSpacing: 0 }}>
       <Face person={p} color={color} size={42} square={master} />
       {/* the words fade when what they are doing changes; the card itself stays, with its menu */}
       <div key={c.head} className="cp-roster-fade" style={{ flex: 1, minWidth: 0 }}>

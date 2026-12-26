@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { ModuleHeader } from '../../components/ModuleChrome'
 import ModeStrip from '../../components/ModeStrip'
@@ -13,7 +13,7 @@ import { msToLocal } from '../../utils/rosterTime'
 import { buildIcs, icsName } from '../../utils/rosterIcs'
 import useDutyLogStore from '../dutylog/store/dutylogStore'
 import { useCalculatorStore } from '../../store/calculatorStore'
-import { animDurationMs, useTransitionAnim, usePresence } from '../../useTransitionAnim'
+import { animDurationMs, useTransitionAnim } from '../../useTransitionAnim'
 import TabLoading from '../../components/TabLoading'
 import { personColor, monthLabel, stamp } from './rosterUi'
 import { useOnlineStatus } from '../../utils/useOnlineStatus'
@@ -25,10 +25,9 @@ import StatsTab from './components/StatsTab'
 import MonthPicker from './components/MonthPicker'
 import ExpiryTab from './components/ExpiryTab'
 import { qualName } from '../../utils/expiryItems'
-import { CodeRow, CodeBox, ViewChip } from './components/RosterCodes'
-import Sheet from './components/Sheet'
+import { CodeRow, ViewChip } from './components/RosterCodes'
+import CodeWindow, { CodeEntry } from '../../components/CodeWindow'
 import { Fade } from './components/ui'
-import QrScanner from '../dutylog/components/QrScanner'
 import ScanViewfinderLoader from '../dutylog/components/ScanViewfinderLoader'
 import { CODE_RE } from '../dutylog/services/sync'
 import { fetchView, cachedView, savedView, forgetView } from './services/rosterViewCloud'
@@ -155,8 +154,6 @@ export default function RosterModule() {
   const [viewError, setViewError] = useState('')
   const [codeInput, setCodeInput] = useState('')
   const [adding, setAdding] = useState(false)
-  const [scanning, setScanning] = useState(false)
-  const scan = usePresence(scanning)
   const [leavingCode, setLeavingCode] = useState(null)
   const [reading, setReading] = useState({ code: '', on: false }) // the code being added; kept while its loader folds shut
   const auto = useRef(false) // the code showing was opened by itself, for want of a roster here
@@ -243,10 +240,6 @@ export default function RosterModule() {
     setLeavingCode(code)
     setTimeout(() => { keepCodes(list => list.filter(c => c.code !== code)); setLeavingCode(null) }, animDurationMs())
   }
-  // the scanner restarts its camera when this changes, so it is one function for good
-  const scanned = useRef(null)
-  scanned.current = (data) => { setScanning(false); setCodeInput(data ?? ''); setAdding(true); viewTyped(data ?? '') }
-  const onScanned = useCallback(data => scanned.current(data), [])
   useEffect(() => {
     const back = () => { if (document.visibilityState === 'visible' && viewCode && !reading.on) loadView(viewCode) } // not over a code being added
     document.addEventListener('visibilitychange', back)
@@ -460,13 +453,11 @@ export default function RosterModule() {
 
   if (!ready) return <div ref={rootRef} style={ROOT}>{header}<TabLoading compact /></div>
 
-  const codeRow = (viewing || codes.length > 0 || hasOwn) && <CodeRow chips={chips} current={viewCode} own={records[masterId]?.roster.person} ownTone={personColor(myColor ?? 0)} addIcon={<Icon d={ADD_ICON} />} onPick={pickCode} onAdd={() => { setViewError(''); setAdding(true) }} />
-  const boxProps = { chips, value: codeInput, onChange: setCodeInput, onView: viewTyped, onScan: () => { setAdding(false); setScanning(true) }, onForget: forgetCode, busy: viewBusy, reading, error: viewError }
-  const codeWindows = (
-    <Fragment key="codes">{/* keyed: the same windows stay open when the page behind them changes */}
-      <Sheet open={adding} onClose={() => setAdding(false)} title="ADD A SYNC CODE" subtitle="VIEW ONLY"><CodeBox {...boxProps} /></Sheet>
-      {scan.mounted && <QrScanner onResult={onScanned} onClose={() => setScanning(false)} closing={scan.closing} />}
-    </Fragment>
+  const openAdd = () => { setViewError(''); setAdding(true) }
+  const codeRow = (viewing || codes.length > 0 || hasOwn) && <CodeRow chips={chips} current={viewCode} own={records[masterId]?.roster.person} ownTone={personColor(myColor ?? 0)} addIcon={<Icon d={ADD_ICON} />} onPick={pickCode} onAdd={openAdd} />
+  const codeWindow = (
+    // keyed: the same window stays open when the page behind it changes
+    <CodeWindow key="codes" open={adding} onClose={() => setAdding(false)} rows={chips} value={codeInput} onChange={setCodeInput} onView={viewTyped} onForget={forgetCode} busy={viewBusy} reading={reading.on ? reading.code : ''} error={viewError} />
   )
   // Tabs on top; under them your roster and the codes on the left, the month on the right (a phone wraps it onto its own line).
   // The same element on the loading screen, so the codes stay put. Each fold holds its own spacing, and room at the sides for a button's focus outline.
@@ -480,7 +471,8 @@ export default function RosterModule() {
       </Collapse>
       <Collapse open={shownTab !== 'expiry'} style={{ margin: '0 -6px' }}>
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '3px 6px 5px' }}>
-          {codeRow}
+          {/* Statistics is your own roster only: nothing to switch there */}
+          <Fade show={shownTab !== 'stats'} style={{ display: 'flex' }}>{codeRow}</Fade>
           <Fade show={!!month} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginLeft: 'auto', flex: phone ? '1 1 170px' : undefined }}>
             <div style={{ minWidth: 0, flex: phone ? 1 : undefined }}>
               <MonthPicker month={month} months={months} thisMonth={homeMonth} home={shownTab === 'stats'} short={phone} onChange={setPicked} />
@@ -503,7 +495,7 @@ export default function RosterModule() {
           {null}
           <Fade show={viewBusy}><ScanViewfinderLoader code={viewCode} /></Fade>
         </div>
-        {codeWindows}
+        {codeWindow}
       </div>
     )
   }
@@ -526,12 +518,12 @@ export default function RosterModule() {
           <button onClick={() => fileRef.current?.click()} disabled={busy} className="cp-btn cp-primary" style={{ letterSpacing: '0.1em' }}>
             {busy ? 'READING…' : '+ IMPORT ROSTER PDF'}
           </button>
-          <div style={{ borderTop: '1px solid var(--cp-border)', margin: '22px auto 0', paddingTop: 18, maxWidth: 420 }}><CodeBox {...boxProps} /></div>
+          <div style={{ borderTop: '1px solid var(--cp-border)', margin: '22px auto 0', paddingTop: 18, maxWidth: 420 }}><CodeEntry onClick={openAdd} /></div>
         </div>
         {syncLine}
         </div>
         <ImportSheet results={results} onClose={() => setResults(null)} />
-        {codeWindows}
+        {codeWindow}
       </div>
     )
   }
@@ -548,7 +540,8 @@ export default function RosterModule() {
   )
 
   return (
-    <div ref={rootRef} style={ROOT}>
+    // data-roster: only the month table needs the wide panel (index.css)
+    <div ref={rootRef} style={ROOT} data-roster={shownTab === 'roster' ? 'wide' : 'narrow'}>
       <div className={shownTab === 'roster' ? 'cp-roster-page' : undefined}>
         {header}
         {input}
@@ -585,7 +578,7 @@ export default function RosterModule() {
         note={files[removingExp] ? 'Its attached file is deleted too. This cannot be undone.' : undefined}
         onConfirm={() => confirmRemoveExpiry(removingExp)} onCancel={() => setRemovingExp(null)} />
       <DutyDetail detail={detail} onClose={() => setDetail(null)} />
-      {codeWindows}
+      {codeWindow}
       <ImportSheet results={results} onClose={() => setResults(null)} />
       <ConfirmDeleteModal open={!!replacing?.open} title={replacing?.title} name={replacing?.name} action="Replace"
         onConfirm={() => replacing.answer(true)} onCancel={() => replacing.answer(false)} />
