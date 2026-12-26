@@ -273,6 +273,9 @@ export default function RosterModule() {
   // hidden people go under the rest of the crew list, the master's card stays on top
   const off = swap ? [] : hiddenOf(choice, imported.filter(ofMonth).map(keyOf))
   const isOff = recs => off.includes(keyOf(recs))
+  // an opened crew row closes once someone is hidden or shown, or the list is left
+  const rowsFor = `${who}|${shownTab}|${hidden}|${off.join()}`
+  useEffect(() => { setOpenRows({}) }, [rowsFor])
   const people = [...imported.slice(0, 1), ...imported.slice(1).filter(p => !isOff(p)), ...imported.slice(1).filter(isOff)]
   const master = main ? ofMonth(people[0]) : null // none when only someone else has the month shown
   const own = master ?? people[0]?.[people[0].length - 1]
@@ -559,7 +562,7 @@ export default function RosterModule() {
                 </div>
               ) : swap ? <PhoneCard key={personKey(liveNow.roster)} rec={liveNow} color={colorOf(liveNow.id)} nowMs={nowMs} master={liveNow === crew[0]} leaving={leavingId === liveNow.id} menu={viewing ? [] : crewMenu(liveNow, liveNow === crew[0], menuActions)} /> : list}
               <div className="cp-roster-month">
-                <MonthTable key={`${viewCode ?? ''}${main.id}${month}${span}`} masterId={master?.id} recs={recs} dates={dates} months={shownMonths} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(colsWidth, recs.length)} small={smallColumns(colsWidth, recs.length)} status={full} swap={heads} glide={glide} onHome={month === homeMonth ? null : () => { glide.current = true; setPicked(null) }} leavingIds={[...leavingCols, leavingId]}
+                <MonthTable key={`${viewCode ?? ''}${main.id}${month}${span}`} masterId={master?.id} recs={recs} dates={dates} months={shownMonths} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(colsWidth, recs.length)} small={smallColumns(colsWidth, recs.length)} status={full} swap={heads} glide={glide} cascade={animStyle === 'cascade'} onHome={month === homeMonth ? null : () => { glide.current = true; setPicked(null) }} leavingIds={[...leavingCols, leavingId]}
                   dock={docked.map(p => ({ ...face(p), master: p === people[0] }))} dockPx={DOCK_PX} hiding={hiding} onToggle={toggleColumn}
                   onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === master?.id })} />
                 <CrewMenu open={listing && !!heads} onClose={() => setListing(false)} people={crew} colorOf={colorOf} nowMs={nowMs} shown={recs.map(r => r.id)} onPick={pickPerson} />

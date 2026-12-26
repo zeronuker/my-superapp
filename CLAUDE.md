@@ -508,6 +508,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   The month table opens on today minus two in the current month, any other month at its first day
   (`jumpDate`), placed by a rect-measuring loop (`settle`, MonthTable) because iPad Safari scales `offsetTop` under the app's zoom; its sticky header is one open sheet with the rows (card colour, same column gap, soft fade);
   roster icons in all three sets (`public/icons/set-a|set-b/roster.svg`, emoji 👥). Reset All does NOT wipe rosters (user data).
+  Opened crew rows close again when anyone is hidden or shown, the crew list is hidden or the tab changes. The table's row-by-row
+  entrance (`.cp-roster-rise`) is for the Cascade style only.
   The master is marked by a square avatar and a bold name, not a star; other people's blocks use the same duty-type colours, muted (`--cp-tile` / `--cp-tile-soft`).
   **Months (`utils/rosterMonths.js`)** — records stay one per person-month; the UI works in people (`personKey`). `MonthPicker` (‹, month and year
   lists, ›; go to this month is on the left, on STATISTICS only: on ROSTER the table's own today button scrolls to today and leaves the picked month alone; only when today is not in the table does it bring up the current month, from its first day, then scroll) on ROSTER picks a month ANYONE has (the master may have none: their column is left out

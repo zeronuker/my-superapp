@@ -1043,7 +1043,7 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
   .cp-roster-pop.is-closing { animation: cb-pop-out var(--cp-dur) var(--cb-ease-in) forwards; }
   .cp-roster-fade { animation: cb-fade-in var(--cp-dur) var(--cb-ease) backwards; }
   .cp-roster-fade.is-closing { animation: cb-fade-out var(--cp-dur) var(--cb-ease-in) forwards; }
-  .cp-roster-rise { animation: cb-rise var(--cp-dur) var(--cb-ease) backwards; animation-delay: calc(var(--rise-i, 0) * 45ms); }
+  .cp-roster-rise { animation: cb-rise var(--cp-dur) var(--cb-ease) backwards; animation-delay: calc(var(--rise-i, 0) * min(45ms, var(--cp-dur))); }
   .cp-roster-off { animation: cp-roster-off var(--cp-dur) var(--cb-ease-in) forwards; }
   @keyframes cp-roster-off { to { opacity: 0; transform: translateX(28px); } }
   .cp-roster-row::before, .cp-roster-chev { transition: opacity var(--cp-dur) var(--cb-ease), transform var(--cp-dur) var(--cb-ease); }

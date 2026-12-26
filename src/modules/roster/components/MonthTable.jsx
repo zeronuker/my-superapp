@@ -130,7 +130,7 @@ function Status({ rec, nowMs }) {
 // The today button scrolls to today; with today not in the table, `onHome` (null when the current month is the one picked) brings up the
 // current month, whose new table sees `glide.current` set: it comes in from its first day, then scrolls to today.
 // `dock`: the hidden people { key, person, color }, faded down the right edge. A tap on an avatar there or in a heading: onToggle(key).
-export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates, months, masterId, colorOf, todayIso, nowMs, narrow, small, status, swap, leavingIds, onHome, glide, onOpen }) {
+export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates, months, masterId, colorOf, todayIso, nowMs, narrow, small, status, swap, leavingIds, onHome, glide, onOpen, cascade }) {
   const month = dates[0]?.slice(0, 7)
   // a heading before each month's first day, once more than one is in the table
   const headed = new Set(months.filter(m => dates.some(d => d.startsWith(m)))).size > 1
@@ -153,7 +153,7 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
     if (el) settle(boxRef.current, headRef.current, el)
     setRiseFrom(Math.max(0, dates.indexOf(openAt)))
     glide.current = false
-    if (gliding) timer.current = setTimeout(jump, animDurationMs() + 13 * 45) // once its 14 rows are in (.cp-roster-rise)
+    if (gliding) timer.current = setTimeout(jump, animDurationMs() + (cascade ? 13 * 45 : 0)) // once its rows are in (.cp-roster-rise)
   }, [])
   useEffect(() => () => { clearTimeout(timer.current); clearTimeout(relay.current) }, [])
   const onScroll = () => {
@@ -280,7 +280,7 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
     const allFree = n > 1 && cells.every((c, i) => !c.busy && recs[i].has(date))
     const today = date === todayIso
     const weekend = ['Sat', 'Sun'].includes(dowOf(date))
-    const rises = steps[at] >= 0 && steps[at] <= lastStep
+    const rises = cascade && steps[at] >= 0 && steps[at] <= lastStep
     return (
       <div key={date} data-date={date} className={rises ? 'cp-roster-rise' : undefined} style={{
         ...(rises ? { '--rise-i': steps[at] } : {}), display: 'grid', gridTemplateColumns: allFree ? `${dateCol}px minmax(0, 1fr)` : grid, columnGap: gap, alignItems: 'stretch',
