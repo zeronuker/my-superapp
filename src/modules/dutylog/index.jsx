@@ -193,7 +193,7 @@ export function DutyLogBackupSync() {
         <>
           <Reveal open={showQr}>
             <SettingsRow full>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+              <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
                 {qrDataUrl && <img src={qrDataUrl} alt="Sync code QR" style={{ width: 160, height: 160, borderRadius: 4 }} />}
                 <div className="cbs-value on" style={{ fontSize: 14, letterSpacing: '0.14em' }}>{syncCode}</div>
                 <button type="button" className="cbs-btn" onClick={() => copy('code', syncCode)}>{copied === 'code' ? 'Copied' : 'Copy'}</button>
@@ -201,18 +201,21 @@ export function DutyLogBackupSync() {
             </SettingsRow>
           </Reveal>
           <SettingsRow label="CVR bookmark" hint="For Batik Air Malaysia only">
-            <div className="cbs-btns">
-              <button type="button" className="cbs-btn" aria-expanded={showSetup} onClick={() => setShowSetup(v => !v)}>{showSetup ? 'Hide' : 'Setup'}</button>
-              <button type="button" className="cbs-btn" onClick={() => copy('bookmark', bookmark)}>{copied === 'bookmark' ? 'Copied' : 'Copy'}</button>
-            </div>
+            <button type="button" className="cbs-btn" aria-expanded={showSetup} onClick={() => { setShowSetup(true); copy('bookmark', bookmark) }}>
+              {copied === 'bookmark' ? 'Copied' : 'Copy'}
+            </button>
           </SettingsRow>
           <Reveal open={showSetup}>
             <SettingsRow full>
-              <ol className="cbs-hint" style={{ margin: 0, paddingLeft: 18 }}>
-                <li>In Safari, bookmark any page and name it “SuperApp OFP”.</li>
-                <li>Edit the bookmark and paste the copied text as its address.</li>
-                <li>On the CVR site, tap the bookmark.</li>
-              </ol>
+              <div style={{ width: '100%' }}>
+                {/* The text itself, for copying by hand: one tap selects all of it. Never uppercased, it is code. */}
+                <div style={{ marginBottom: 10, padding: 10, border: '1px solid var(--cp-border)', borderRadius: 4, fontFamily: 'var(--cb-font-mono)', fontSize: 11, color: 'var(--cp-txt)', wordBreak: 'break-all', userSelect: 'all', WebkitUserSelect: 'all' }}>{bookmark}</div>
+                <ol className="cbs-hint" style={{ margin: 0, paddingLeft: 18 }}>
+                  <li>In Safari, bookmark any page and name it “SuperApp OFP”.</li>
+                  <li>Edit the bookmark and paste the copied text as its address.</li>
+                  <li>On the CVR site, tap the bookmark.</li>
+                </ol>
+              </div>
             </SettingsRow>
           </Reveal>
         </>

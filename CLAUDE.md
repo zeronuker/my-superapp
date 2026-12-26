@@ -590,7 +590,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   works like the Duty Log's backup and shares its sync code, owner device and
   function (Vercel is at the 12-function cap). Settings → About → Cloud sync has `CREATE QR` (makes the code and
   pushes the duty logs, then the saves) and, once there is a code, `QR CODE` (QR, code, COPY) and the CVR bookmark;
-  the bookmark row is for Batik Air Malaysia only, with its setup steps behind SETUP; after that each row's SYNC sends changes and deleting removes the cloud copy. Each briefing is its own Firestore
+  the bookmark row is for Batik Air Malaysia only, and its COPY also unfolds the setup steps and the bookmark text; after that each row's SYNC sends changes and deleting removes the cloud copy. Each briefing is its own Firestore
   doc `dutylogs/<code>/briefings/<id>` (entry stored as a JSON string: Firestore
   refuses nested arrays) sent in its own request, since Vercel rejects bodies over
   ~4.5 MB. The map picture is never left off: it is cut into
