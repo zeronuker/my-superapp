@@ -1,6 +1,7 @@
 // Viewing other sync codes: the row that switches between your roster and theirs, and the box to add a code.
 import { useState } from 'react'
 import PixelAvatar from './PixelAvatar'
+import { PIXEL_EYE, pixelRuns } from '../../../utils/pixelAvatar'
 import { Fade } from './ui'
 import Collapse from '../../../components/Collapse'
 import { Dots } from '../../../components/SyncStatus'
@@ -35,20 +36,31 @@ export function ViewChip({ code, busy, offline, stale, error }) {
   )
 }
 
+const eyeRuns = pixelRuns(PIXEL_EYE)
+const EyeBadge = ({ tone }) => (
+  <span aria-hidden="true" style={{ position: 'absolute', right: -4, bottom: -4, width: 18, height: 18, boxSizing: 'border-box', borderRadius: '50%', background: tone, border: '1px solid var(--cp-bg2)', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+    <svg viewBox="0 0 9 9" width="13" height="13" shapeRendering="crispEdges">{eyeRuns.map((r, i) => <rect key={i} x={r.x} y={r.y} width={r.w} height="1" fill={r.c} />)}</svg>
+  </span>
+)
+
 export function CodeRow({ chips, current, own, ownTone, addIcon, onPick, onAdd }) {
-  const button = (key, on, label, click, inside, { square, leaving, tone } = {}) => (
-    <button key={key} type="button" className={`cp-btn cp-roster-fade${leaving ? ' is-closing' : ''}`} aria-pressed={on} aria-label={label} title={label} onClick={click} style={keycap(on, square, tone)}>{inside}</button>
+  // the eye sits outside the button, which clips what sticks out
+  const button = (key, on, label, click, inside, { square, leaving, tone, eye } = {}) => (
+    <span key={key} className={`cp-roster-fade${leaving ? ' is-closing' : ''}`} style={{ position: 'relative', display: 'flex' }}>
+      <button type="button" className="cp-btn" aria-pressed={on} aria-label={label} title={label} onClick={click} style={keycap(on, square, tone)}>{inside}</button>
+      {eye && <EyeBadge tone={tone} />}
+    </span>
   )
-  const face = person => <span style={{ display: 'flex', width: '100%', height: '100%', borderRadius: 2, overflow: 'hidden' }}><PixelAvatar person={person} square /></span>
-  // the code's first four characters, two over two
+  const face = (person, square) => <span style={{ display: 'flex', width: '100%', height: '100%', borderRadius: square ? 2 : '50%', overflow: 'hidden' }}><PixelAvatar person={person} square={square} /></span>
+  // until the owner's face is known: the code's first four characters, two over two
   const codeFace = code => <span style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 11, fontWeight: 700, lineHeight: 1.1, letterSpacing: '0.08em', marginRight: '-0.08em' }}>{code.slice(0, 2)}<br />{code.slice(2, 4)}</span>
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, minWidth: 0 }}>
       {/* no roster of your own yet: the way to the add roster page */}
-      {own ? button('own', !current, 'My roster', () => onPick(null), face(own), { square: true, tone: ownTone })
+      {own ? button('own', !current, 'My roster', () => onPick(null), face(own, true), { square: true, tone: ownTone })
         : button('first', false, 'Add your roster', () => onPick(null), addIcon, { square: true, tone: 'var(--cp-acc)' })}
       {/* tapping the open one closes it */}
-      {chips.map(c => button(c.code, current === c.code, c.label, () => onPick(current === c.code ? null : c.code), codeFace(c.code), { tone: c.tone, leaving: c.leaving }))}
+      {chips.map(c => button(c.code, current === c.code, c.label, () => onPick(current === c.code ? null : c.code), c.seed ? face({ staffNo: c.seed }) : codeFace(c.code), { tone: c.tone, leaving: c.leaving, eye: true }))}
       {button('add', false, 'Add a sync code', onAdd,
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={QR} /></svg>)}
     </div>

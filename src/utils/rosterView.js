@@ -6,10 +6,10 @@ import { SETTINGS_ID } from './rosterSync.js'
 export const MAX_VIEW_CODES = 5
 
 /** The codes list with this one in it: a code already there keeps its place (and takes the new name).
- *  [{ code, name, color }] */
-export function rememberCode(list, code, name) {
-  if (list.some(c => c.code === code)) return list.map(c => (c.code === code ? { ...c, name } : c))
-  return [...list, { code, name }].slice(-MAX_VIEW_CODES)
+ *  [{ code, name, color, seed }] */
+export function rememberCode(list, code, name, seed) {
+  if (list.some(c => c.code === code)) return list.map(c => (c.code === code ? { ...c, name, seed } : c))
+  return [...list, { code, name, seed }].slice(-MAX_VIEW_CODES)
 }
 
 /** Each code with a colour number for good, as people have (giveColors): the lowest no other code and not you (`mine`) have. */

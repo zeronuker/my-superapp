@@ -190,7 +190,7 @@ export default function RosterModule() {
       saveLastCode(code)
       const person = got.records[got.masterId].roster.person
       const owner = firstName(person?.name ?? 'ROSTER').toUpperCase()
-      keepCodes(list => rememberCode(list, code, owner))
+      keepCodes(list => rememberCode(list, code, owner, person?.staffNo || person?.name))
       if (fresh) { setAdding(false); setCodeInput(''); setTab('roster') }
       fresh = false
     }
@@ -223,7 +223,14 @@ export default function RosterModule() {
     setTab('roster')
     loadView(code)
   }
-  useEffect(() => { loadCodes().forEach(c => savedView(c.code)) }, []) // ready for a tap
+  // ready for a tap; a code remembered before its button had a face gets one from the saved copy
+  useEffect(() => {
+    loadCodes().forEach(async c => {
+      const got = await savedView(c.code)
+      const person = got?.records[got.masterId]?.roster.person
+      if (person && !c.seed) keepCodes(list => rememberCode(list, c.code, c.name, person.staffNo || person.name))
+    })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // no roster on this device: it opens on the code viewed last, until a backup brings its own
   useLayoutEffect(() => {
     const code = ready && !hasOwn && lastCode()

@@ -63,6 +63,10 @@ export function pixelFace(seed) {
   return g
 }
 
+// The eye on a sync code's button: view only. 9 wide, centred in a 9x9 box.
+const EYE = ['..XXXXX..', '.XwwwwwX.', 'XwwXXXwwX', '.XwwwwwX.', '..XXXXX..']
+export const PIXEL_EYE = [[], [], ...EYE.map(row => [...row].map(ch => (ch === 'X' ? INK : ch === 'w' ? '#ffffff' : null)))] // brand-ok: artwork
+
 /** Same-colour runs per row, so the picture is drawn with few rectangles: [{ x, y, w, c }]. */
 export function pixelRuns(grid) {
   const runs = []

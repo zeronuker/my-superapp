@@ -8,6 +8,7 @@ describe('rosterView', () => {
     const two = rememberCode(rememberCode([], 'A', 'ONE'), 'B', 'TWO')
     expect(two.map(c => c.code)).toEqual(['A', 'B'])
     expect(rememberCode(two, 'A', 'NEW')).toEqual([{ code: 'A', name: 'NEW' }, { code: 'B', name: 'TWO' }])
+    expect(rememberCode(two, 'A', 'ONE', '1002')[0]).toEqual({ code: 'A', name: 'ONE', seed: '1002' }) // whose face its button shows
     let many = []
     for (const c of 'ABCDEFG') many = rememberCode(many, c, c)
     expect(many).toHaveLength(MAX_VIEW_CODES)
