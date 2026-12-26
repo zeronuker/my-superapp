@@ -1052,6 +1052,9 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
 /* Roster page: at least as tall as the screen under the header, so the month box (and the crew list beside it) fill what
    is left and scroll inside. Taken off: the page's top padding, the tool card's padding and border (App.jsx sets these
    for a shrunk landscape card). */
+/* Roster: the panel is wide for the month table only; on the other tabs it shrinks to a normal tool's width, gliding both ways */
+main:has([data-roster]) { transition: max-width var(--cp-dur) var(--cb-ease); }
+main:has([data-roster="narrow"]) { --cp-roster-max: 960px; }
 .cp-roster-page { display: flex; flex-direction: column; min-height: calc((100dvh / var(--cb-zoom, 1) - var(--cb-chrome-h, 0px) - var(--cb-main-top, 24px)) / var(--cb-card-zoom, 1) - var(--cb-card-pad, 24px) * 2 - 2px); }
 .cp-roster-tab, .cp-roster-body { flex: 1 0 auto; display: flex; flex-direction: column; }
 .cp-roster-body.is-side { flex-direction: row; }

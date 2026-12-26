@@ -406,7 +406,7 @@ export default function App() {
         <main
           className={`${isCalcFullScreen ? '' : 'cp-main'}${isLauncherHome ? ' cb-grid-bg' : ''}`}
           style={{
-            maxWidth: activeCalculator === 'roster' ? 1600 : 960, margin: '0 auto', width: '100%', // the month table has a column per person
+            maxWidth: activeCalculator === 'roster' ? 'var(--cp-roster-max, 1600px)' : 960, margin: '0 auto', width: '100%', // the month table has a column per person
             ...(isCalcFullScreen
               ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '8px 12px 12px', overflowY: 'auto' } // scrolls when too short for the keys
               : {
