@@ -1,11 +1,9 @@
 import { useMemo, useState } from 'react'
-import { usePresence, useTransitionAnim } from '../../../useTransitionAnim'
+import { useTransitionAnim } from '../../../useTransitionAnim'
 import Collapse from '../../../components/Collapse'
-import QrScanner from '../components/QrScanner'
-import ScanViewfinderLoader from '../components/ScanViewfinderLoader'
+import CodeWindow, { CodeEntry } from '../../../components/CodeWindow'
 import { SyncStatus, SyncBar, rowSyncing } from '../../../components/SyncStatus'
 import { ModuleHeader } from '../../../components/ModuleChrome'
-import { CODE_RE } from '../services/sync'
 import { sectorRowColors, aircraftStripeColors, aircraftChip } from '../utils/sectorColors'
 import { formatHHMM } from '../utils/formatHHMM'
 import { matchField } from '../utils/searchLogs'
@@ -363,8 +361,7 @@ export default function LogList({
   const [openViewedLog, setOpenViewedLog] = useState(null)
   // Viewed list ↔ one log's detail: forward into the detail, back out to the list.
   const viewedAnim = useTransitionAnim(openViewedLog ? 'detail' : 'list', ['list', 'detail'], animStyle)
-  const [scanning, setScanning] = useState(false)
-  const scanPresence = usePresence(scanning)
+  const [adding, setAdding] = useState(false) // the code window
 
   const runView = async (code) => {
     setViewError('')
@@ -376,27 +373,13 @@ export default function LogList({
       setViewedCode(code)
       setConfirmImport(false)
       onAddViewCode(code)
+      setAdding(false)
+      setViewInput('')
     } catch (e) {
       setViewError(e.message)
     } finally {
       setViewBusy(false)
     }
-  }
-
-  const handleViewCode = () => {
-    const code = viewInput.trim().toUpperCase()
-    if (!code) return
-    runView(code)
-  }
-
-  // Auto-loads when the scanned text matches a real sync code's shape —
-  // an unrelated QR code (e.g. a URL) just fills the field like before,
-  // since it's very unlikely to accidentally match XXXX-XXXX-XXXX.
-  const handleScanResult = (data) => {
-    setScanning(false)
-    const code = (data || '').trim().toUpperCase()
-    setViewInput(code)
-    if (CODE_RE.test(code)) runView(code)
   }
 
   const handleImportClick = async () => {
@@ -536,72 +519,9 @@ export default function LogList({
 
       <div className="cp-divider" style={{ margin: '18px 0' }} />
 
-      <div className="cp-label" style={{ marginBottom: 6 }}>Have a code? Enter here to view it</div>
-      <div style={{ fontFamily: mono, fontSize: 8, color: 'var(--cp-dim)', letterSpacing: '0.04em', lineHeight: 1.5, marginBottom: 8 }}>
-        View another device's synced logs without changing anything on this device. You can choose to import them below.
-      </div>
-      <button
-        onClick={() => setScanning(true)}
-        className="cp-btn"
-        style={{ width: '100%', padding: '8px 10px', marginBottom: 8 }}
-      >TAP TO SCAN</button>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <input
-          value={viewInput}
-          onChange={(e) => setViewInput(e.target.value)}
-          placeholder="e.g. XXXX-XXXX-XXXX"
-          className="cp-input"
-          style={{ flex: 1 }}
-        />
-        <button onClick={handleViewCode} disabled={viewBusy || !viewInput.trim()} className="cp-btn" style={{ padding: '8px 10px' }}>
-          {viewBusy ? '…' : 'VIEW'}
-        </button>
-      </div>
-
-      {viewCodeHistory.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-          {viewCodeHistory.map((code) => (
-            <span
-              key={code}
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 6,
-                fontFamily: mono, fontSize: 9, letterSpacing: '0.06em', color: 'var(--cp-txt)',
-                background: 'var(--cp-bg3)', border: '1px solid var(--cp-border2)', borderRadius: 4,
-                padding: '4px 4px 4px 8px',
-              }}
-            >
-              <button
-                onClick={() => { setViewInput(code); runView(code) }}
-                disabled={viewBusy}
-                style={{ background: 'none', border: 'none', color: 'inherit', fontFamily: 'inherit', fontSize: 'inherit', letterSpacing: 'inherit', cursor: 'pointer', padding: 0 }}
-              >{code}</button>
-              <button
-                onClick={() => onRemoveViewCode(code)}
-                aria-label={`remove ${code}`}
-                style={{ background: 'none', border: 'none', color: 'var(--cp-dim)', cursor: 'pointer', padding: '0 2px', fontSize: 11, lineHeight: 1 }}
-              >×</button>
-            </span>
-          ))}
-        </div>
-      )}
-
-      <Collapse open={!!viewError}>
-        {viewError && (
-          <div style={{ fontFamily: mono, fontSize: 8, color: 'var(--cp-red)', letterSpacing: '0.04em', marginTop: 6, lineHeight: 1.5 }}>
-            {viewError}
-          </div>
-        )}
-      </Collapse>
-
-      {scanPresence.mounted && (
-        <QrScanner onResult={handleScanResult} onClose={() => setScanning(false)} closing={scanPresence.closing} />
-      )}
-
-      <Collapse open={viewBusy}>
-        <div style={{ marginTop: 14, border: '1px solid var(--cp-border)', borderRadius: 4, padding: 12 }}>
-          <ScanViewfinderLoader code={pendingCode} />
-        </div>
-      </Collapse>
+      <CodeEntry onClick={() => { setViewError(''); setAdding(true) }} />
+      <CodeWindow open={adding} onClose={() => setAdding(false)} rows={viewCodeHistory.map(code => ({ code }))} value={viewInput} onChange={setViewInput}
+        onView={runView} onForget={onRemoveViewCode} busy={viewBusy} reading={viewBusy ? pendingCode : ''} error={viewError} />
 
       <Collapse open={!viewBusy && !!viewedCode}>
       {!viewBusy && viewedCode && (

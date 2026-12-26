@@ -1,17 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { useScrollLock } from '../../../useScrollLock'
 import jsQR from 'jsqr'
 
-const mono = 'var(--cb-font-mono)'
+const NO_CAMERA = 'Camera unavailable — type the code instead.'
 
-// Full-screen camera overlay — scans QR frames until one decodes, then calls
-// onResult and stops. Closeable any time via onClose.
-export default function QrScanner({ onResult, onClose, closing = false }) {
-  useScrollLock(true)
-  // While the exit animation plays the camera is still running; ignore any
-  // code it sees in that moment.
-  const closingRef = useRef(closing)
-  closingRef.current = closing
+// The camera view inside the code window: scans frames until one decodes, then calls onResult and stops.
+// The camera runs only while this is mounted.
+export default function QrScanner({ onResult }) {
   const videoRef = useRef(null)
   const canvasRef = useRef(document.createElement('canvas'))
   const streamRef = useRef(null)
@@ -45,10 +39,11 @@ export default function QrScanner({ onResult, onClose, closing = false }) {
         case 'SecurityError':
           return 'Camera blocked by browser security settings.'
         default:
-          return 'Camera unavailable — type the code instead.'
+          return NO_CAMERA
       }
     }
 
+    if (!navigator.mediaDevices) setError(NO_CAMERA) // a plain http page has no camera at all
     navigator.mediaDevices?.getUserMedia({ video: { facingMode: { ideal: 'environment' } } })
       .then(start)
       .catch((err) => {
@@ -72,7 +67,7 @@ export default function QrScanner({ onResult, onClose, closing = false }) {
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
       const frame = ctx.getImageData(0, 0, canvas.width, canvas.height)
       const result = jsQR(frame.data, frame.width, frame.height)
-      if (result?.data && !closingRef.current) {
+      if (result?.data) {
         onResult(result.data)
         return
       }
@@ -86,28 +81,15 @@ export default function QrScanner({ onResult, onClose, closing = false }) {
     }
   }, [onResult])
 
+  if (error) return <div role="alert" style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 11, color: 'var(--cp-red)', lineHeight: 1.6, textAlign: 'center', padding: '24px 8px' }}>{error}</div>
   return (
-    <div className={`cp-backdrop-in${closing ? ' is-closing' : ''}`} style={{
-      position: 'fixed', inset: 0, zIndex: 200,
-      background: 'rgba(0,0,0,0.85)',
-      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-      padding: 20,
-    }}>
-      {error ? (
-        <div className={`cp-pop-in${closing ? ' is-closing' : ''}`} style={{ fontFamily: mono, fontSize: 12, color: '#fff', textAlign: 'center', maxWidth: 280 }}>
-          {error}
-        </div>
-      ) : (
-        <video ref={videoRef} muted playsInline className={`cp-pop-in${closing ? ' is-closing' : ''}`} style={{
-          width: '100%', maxWidth: 360, borderRadius: 4, background: '#000',
-        }} />
-      )}
-      <div style={{ fontFamily: mono, fontSize: 10, color: '#aaa', letterSpacing: '0.08em', marginTop: 16 }}>
-        {error ? '' : 'POINT YOUR CAMERA AT THE QR CODE'}
+    <>
+      <div className="cp-code-view">
+        <video ref={videoRef} muted playsInline />
+        {['tl', 'tr', 'bl', 'br'].map(c => <span key={c} className={`cp-loader-corner ${c}`} />)}
+        <span className="cp-code-scan" />
       </div>
-      <button onClick={onClose} className="cp-btn" style={{ marginTop: 20, padding: '8px 24px' }}>
-        CANCEL
-      </button>
-    </div>
+      <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10, color: 'var(--cp-muted)', letterSpacing: '0.08em', textAlign: 'center', marginTop: 8 }}>POINT YOUR CAMERA AT THE QR CODE</div>
+    </>
   )
 }

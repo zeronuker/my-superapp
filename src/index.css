@@ -34,7 +34,7 @@
   --cp-duty-sim:    #b58cff;
   --cp-duty-ground: #ff7ac6;
   --cp-away: var(--cb-mint);    /* Roster: layovers */
-  --cp-tile: 30%; --cp-tile-soft: 20%; /* Roster: how strongly a duty tile is filled, yours and other people's */
+  --cp-tile-soft: 38%; /* Roster: how strongly other people's tiles are tinted, behind a full-colour left edge */
   /* FIR chip amber (NotamViewer) — no weather-role equivalent, its own
      fixed color. Tokenized like the other status colors above so it gets
      a light-mode-safe value too, not for cross-file reuse (nothing else
@@ -72,7 +72,7 @@
   --cp-duty-sim:    #6a35c9;
   --cp-duty-ground: #b81d7f;
   --cp-away: color-mix(in srgb, var(--cb-mint) 55%, var(--cb-ink));
-  --cp-tile: 22%; --cp-tile-soft: 12%;
+  --cp-tile-soft: 30%;
 }
 
 @media (prefers-color-scheme: light) {
@@ -91,7 +91,7 @@
     --cp-duty-sim:    #6a35c9;
     --cp-duty-ground: #b81d7f;
     --cp-away: color-mix(in srgb, var(--cb-mint) 55%, var(--cb-ink));
-    --cp-tile: 22%; --cp-tile-soft: 12%;
+    --cp-tile-soft: 30%;
   }
 }
 
@@ -1059,8 +1059,13 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
 .is-side > .cp-roster-month { flex: 1 1 0; }
 .cp-roster-side { position: relative; width: 320px; height: 100%; } /* + the hide / show handle = 344 */
 .cp-roster-side > .cp-roster-list { position: absolute; inset: 0; padding-right: 6px; overflow-y: auto; scrollbar-width: none; }
-.cp-roster-side > .cp-roster-list::-webkit-scrollbar, .cp-roster-scroll::-webkit-scrollbar { display: none; }
-.cp-roster-scroll { position: absolute; inset: 0; overflow-anchor: none; scrollbar-width: none; }
+.cp-roster-side > .cp-roster-list::-webkit-scrollbar { display: none; }
+.cp-roster-scroll { position: absolute; inset: 0; overflow-anchor: none; }
+/* the master's live card bar: -l to -r. One picked accent = all that accent. */
+:root { --cp-plate-l: var(--cb-mint); --cp-plate-r: var(--cb-blue); }
+:root[data-accent]:not([data-accent="gradient"]) { --cp-plate-l: var(--cp-acc); --cp-plate-r: var(--cp-acc); }
+.cp-roster-mine { border-top: 6px solid transparent; }
+.cp-roster-mine::before { content: ''; position: absolute; left: 0; right: 0; top: -6px; height: 6px; border-radius: 4px 4px 0 0; background: linear-gradient(90deg, var(--cp-plate-l), var(--cp-plate-r)); }
 /* a phone held sideways: the month box is nearly the whole screen and the page scrolls to it */
 @media (max-height: 500px) {
   .cp-roster-page { min-height: 0; }
@@ -1098,6 +1103,28 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
 .cp-btn.cp-primary:hover:not(:disabled):not(.active) { filter: brightness(1.08); }
 .cp-btn.cp-primary:active:not(:disabled) { box-shadow: 0 0 0 var(--cb-edge); }
 .cp-btn.cp-primary:disabled { box-shadow: none; opacity: 0.5; }
+
+/* The code window (CodeWindow.jsx): the row that opens it, TYPE | SCAN, three boxes over one input, the recent codes */
+.cp-btn.cp-code-entry { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; padding: 8px 12px 8px 8px; text-align: left; text-transform: none; }
+.cp-code-qr { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--cp-border2); background: var(--cp-bg3); }
+.cp-code-entry small, .cp-code-row small { display: block; font-size: 11px; color: var(--cp-muted); }
+.cp-codewin .cp-mode-strip-row { display: flex !important; width: 100%; }
+.cp-codewin .cp-mode-strip-row .cp-mode-btn { flex: 1 !important; }
+.cp-codeboxes { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cp-codeboxes > span { padding: 11px 0; text-align: center; font-size: 14px; letter-spacing: 0.14em; background: var(--cp-bginput); border: 1px solid var(--cp-border2); border-radius: 4px; }
+.cp-codeboxes:focus-within > span.is-next { border-color: var(--cp-acc); }
+.cp-codeboxes > input { position: absolute; inset: 0; width: 100%; border: 0; background: transparent; color: transparent; caret-color: transparent; font-size: 16px; outline: none; }
+.cp-codeboxes > input::selection { background: transparent; color: transparent; }
+.cp-code-view { position: relative; height: 200px; overflow: hidden; border-radius: 4px; background: #000; } /* brand-ok: camera view */
+.cp-code-view video { width: 100%; height: 100%; object-fit: cover; }
+.cp-code-view .cp-loader-corner { width: 20px; height: 20px; }
+.cp-code-scan { position: absolute; left: 14px; right: 14px; top: 50%; height: 2px; background: linear-gradient(90deg, transparent, var(--cp-acc), transparent); animation: cp-code-scan 1.8s ease-in-out infinite alternate; }
+@keyframes cp-code-scan { from { top: 16px; } to { top: 182px; } }
+.cp-code-row { display: flex; align-items: center; margin-bottom: 6px; background: var(--cp-bg3); border-radius: 4px; }
+.cp-code-row > button { background: none; border: 0; color: var(--cp-txt); font: inherit; font-size: 12px; cursor: pointer; }
+.cp-code-row > button:first-child { display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; padding: 6px 8px; text-align: left; }
+.cp-code-row > button:last-child { padding: 10px 14px; font-size: 16px; color: var(--cp-dim); }
+.cp-code-face { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex-shrink: 0; overflow: hidden; border-radius: 50%; background: var(--cp-border2); font-size: 11px; font-weight: 700; }
 /* Roster's large window (Sheet.jsx `large`): a phone gets it full screen, sliding up (1.15x) and down (1x) */
 @media (max-width: 640px), (max-height: 500px) {
   .cp-win-back { padding: 0 !important; }
@@ -1118,4 +1145,4 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
 .cp-chev { display: inline-block; line-height: 1; transition: transform var(--cp-dur) var(--cb-ease); }
 .cp-chev[data-open="true"] { transform: rotate(90deg); }
 /* soft fade under the month table's sticky header, so rows slide out of sight instead of being cut by a line */
-.cp-roster-head::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 8px; pointer-events: none; background: linear-gradient(var(--cp-bg2), transparent); }
+.cp-roster-head::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 4px; pointer-events: none; background: linear-gradient(var(--cp-bg2), transparent); }

@@ -4,10 +4,7 @@ import { CODE_RE } from '../modules/dutylog/services/sync'
 import { viewBriefings, importBriefings, openCloudBriefing } from '../services/briefingCloud'
 import { ROLE_COLORS } from '../utils/metarSeverity'
 import { formatSnapshotStamp } from '../utils/savedBriefings'
-import ScanViewfinderLoader from '../modules/dutylog/components/ScanViewfinderLoader'
-import QrScanner from '../modules/dutylog/components/QrScanner'
-import { usePresence } from '../useTransitionAnim'
-import Collapse from './Collapse'
+import CodeWindow, { CodeEntry } from './CodeWindow'
 import { Dots } from './SyncStatus'
 
 const mono = 'var(--cb-font-mono)'
@@ -55,7 +52,7 @@ export function BriefingRowText({ r, status, logged, action }) {
   )
 }
 
-// "Have a code? Enter here to view it" — laid out like the Duty Log's: read-only look at the saved
+// "Have a code?" (the shared code window): read-only look at the saved
 // briefings behind a sync code (typed, picked from the recent codes, or scanned), then optionally
 // import them (replaces the list on this device). The code is the Duty Log's, and so is the list
 // of recent codes: importing makes the code this device's code.
@@ -70,24 +67,14 @@ export function CloudView() {
   const [error, setError] = useState('')
   const [confirm, setConfirm] = useState(false)
   const [viewing, setViewing] = useState('')   // the code being looked up, while the list loads
-  const [scanning, setScanning] = useState(false)
-  const scanPresence = usePresence(scanning)
+  const [adding, setAdding] = useState(false) // the code window
 
   const view = async (typed) => {
     const code = (typed ?? input).trim().toUpperCase()
     if (!CODE_RE.test(code)) { setError('Code must look like XXXX-XXXX-XXXX'); return }
     setError(''); setViewing(code); setConfirm(false)
-    try { setViewed({ code, items: await viewBriefings(code) }); addViewCode(code) } catch (e) { setError(e.message) }
+    try { setViewed({ code, items: await viewBriefings(code) }); addViewCode(code); setAdding(false); setInput('') } catch (e) { setError(e.message) }
     setViewing('')
-  }
-
-  // A scanned code that has the shape of a sync code is looked up straight away; anything else
-  // just fills the box.
-  const handleScan = (data) => {
-    setScanning(false)
-    const code = (data || '').trim().toUpperCase()
-    setInput(code)
-    if (CODE_RE.test(code)) view(code)
   }
 
   const doImport = async () => {
@@ -107,47 +94,11 @@ export function CloudView() {
   const switches = viewed && deviceCode && viewed.code !== deviceCode
   return (
     <div style={{ marginBottom: 20 }}>
-      <div className="cp-label" style={{ marginBottom: 6 }}>Have a code? Enter here to view it</div>
-      <div style={{ ...hint, fontSize: 8, marginBottom: 8 }}>
-        View the saved briefings behind a sync code without changing anything on this device. You can choose to import them below.
-      </div>
-      <button onClick={() => setScanning(true)} className="cp-btn" style={{ width: '100%', padding: '8px 10px', marginBottom: 8 }}>TAP TO SCAN</button>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <input value={input} onChange={e => setInput(e.target.value)} placeholder="e.g. XXXX-XXXX-XXXX" className="cp-input" style={{ flex: 1 }}
-          aria-label="Sync code" />
-        <button onClick={() => view()} disabled={!!viewing || busy || !input.trim()} className="cp-btn" style={{ padding: '8px 10px' }}>{viewing ? <Dots>VIEW</Dots> : 'VIEW'}</button>
-      </div>
-
-      {viewCodeHistory.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-          {viewCodeHistory.map((code) => (
-            <span key={code} style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              fontFamily: mono, fontSize: 9, letterSpacing: '0.06em', color: 'var(--cp-txt)',
-              background: 'var(--cp-bg3)', border: '1px solid var(--cp-border2)', borderRadius: 4,
-              padding: '4px 4px 4px 8px',
-            }}>
-              <button onClick={() => { setInput(code); view(code) }} disabled={!!viewing}
-                style={{ background: 'none', border: 'none', color: 'inherit', fontFamily: 'inherit', fontSize: 'inherit', letterSpacing: 'inherit', cursor: 'pointer', padding: 0 }}>{code}</button>
-              <button onClick={() => removeViewCode(code)} aria-label={`remove ${code}`}
-                style={{ background: 'none', border: 'none', color: 'var(--cp-dim)', cursor: 'pointer', padding: '0 2px', fontSize: 11, lineHeight: 1 }}>×</button>
-            </span>
-          ))}
-        </div>
-      )}
-
-      {error && <div style={{ ...hint, fontSize: 8, color: 'var(--cp-red)', marginTop: 6 }}>{error}</div>}
-
-      {scanPresence.mounted && (
-        <QrScanner onResult={handleScan} onClose={() => setScanning(false)} closing={scanPresence.closing} />
-      )}
-
-      {/* Same loader as the Duty Log's code lookup. */}
-      <Collapse open={!!viewing}>
-        <div style={{ marginTop: 14, border: '1px solid var(--cp-border)', borderRadius: 4, padding: 12 }}>
-          <ScanViewfinderLoader code={viewing} />
-        </div>
-      </Collapse>
+      <CodeEntry onClick={() => { setError(''); setAdding(true) }} />
+      <CodeWindow open={adding} onClose={() => setAdding(false)} rows={viewCodeHistory.map(code => ({ code }))} value={input} onChange={setInput}
+        onView={view} onForget={removeViewCode} busy={!!viewing || busy} reading={viewing} error={error} />
+      {/* opening or importing a viewed briefing fails here; a failed look-up shows in the window */}
+      {!adding && error && <div style={{ ...hint, fontSize: 8, color: 'var(--cp-red)', marginTop: 6 }}>{error}</div>}
 
       {!viewing && viewed && (
         <div style={{ marginTop: 14, border: '1px solid var(--cp-border)', borderRadius: 4, padding: 12 }}>

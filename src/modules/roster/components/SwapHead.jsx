@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { shortName } from '../../../utils/rosterCompare'
 import { animDurationMs } from '../../../useTransitionAnim'
 import { Face } from './PixelAvatar'
-import { WrapName } from './ui'
+import { WrapName, ColorEdge } from './ui'
 
 const HEIGHT = 58
 const button = { height: HEIGHT, padding: 0, background: 'none', border: 'none', color: 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)', letterSpacing: 0, textAlign: 'left', cursor: 'pointer', WebkitTapHighlightColor: 'transparent', display: 'flex', flexDirection: 'column', justifyContent: 'center' }
@@ -72,19 +72,20 @@ export default function SwapHead({ me, people, current, listing, live, leaving, 
     </button>
   )
   return (
-    <div ref={boxRef} style={{ gridColumn: '2 / -1', display: 'grid', gridTemplateColumns: `repeat(${(me ? 1 : 0) + (current ? 1 : 0)}, minmax(0, 1fr))`, columnGap: 'inherit', minWidth: 0 }}>
+    <div ref={boxRef} style={{ gridColumn: '2 / -1', display: 'grid', gridTemplateColumns: `repeat(${(me ? 1 : 0) + (current ? 1 : 0)}, minmax(0, 1fr))`, columnGap: 'inherit', minWidth: 0, paddingTop: 4 }}>
       {me && (
         <div style={box}>
-          <button type="button" onClick={onMe} aria-label={`${me.person?.name}: show live card`} aria-pressed={live === me.key} style={{ ...head, fontWeight: 700 }}>
+          <ColorEdge top={-2} color={me.color} />
+          <button type="button" onClick={onMe} aria-label={`${me.person?.name}: show live card`} aria-pressed={live === me.key} style={{ ...head, fontWeight: 700, padding: narrow ? '0 3px 0 7px' : '0 6px 0 10px' }}>
             <Face person={me.person} color={me.color} size={30} square />{nameOf(me)}
           </button>
           {!current && everyone}
-          <Line on={live === me.key} color={me.color} />
         </div>
       )}
       {current && (
         <div style={box}>
-          <button type="button" onClick={onNext} aria-label={`${current.person?.name}: show live card, then the next person`} aria-pressed={live === current.key} className={out(current.key)} style={{ ...head, fontWeight: 500 }}>
+          <ColorEdge top={-2} color={current.color} />
+          <button type="button" onClick={onNext} aria-label={`${current.person?.name}: show live card, then the next person`} aria-pressed={live === current.key} className={out(current.key)} style={{ ...head, fontWeight: 500, paddingLeft: narrow ? 7 : 10 }}>
             <Face key={current.key} data-face={current.key} person={current.person} color={current.color} size={30} />
             <span key={`${current.key}-name`} className="cp-roster-fade" style={{ display: 'flex', flex: 1, minWidth: 0 }}>{nameOf(current)}</span>
           </button>
