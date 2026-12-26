@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import useDutyLogStore from './store/dutylogStore'
 import LogList from './pages/LogList'
@@ -6,6 +6,7 @@ import LogEditor from './pages/LogEditor'
 import { generateSyncCode, pushLogs, viewLogs, claimAndRestore } from './services/sync'
 import { syncBriefingsNow, syncOneLog } from '../../services/briefingCloud'
 import { Dots } from '../../components/SyncStatus'
+import Chevron from '../../components/Chevron'
 import { SettingsRow, Reveal } from '@brand/SettingsWindow'
 import { useTransitionAnim } from '../../useTransitionAnim'
 import { syncQueue } from '../../services/syncQueue'
@@ -174,52 +175,63 @@ export function DutyLogBackupSync() {
   const bookmark = syncCode && `javascript:(()=>{window.__cbCvr={api:'${location.origin}',code:'${syncCode}'};` +
     `const s=document.createElement('script');s.src='${location.origin}/cvr-send.js?'+Date.now();document.body.appendChild(s)})()`
 
-  const hint = error ? <span style={{ color: 'var(--cp-red)' }}>{error}</span>
-    : progress?.total ? `Backing up briefings · ${progress.done} of ${progress.total}`
-    : syncCode ? null : 'Back up logs and briefings to the cloud'
+  // The line under Sync code folds in and out, and fades when its message changes.
+  const note = error ? { key: 'error', text: <span style={{ color: 'var(--cp-red)' }}>{error}</span> }
+    : progress?.total ? { key: 'progress', text: `Backing up briefings · ${progress.done} of ${progress.total}` }
+    : syncCode ? null : { key: 'intro', text: 'Back up logs and briefings to the cloud' }
+  const lastNote = useRef(note)                    // what the line still says while it folds away
+  if (note) lastNote.current = note
+  const hint = (
+    <Reveal open={!!note}>
+      <div key={lastNote.current?.key} style={{ animation: 'cb-fade-in var(--cbs-dur, 260ms) var(--cb-ease) both' }}>{lastNote.current?.text}</div>
+    </Reveal>
+  )
 
   return (
     <>
       <SettingsRow label="Sync code" hint={hint}>
         {syncCode ? (
-          <button type="button" className="cbs-btn" aria-expanded={showQr} onClick={() => setShowQr(v => !v)}>{showQr ? 'Hide' : 'QR code'}</button>
+          <button type="button" className="cbs-btn" aria-expanded={showQr} onClick={() => setShowQr(v => !v)}><Chevron open={showQr} />{showQr ? 'Hide' : 'QR code'}</button>
         ) : (
           <button type="button" className="cbs-btn" disabled={busy} onClick={() => syncQueue.enqueue({ key: 'all', kind: 'all', run: create })}>
             {busy ? <Dots>Creating</Dots> : 'Create QR'}
           </button>
         )}
       </SettingsRow>
-      {syncCode && (
-        <>
-          <Reveal open={showQr}>
-            <SettingsRow full>
-              <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-                {qrDataUrl && <img src={qrDataUrl} alt="Sync code QR" style={{ width: 160, height: 160, borderRadius: 4 }} />}
-                <div className="cbs-value on" style={{ fontSize: 14, letterSpacing: '0.14em' }}>{syncCode}</div>
-                <button type="button" className="cbs-btn" onClick={() => copy('code', syncCode)}>{copied === 'code' ? 'Copied' : 'Copy'}</button>
-              </div>
-            </SettingsRow>
-          </Reveal>
-          <SettingsRow label="CVR bookmark" hint="For Batik Air Malaysia only">
-            <button type="button" className="cbs-btn" aria-expanded={showSetup} onClick={() => { setShowSetup(true); copy('bookmark', bookmark) }}>
-              {copied === 'bookmark' ? 'Copied' : 'Copy'}
-            </button>
+      <Reveal open={showQr}>
+        <SettingsRow full>
+          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+            {qrDataUrl && <img src={qrDataUrl} alt="Sync code QR" style={{ width: 160, height: 160, borderRadius: 4 }} />}
+            <div className="cbs-value on" style={{ fontSize: 14, letterSpacing: '0.14em' }}>{syncCode}</div>
+            <button type="button" className="cbs-btn" onClick={() => copy('code', syncCode)}>{copied === 'code' ? 'Copied' : 'Copy'}</button>
+          </div>
+        </SettingsRow>
+      </Reveal>
+      <Reveal open={!!syncCode}>
+        <SettingsRow hint="For Batik Air Malaysia only" label={
+          <button type="button" aria-expanded={showSetup} onClick={() => setShowSetup(v => !v)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: 0, background: 'none', border: 0, color: 'inherit', font: 'inherit', letterSpacing: 'inherit', textTransform: 'inherit', cursor: 'pointer' }}>
+            <Chevron open={showSetup} />CVR bookmark
+          </button>
+        }>
+          <button type="button" className="cbs-btn" aria-expanded={showSetup} onClick={() => { setShowSetup(true); copy('bookmark', bookmark) }}>
+            {copied === 'bookmark' ? 'Copied' : 'Copy'}
+          </button>
+        </SettingsRow>
+        <Reveal open={showSetup}>
+          <SettingsRow full>
+            <div style={{ width: '100%' }}>
+              {/* The text itself, for copying by hand: one tap selects all of it. Never uppercased, it is code. */}
+              <div style={{ marginBottom: 10, padding: 10, border: '1px solid var(--cp-border)', borderRadius: 4, fontFamily: 'var(--cb-font-mono)', fontSize: 11, color: 'var(--cp-txt)', wordBreak: 'break-all', userSelect: 'all', WebkitUserSelect: 'all' }}>{bookmark}</div>
+              <ol className="cbs-hint" style={{ margin: 0, paddingLeft: 18 }}>
+                <li>In Safari, bookmark any page and name it “SuperApp OFP”.</li>
+                <li>Edit the bookmark and paste the copied text as its address.</li>
+                <li>On the CVR site, tap the bookmark.</li>
+              </ol>
+            </div>
           </SettingsRow>
-          <Reveal open={showSetup}>
-            <SettingsRow full>
-              <div style={{ width: '100%' }}>
-                {/* The text itself, for copying by hand: one tap selects all of it. Never uppercased, it is code. */}
-                <div style={{ marginBottom: 10, padding: 10, border: '1px solid var(--cp-border)', borderRadius: 4, fontFamily: 'var(--cb-font-mono)', fontSize: 11, color: 'var(--cp-txt)', wordBreak: 'break-all', userSelect: 'all', WebkitUserSelect: 'all' }}>{bookmark}</div>
-                <ol className="cbs-hint" style={{ margin: 0, paddingLeft: 18 }}>
-                  <li>In Safari, bookmark any page and name it “SuperApp OFP”.</li>
-                  <li>Edit the bookmark and paste the copied text as its address.</li>
-                  <li>On the CVR site, tap the bookmark.</li>
-                </ol>
-              </div>
-            </SettingsRow>
-          </Reveal>
-        </>
-      )}
+        </Reveal>
+      </Reveal>
     </>
   )
 }

@@ -225,17 +225,20 @@ function UpdateChecker({ update }) {
   return (
     <>
       <SettingsRow label="Version"
-        hint={`${APP_VERSION} · build ${current.version}${needRefresh ? ' · new version ready' : updateChecked && !checkingUpdate ? ' · latest' : ''}`}>
+        hint={needRefresh ? 'A new version is ready' : updateChecked && !checkingUpdate ? "You're on the latest version" : null}>
+        <span className={'cbs-value' + (needRefresh ? '' : ' on')}>{APP_VERSION} · build {current.version}</span>
+      </SettingsRow>
+      <SettingsRow full>
         {needRefresh ? (
-          <button type="button" className="cbs-btn primary" onClick={() => updateServiceWorker(true)}>Update</button>
+          <button type="button" className="cbs-btn primary" onClick={() => updateServiceWorker(true)}>Update now</button>
         ) : (
-          <button type="button" className="cbs-btn" onClick={checkingUpdate ? undefined : checkForUpdate} disabled={checkingUpdate}>
-            {checkingUpdate ? 'Checking…' : 'Check'}
+          <button type="button" className="cbs-btn" onClick={checkForUpdate} disabled={checkingUpdate}>
+            {checkingUpdate ? 'Checking…' : 'Check for updates'}
           </button>
         )}
       </SettingsRow>
-      <SettingsRow label="Auto-update">
-        <Switch label="Auto-update" on={!autoUpdateDisabled} onChange={v => setAutoUpdateDisabled(!v)} />
+      <SettingsRow label="Disable auto-update">
+        <Switch label="Disable auto-update" on={autoUpdateDisabled} onChange={setAutoUpdateDisabled} />
       </SettingsRow>
     </>
   )
