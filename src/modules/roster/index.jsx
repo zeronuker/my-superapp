@@ -459,26 +459,35 @@ export default function RosterModule() {
     // keyed: the same window stays open when the page behind it changes
     <CodeWindow key="codes" open={adding} onClose={() => setAdding(false)} rows={chips} value={codeInput} onChange={setCodeInput} onView={viewTyped} onForget={forgetCode} busy={viewBusy} reading={reading.on ? reading.code : ''} error={viewError} />
   )
-  // Tabs on top; under them your roster and the codes on the left, the month on the right (a phone wraps it onto its own line).
+  // side mode with the list shown: the faces head the list's column, so the table starts level with them
+  const inList = !!main && side && !hidden && shownTab === 'roster'
+  const shortMonth = !side && width < 760 // short names where the month shares the tabs' row
+  const monthBar = (
+    <Fade show={!!month && shownTab !== 'expiry'} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginLeft: 'auto', flex: phone ? '1 1 170px' : undefined }}>
+      <div style={{ minWidth: 0, flex: phone ? 1 : undefined, width: shortMonth && !phone ? 292 : undefined }}>{/* the short picker measures its box, and breaks in two at 290px or less */}
+        <MonthPicker month={month} months={months} thisMonth={homeMonth} home={shownTab === 'stats'} short={shortMonth} onChange={setPicked} />
+      </div>
+      <Fade show={!side && !phone && !viewing && shownTab === 'roster'} style={{ display: 'flex' }}>{addButton}</Fade>
+    </Fade>
+  )
+  // Tabs on top with the month on their right; under them your roster and the codes (a phone has no room: the month sits there).
   // The same element on the loading screen, so the codes stay put. Each fold holds its own spacing, and room at the sides for a button's focus outline.
   const topBar = (
     <div className="cp-roster-fade cp-roster-topbar" style={{ marginBottom: 9 }}>
-      <Collapse open={!viewing}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingBottom: 5 }}>
-          <div className="cp-roster-tabs" style={{ minWidth: 0, flex: phone ? 1 : undefined }}><ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={0} /></div>
+      <Collapse open={!viewing || !phone} style={{ margin: '0 -6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, padding: '0 6px 5px' }}>
+          <Fade show={!viewing} style={{ display: 'flex', minWidth: 0, flex: phone ? 1 : undefined }}>
+            <div className="cp-roster-tabs" style={{ minWidth: 0, flex: 1 }}><ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={0} /></div>
+          </Fade>
           {!phone && tab === 'expiry' && <div ref={setTitleSlot} className="cp-roster-fade" style={{ display: 'flex', marginLeft: 'auto' }} />}
+          {!phone && monthBar}
         </div>
       </Collapse>
-      <Collapse open={shownTab !== 'expiry'} style={{ margin: '0 -6px' }}>
+      {/* Statistics is your own roster only: nothing to switch there */}
+      <Collapse open={shownTab !== 'expiry' && (phone || (shownTab !== 'stats' && !inList))} style={{ margin: '0 -6px' }}>
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '3px 6px 5px' }}>
-          {/* Statistics is your own roster only: nothing to switch there */}
           <Fade show={shownTab !== 'stats'} style={{ display: 'flex' }}>{codeRow}</Fade>
-          <Fade show={!!month} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginLeft: 'auto', flex: phone ? '1 1 170px' : undefined }}>
-            <div style={{ minWidth: 0, flex: phone ? 1 : undefined }}>
-              <MonthPicker month={month} months={months} thisMonth={homeMonth} home={shownTab === 'stats'} short={phone} onChange={setPicked} />
-            </div>
-            <Fade show={!side && !phone && !viewing && shownTab === 'roster'} style={{ display: 'flex' }}>{addButton}</Fade>
-          </Fade>
+          {phone && monthBar}
         </div>
       </Collapse>
     </div>
@@ -554,7 +563,12 @@ export default function RosterModule() {
             <div className={`cp-roster-body${side ? ' is-side' : ''}`}>
               {side ? (
                 <div style={{ display: 'flex', flexShrink: 0, gap: 0 }}>
-                  <Collapse horizontal open={!hidden}><div className="cp-roster-side">{list}</div></Collapse>
+                  <Collapse horizontal open={!hidden}>
+                    <div className="cp-roster-side">
+                      <div style={{ padding: '3px 6px 8px 0' }}>{codeRow}</div>
+                      <div className="cp-roster-listbox">{list}</div>
+                    </div>
+                  </Collapse>
                   {/* a handle on the list's edge: stays put to bring the list back */}
                   <button type="button" onClick={toggleCrew} aria-expanded={!hidden} aria-label={hidden ? 'Show crew' : 'Hide crew'} title={hidden ? 'Show crew' : 'Hide crew'} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', alignSelf: 'center', width: 20, height: 72, minWidth: 0, padding: 0, marginRight: 4, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--cp-acc)' }}>
                     <span key={String(hidden)} className="cp-roster-fade" style={{ display: 'flex' }}><Icon d={hidden ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} /></span>

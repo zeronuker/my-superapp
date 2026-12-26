@@ -1,10 +1,11 @@
 import { lazy, Suspense, useMemo } from 'react'
-import { rosterStats, monthStory, layoverCountries } from '../../../utils/rosterStats'
+import * as Flags from 'country-flag-icons/react/3x2'
+import { rosterStats, monthStory, layoverCountries, placesVisited } from '../../../utils/rosterStats'
 import { monthMap } from '../../../utils/rosterMap'
 import { useOnlineStatus } from '../../../utils/useOnlineStatus'
 import { useCalculatorStore } from '../../../store/calculatorStore'
 import { minToHm } from '../../../utils/rosterTime'
-import { flagOf } from '../../../utils/countryFlag'
+import { codeOf } from '../../../utils/countryFlag'
 import { KIND_COLOR } from '../rosterUi'
 import { Card, Label, Tile } from './ui'
 
@@ -25,6 +26,13 @@ function Panel({ label, title, children }) {
       {children}
     </Card>
   )
+}
+
+// The same flag drawings as the currency tool; an empty box for a country with none.
+function CountryFlag({ country, width }) {
+  const Flag = Flags[codeOf(country)]
+  const style = { width, height: width * 2 / 3, flexShrink: 0, borderRadius: 2, outline: '1px solid var(--cp-border)' }
+  return Flag ? <Flag aria-hidden="true" style={style} /> : <span aria-hidden="true" style={{ ...style, display: 'inline-block' }} />
 }
 
 const CartoRouteMap = lazy(() => import('../../../components/CartoRouteMap'))
@@ -100,7 +108,9 @@ function Dial({ flown, total }) {
   )
 }
 
-// The master's month: the route map, then four panels (two by two when wide). Only your own roster.
+const two = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }
+
+// The master's month: the route map, the hours done, then four panels (two by two when wide). Only your own roster.
 export default function StatsTab({ rec, nowMs, wide }) {
   const r = rec.roster
   const s = useMemo(() => rosterStats(r), [r])
@@ -109,65 +119,80 @@ export default function StatsTab({ rec, nowMs, wide }) {
 
   const hours = s.blockMin / 60
   const mood = hours >= BUSY_HOURS ? 'A busy month' : hours >= STEADY_HOURS ? 'A steady month' : 'A lighter month'
-  const offDays = s.days.off + s.days.leave
   const total = m.flownMin + m.toGoMin
 
   const countries = useMemo(() => layoverCountries(r), [r])
+  const places = useMemo(() => placesVisited(r), [r])
+  const pair = wide ? { ...two, columnGap: 12 } : undefined
 
-  const map = <MonthMap key={r.month} r={r} nowMs={nowMs} />
-  const cards = (
-    <div style={wide ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 12 } : undefined}>{/* two rows of two */}
-      <Panel label="All the numbers" title={s.printedMismatch.length ? <span style={{ color: 'var(--cp-orange)' }}>These don’t quite match your roster.</span> : <>Your month, by the numbers.</>}>
-        <div style={{ containerType: 'inline-size' }}><div className="cp-roster-numbers">
-          <Tile label="BLOCK HOURS" value={minToHm(s.blockMin)} />
-          <Tile label="DUTY HOURS" value={minToHm(s.dutyMin)} />
-          <Tile label="SECTORS" value={s.sectors} sub={`over ${s.flightDuties} duties`} />
-          <Tile label="LONGEST DUTY" value={minToHm(s.longestMin)} />
-          <Tile label="LONGEST WORK RUN" value={days(s.longestWorkRun)} />
-          <Tile label="EARLY STARTS" value={s.earlyStarts} />
-          <Tile label="NIGHT DUTIES" value={s.nightDuties} />
-          <Tile label="NIGHTS AWAY" value={s.nightsAway} sub="from home" />
-          <Tile label="COUNTRIES VISITED" value={s.countries} />
-          <Tile label="AIRPORTS VISITED" value={s.airports} />
-        </div></div>
-        {s.printedMismatch.length > 0 && (
-          <div style={{ ...text, fontSize: 11, marginTop: 10, color: 'var(--cp-orange)' }}>Your roster prints something different: {s.printedMismatch.join('; ')}</div>
-        )}
-      </Panel>
-
-      <Panel label="Your month" title={<>{mood}, with <Hi>{minToHm(s.blockMin)} hours</Hi> flying and {days(offDays)} off.</>}>
-        <Ring days={s.days} />
-      </Panel>
+  return (
+    <div>
+      <MonthMap key={r.month} r={r} nowMs={nowMs} />
 
       <Panel label="Done and to go" title={!total ? <>No flying this month.</>
-        : !m.toGoMin ? <>All <Hi>{minToHm(total)}</Hi> hours are done.</>
-          : !m.flownMin ? <>You have <Hi>{minToHm(total)}</Hi> hours coming up.</>
-            : <>{minToHm(m.flownMin)} hours done, <Hi>{minToHm(m.toGoMin)}</Hi> to go.</>}>
-        {total > 0 && <Dial flown={m.flownMin} total={total} />}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginTop: 10 }}>
-          <Tile label="DONE" value={minToHm(m.flownMin)} />
-          <Tile label="TO GO" value={minToHm(m.toGoMin)} />
+        : !m.toGoMin ? <>{mood}: all <Hi>{minToHm(total)}</Hi> hours are done.</>
+          : !m.flownMin ? <>{mood}: <Hi>{minToHm(total)}</Hi> hours coming up.</>
+            : <>{mood}: {minToHm(m.flownMin)} hours done, <Hi>{minToHm(m.toGoMin)}</Hi> to go.</>}>
+        <div style={wide && total > 0 ? { ...two, columnGap: 12, alignItems: 'center' } : undefined}>
+          {total > 0 && <Dial flown={m.flownMin} total={total} />}
+          <div style={{ marginTop: wide ? 0 : 10 }}>
+            <div style={{ ...two, gap: 8 }}>
+              <Tile label="DONE" value={minToHm(m.flownMin)} />
+              <Tile label="TO GO" value={minToHm(m.toGoMin)} />
+            </div>
+            <div style={{ ...text, marginTop: 8 }}>{m.flyingLeft.length === 0 ? 'No more flying this month.' : m.flyingLeft.length === 1 ? 'Just one more flying day.' : `${m.flyingLeft.length} flying days still to go.`} These are rostered hours, so the real ones may differ.</div>
+          </div>
         </div>
-        <div style={{ ...text, marginTop: 8 }}>{m.flyingLeft.length === 0 ? 'No more flying this month.' : m.flyingLeft.length === 1 ? 'Just one more flying day.' : `${m.flyingLeft.length} flying days still to go.`} These are rostered hours, so the real ones may differ.</div>
       </Panel>
 
-      <Panel label="Layovers" title={s.nightsAway ? <><Hi>{s.nightsAway}</Hi> {s.nightsAway === 1 ? 'night' : 'nights'} away, in {countries.length} {countries.length === 1 ? 'country' : 'countries'}.</> : <>No nights away this month.</>}>
-        <div style={{ flex: 1, display: 'flex', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 8 }}>
-          {countries.map(c => (
-            <div key={c.country} style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg3)', borderRadius: 4, padding: '12px 4px', textAlign: 'center', fontFamily: 'var(--cb-font-mono)', width: 104, minWidth: 0 }}>
-              <div aria-hidden="true" style={{ fontSize: 32, lineHeight: 1 }}>{flagOf(c.country)}</div>
-              <div style={{ fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--cp-txt)', marginTop: 8, overflowWrap: 'anywhere' }}>{c.country}</div>
-              <div style={{ fontSize: 9, color: 'var(--cp-dim)', marginTop: 2 }}>{c.cities.join(' · ')}</div>
-              <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--cp-acc)', marginTop: 8 }}>{c.nights}</div>
-              <Label style={{ margin: 0 }}>{c.nights === 1 ? 'Night' : 'Nights'}</Label>
+      <div style={pair}>
+        <Panel label="Your month" title={<><Hi>{days(s.days.off)}</Hi> off{s.days.leave > 0 && <> and {days(s.days.leave)} of leave</>}.</>}>
+          <Ring days={s.days} />
+        </Panel>
+
+        <Panel label="All the numbers" title={s.printedMismatch.length ? <span style={{ color: 'var(--cp-orange)' }}>These don’t quite match your roster.</span> : <>Your month, by the numbers.</>}>
+          <div style={{ ...two, gap: 4 }}>
+            <Tile label="DUTY HOURS" value={minToHm(s.dutyMin)} />
+            <Tile label="SECTORS" value={s.sectors} sub={`over ${s.flightDuties} duties`} />
+            <Tile label="LONGEST DUTY" value={minToHm(s.longestMin)} />
+            <Tile label="LONGEST WORK RUN" value={days(s.longestWorkRun)} />
+            <Tile label="EARLY STARTS" value={s.earlyStarts} />
+            <Tile label="NIGHT DUTIES" value={s.nightDuties} />
+          </div>
+          {s.printedMismatch.length > 0 && (
+            <div style={{ ...text, fontSize: 11, marginTop: 10, color: 'var(--cp-orange)' }}>Your roster prints something different: {s.printedMismatch.join('; ')}</div>
+          )}
+        </Panel>
+
+        <Panel label="Layovers" title={s.nightsAway ? <><Hi>{s.nightsAway}</Hi> {s.nightsAway === 1 ? 'night' : 'nights'} away, in {countries.length} {countries.length === 1 ? 'country' : 'countries'}.</> : <>No nights away this month.</>}>
+          <div style={{ flex: 1, display: 'flex', flexWrap: 'wrap', alignContent: 'center', justifyContent: 'center', gap: 8 }}>
+            {countries.map(c => (
+              <div key={c.country} style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg3)', borderRadius: 4, padding: '12px 4px', textAlign: 'center', fontFamily: 'var(--cb-font-mono)', width: 104, minWidth: 0 }}>
+                <CountryFlag country={c.country} width={44} />
+                <div style={{ fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--cp-txt)', marginTop: 8, overflowWrap: 'anywhere' }}>{c.country}</div>
+                <div style={{ fontSize: 9, color: 'var(--cp-dim)', marginTop: 2 }}>{c.cities.join(' · ')}</div>
+                <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--cp-acc)', marginTop: 8 }}>{c.nights}</div>
+                <Label style={{ margin: 0 }}>{c.nights === 1 ? 'Night' : 'Nights'}</Label>
+              </div>
+            ))}
+          </div>
+        </Panel>
+
+        <Panel label="Places visited" title={places.length ? <><Hi>{s.airports}</Hi> airports{s.countries > 0 && <>, and {s.countries} {s.countries === 1 ? 'country' : 'countries'} outside {places[0].home ? places[0].country : 'home'}</>}.</> : <>Nowhere this month.</>}>
+          {places.map(p => (
+            <div key={p.country} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '6px 0', borderBottom: '1px solid var(--cp-border)', fontFamily: 'var(--cb-font-mono)', fontSize: 11, color: 'var(--cp-txt)' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                <CountryFlag country={p.country} width={24} />
+                <span style={{ overflowWrap: 'anywhere' }}>{p.country}</span>
+                {p.home && <span style={{ color: 'var(--cp-dim)', fontSize: 9 }}>home</span>}
+              </span>
+              <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 4 }}>
+                {p.codes.map(code => <span key={code} style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg3)', borderRadius: 4, padding: '0 5px', fontSize: 10, lineHeight: '16px' }}>{code}</span>)}
+              </span>
             </div>
           ))}
-        </div>
-      </Panel>
+        </Panel>
+      </div>
     </div>
   )
-
-  return wide
-    ? <div><div style={{ maxWidth: 560, margin: '0 auto' }}>{map}</div>{cards}</div>
-    : <div>{map}{cards}</div>
 }

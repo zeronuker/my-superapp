@@ -1060,9 +1060,10 @@ main:has([data-roster="narrow"]) { --cp-roster-max: 960px; }
 .cp-roster-body.is-side { flex-direction: row; }
 .cp-roster-month { position: relative; flex: 1 0 auto; min-width: 0; min-height: 360px; }
 .is-side > .cp-roster-month { flex: 1 1 0; }
-.cp-roster-side { position: relative; width: 320px; height: 100%; } /* + the hide / show handle = 344 */
-.cp-roster-side > .cp-roster-list { position: absolute; inset: 0; padding-right: 6px; overflow-y: auto; scrollbar-width: none; }
-.cp-roster-side > .cp-roster-list::-webkit-scrollbar { display: none; }
+.cp-roster-side { display: flex; flex-direction: column; width: 320px; height: 100%; } /* + the hide / show handle = 344 */
+.cp-roster-listbox { position: relative; flex: 1; min-height: 0; }
+.cp-roster-listbox > .cp-roster-list { position: absolute; inset: 0; padding-right: 6px; overflow-y: auto; scrollbar-width: none; }
+.cp-roster-listbox > .cp-roster-list::-webkit-scrollbar { display: none; }
 .cp-roster-scroll { position: absolute; inset: 0; overflow-anchor: none; }
 /* the master's live card bar: -l to -r. One picked accent = all that accent. */
 :root { --cp-plate-l: var(--cb-mint); --cp-plate-r: var(--cb-blue); }
@@ -1091,9 +1092,6 @@ main:has([data-roster="narrow"]) { --cp-roster-max: 960px; }
 :is(.cp-qual-when, .cp-duty-tabs) .cp-mode-btn { font-size: 11px !important; padding: 8px 4px !important; }
 /* The boxed tab strips' gliding highlight: useGlide's box, shaped to the strip */
 .cp-mode-strip .cp-bf-ind { background: var(--mode-fill); border: 1px solid var(--mode-tone); border-radius: 4px; box-shadow: none; }
-/* Statistics "All the numbers": two across until five fit with readable labels */
-.cp-roster-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-@container (min-width: 440px) { .cp-roster-numbers { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 /* Month picker on a very narrow phone (or large text): month and year get their own line above the buttons */
 .cp-month-box { container-type: inline-size; }
 @container (max-width: 290px) {

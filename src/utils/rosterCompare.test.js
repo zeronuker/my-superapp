@@ -175,6 +175,17 @@ describe('monthStory', () => {
   })
 })
 
+describe('placesVisited', () => {
+  it('lists the airports by country, home first, and agrees with the counts', async () => {
+    const { placesVisited, rosterStats } = await import('./rosterStats.js')
+    const places = placesVisited(AR)
+    const s = rosterStats(AR)
+    expect(places[0].home).toBe(true)
+    expect(places.filter(p => !p.home).length).toBe(s.countries)
+    expect(places.reduce((n, p) => n + p.codes.length, 0)).toBe(s.airports)
+  })
+})
+
 describe('layovers', () => {
   const leg = (from, to, dep, arr) => ({ from, to, dep, arr })
   const duty = (...sectors) => ({ kind: 'flight', date: sectors[0].dep.slice(0, 10), sectors })

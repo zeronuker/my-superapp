@@ -467,7 +467,9 @@ when asked. The service worker caches aggressively; users get an update prompt
   `rosterIcs.js` (master's flight / standby / training in UTC, leave all-day), `rosterWidget.js` (Home Next duty, loaded with dynamic
   import so the main bundle stays light). UI: header (no clock), then tabs ROSTER / STATISTICS / QUALIFICATIONS via `ModeStrip`. Add roster is an icon button: in the title bar on a phone,
   right of the month selector on an upright tablet, and a dashed ADD ROSTER button under the crew list in side mode
-  (hide / show crew is a slim handle on the list's edge). The ROSTER tab is
+  (hide / show crew is a slim handle on the list's edge). The month selector sits on the tabs' row, right-aligned (short month names under 760px;
+  a phone has no room and puts it on the faces' row). In side mode the faces head the crew list's column, so the table starts level with them
+  (list hidden: they go back above the table). The ROSTER tab is
   the crew list (`CrewList.jsx`: the master's live card,
   then one slim row a person in `order`; ▶ opens the details with the ⋮ menu: make master / calendar file / remove; tap a row = move to front and compare) and the month table. "Side" mode (module ≥ 820px, landscape, over 500px high) puts the list left of
   the table with the hide / show crew handle (saved per device, `cp_roster_crew_hidden`); hidden, the table shows as many as all 10 and its column
@@ -526,8 +528,9 @@ when asked. The service worker caches aggressively; users get an update prompt
   and a line says so) and on STATISTICS a month the master has; it opens on the current one. The crew list and the Home
   widget use `mergeMonths`. REMOVE removes every month of a person.
   **STATISTICS (`StatsTab.jsx`, `monthStory` in `rosterStats.js`)** — the master only (the code avatars are hidden there): a month route map (`monthMap` in `rosterMap.js`, drawn by `CartoRouteMap`'s `lines`: one 1px line an airport pair, solid once a leg
-  has landed, else dashed, grey only if never operated; offline = outline map; no calendar, duties open from the ROSTER tab; early starts 0500-0659 and night duties 0200-0459 go by the printed station times, flight duties only), then four headline panels, always open (All the numbers = 2 rows of 5; Your month = ring; Done and to go = dial;
-  Layovers = a flag card a country, nights counted by `layovers`); from 640px the map is centred and the panels sit two by two. "Busy" is 65+ block hours, "steady" 40+.
+  has landed, else dashed, grey only if never operated; offline = outline map; no calendar, duties open from the ROSTER tab; early starts 0500-0659 and night duties 0200-0459 go by the printed station times, flight duties only), then "Done and to go" (mood + dial) across the whole width and four headline panels, always open (Your month = ring; All the numbers = six tiles;
+  Layovers = a flag card a country, nights counted by `layovers`; Places visited = airports by country, the base's first, `placesVisited`); from 640px the panels
+  sit two by two. "Busy" is 65+ block hours, "steady" 40+.
   Duty colours are fixed per duty type (`KIND_COLOR` + `colorKind`): non-duty days (off, RO, leave) share grey, green is only for
   "all free", and flights do not follow the accent. Nobody's tiles or name are dimmed (dim reads as inactive).
   **FTL (`rosterFtl.js`)** — per duty only, through `computeFTL`: acclimatised to base, two-pilot crew (cabin rank = cabin crew), report

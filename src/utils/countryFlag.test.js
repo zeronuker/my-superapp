@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { flagOf } from './countryFlag.js'
+import { codeOf } from './countryFlag.js'
 import { countryOfIata } from './rosterTime.js'
 
-describe('flagOf', () => {
+describe('codeOf', () => {
   it('flags the countries the rosters fly to', () => {
-    expect(flagOf(countryOfIata('KUL'))).toBe('🇲🇾')
-    expect(flagOf(countryOfIata('PER'))).toBe('🇦🇺')
-    expect(flagOf(countryOfIata('HKG'))).toBe('🇭🇰')
-    expect(flagOf('Nowhere')).toBe('🏳️')
+    expect(codeOf(countryOfIata('KUL'))).toBe('MY')
+    expect(codeOf(countryOfIata('PER'))).toBe('AU')
+    expect(codeOf(countryOfIata('HKG'))).toBe('HK')
+    expect(codeOf('Nowhere')).toBeUndefined()
   })
 })

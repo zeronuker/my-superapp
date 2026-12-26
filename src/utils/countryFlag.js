@@ -1,4 +1,4 @@
-// A country's flag as an emoji, from the name airports.json uses (Windows shows the two letters instead).
+// A country's two-letter code (for its flag), from the name airports.json uses.
 const ALIASES = { 'Hong Kong': 'HK', Macau: 'MO', Myanmar: 'MM', Turkey: 'TR', 'Czech Republic': 'CZ' }
 
 let codes = null
@@ -13,8 +13,7 @@ function codeByName() {
   return { ...out, ...ALIASES }
 }
 
-export function flagOf(country) {
+export function codeOf(country) {
   codes ??= codeByName()
-  const code = codes[country]
-  return code ? String.fromCodePoint(...[...code].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) : '🏳️'
+  return codes[country]
 }

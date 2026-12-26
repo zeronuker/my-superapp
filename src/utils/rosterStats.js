@@ -115,6 +115,23 @@ export function layoverCountries(r) {
   return [...map.values()].sort((a, b) => b.nights - a.nights || a.country.localeCompare(b.country))
 }
 
+/** Every airport the month's flights touch, by country: the base's own first, then in the order first visited. */
+export function placesVisited(r) {
+  const dates = periodDates(r)
+  const home = countryOfIata(r.person?.base)
+  const map = new Map()
+  for (const d of r.duties) {
+    if (d.kind !== 'flight' || d.date < dates[0] || d.date > dates[dates.length - 1]) continue
+    for (const code of d.sectors.flatMap(s => [s.from, s.to])) {
+      const country = countryOfIata(code)
+      const c = map.get(country) ?? { country, codes: [], home: country === home }
+      if (!c.codes.includes(code)) c.codes.push(code)
+      map.set(country, c)
+    }
+  }
+  return [...map.values()].sort((a, b) => b.home - a.home)
+}
+
 /** The month as it stands at nowMs: hours flown and to go, the flying days left. */
 export function monthStory(r, nowMs) {
   const dates = periodDates(r)
