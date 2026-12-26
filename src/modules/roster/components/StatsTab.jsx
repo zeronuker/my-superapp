@@ -8,7 +8,7 @@ import { flagOf } from '../../../utils/countryFlag'
 import { KIND_COLOR } from '../rosterUi'
 import { Card, Label, Tile } from './ui'
 
-const DAY_ROWS = [['Flying', 'flying', KIND_COLOR.flight], ['Off', 'off', KIND_COLOR.off], ['Leave', 'leave', KIND_COLOR.leave], ['Standby', 'standby', KIND_COLOR.standby], ['Simulator', 'sim', KIND_COLOR.sim], ['Ground', 'training', KIND_COLOR.training], ['Nothing on', 'rest', KIND_COLOR.none], ['To check', 'check', KIND_COLOR.awol]]
+const DAY_ROWS = [['Flying', 'flying', KIND_COLOR.flight], ['Off', 'off', KIND_COLOR.off], ['Leave', 'leave', KIND_COLOR.leave], ['Rest days', 'restDay', 'var(--cp-muted)'], ['Standby', 'standby', KIND_COLOR.standby], ['Simulator', 'sim', KIND_COLOR.sim], ['Ground', 'training', KIND_COLOR.training], ['Nothing on', 'rest', KIND_COLOR.none], ['To check', 'check', KIND_COLOR.awol]]
 const BUSY_HOURS = 65 // block hours from which the month reads as busy
 const STEADY_HOURS = 40
 

@@ -79,12 +79,50 @@ const MAX_LAYOVER_DAYS = 7
 const MIN_STAY_MS = 5 * 3600000
 
 /**
+ * A day off needs two local nights, each 8 hours free between 22:00 and 08:00. A date at base with no report, and nothing
+ * printed for it, that misses one is a rest day. Gives { why } or null.
+ */
+export function restDay(r, date) {
+  const tz = baseTzOf(r)
+  const at = (day, time) => localToMs(day, time, tz)
+  if (r.duties.some(d => d.date === date && (FREE_KINDS.has(d.kind) || d.kind === 'awol' || d.kind === 'other'))) return null
+  const duties = r.duties.filter(d => d.kind === 'flight' || d.kind === 'standby' || d.kind === 'training').sort((a, b) => startMs(a) - startMs(b))
+  if (duties.some(d => msToLocal(startMs(d), tz).date === date)) return null
+  if (whereAt(r, at(addDays(date, 1), '00:00')) !== (r.person?.base ?? null)) return null // down route: a layover
+  const night = day => {
+    const end = at(day, '08:00')
+    let free = at(addDays(day, -1), '22:00'), longest = 0
+    for (const d of duties) {
+      if (endMs(d) <= free || startMs(d) >= end) continue
+      longest = Math.max(longest, startMs(d) - free)
+      free = endMs(d)
+    }
+    return Math.max(longest, end - free) >= 8 * 3600000
+  }
+  if (night(date) && night(addDays(date, 1))) return null
+  const ended = duties.filter(d => msToLocal(endMs(d), tz).date === date).pop()
+  if (ended) {
+    const sector = ended.sectors[ended.sectors.length - 1]
+    return { why: sector ? `landed ${sector.to} ${timeOf(sector.arr, tz)}` : `${ended.kind === 'standby' ? 'standby' : 'duty'} ended ${timeOf(ended.release, tz)}` }
+  }
+  const next = duties.find(d => startMs(d) >= at(addDays(date, 1), '00:00'))
+  return { why: next ? `next report ${timeOf(next.report, tz)}` : '' }
+}
+
+/**
  * What the month table shows on a date: dayCell, but a flight belongs to the date it DEPARTS (local, as the roster prints it),
  * so a night duty is not written out on both of its days. `legs` = that date's departures; kind 'layover' = no departure,
  * the person is away from base and their next flight leaves from there (`at`; `landed` = arrival time if they got in that day).
  * `stay` = a date with departures that ends in a night stop: the station they land at that day and leave from later.
+ * `rest` = restDay, on top of whatever else the date shows.
  */
 export function dayView(r, date) {
+  const view = departures(r, date)
+  const rest = restDay(r, date)
+  return rest ? { ...view, rest } : view
+}
+
+function departures(r, date) {
   const cell = dayCell(r, date)
   const all = r.duties.filter(d => d.kind === 'flight')
     .flatMap(duty => duty.sectors.map((sector, i) => ({ duty, sector, first: i === 0, last: i === duty.sectors.length - 1 })))

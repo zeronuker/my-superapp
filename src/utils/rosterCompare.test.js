@@ -4,7 +4,7 @@ import listA from './__fixtures__/roster-batik-list-a.json'
 import listB from './__fixtures__/roster-batik-list-b.json'
 import firefly from './__fixtures__/roster-firefly.json'
 import { parseRoster } from './rosterParse.js'
-import { dayCell, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, shortName, routeShort, colorKind, flightProgress, reportTz, releaseTz, compareCount, narrowColumns, dayView, stays, tripRows, destOf } from './rosterCompare.js'
+import { dayCell, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, shortName, routeShort, colorKind, flightProgress, reportTz, releaseTz, compareCount, narrowColumns, dayView, stays, tripRows, destOf, restDay } from './rosterCompare.js'
 import { localToMs, msToLocal, zoneOfIata } from './rosterTime.js'
 
 const items = rows => rows.map(([str, x, y, w, page]) => ({ str, x, y, w, h: 8, page }))
@@ -422,5 +422,29 @@ describe('trips: days joined by a night away', () => {
     expect(destOf(r, duty(leg('KUL', 'DPS', '2026-12-01 08:00', '2026-12-01 11:00'), leg('DPS', 'SYD', '2026-12-01 12:00', '2026-12-01 20:00')))).toBe('SYD')
     expect(destOf(r, duty(leg('KUL', 'CGK', '2026-12-01 08:00', '2026-12-01 11:00'), leg('CGK', 'KUL', '2026-12-01 12:00', '2026-12-01 16:00')))).toBe('CGK')
     expect(destOf(r, { sectors: [] })).toBeUndefined()
+  })
+})
+
+describe('restDay', () => {
+  // base KUL (UTC+8): times below are given local
+  const utc = (date, time) => new Date(Date.parse(`${date}T${time}:00+08:00`)).toISOString()
+  const duty = (date, from, endDate, to, kind = 'standby') => ({ date, kind, code: 'X', report: utc(date, from), release: utc(endDate, to), sectors: [] })
+  const roster = (...duties) => ({ person: { base: 'KUL' }, period: { from: '2027-01-01', to: '2027-01-31' }, duties })
+  const late = duty('2027-01-06', '17:00', '2027-01-07', '03:00')
+
+  it('is a day whose night before was worked', () => {
+    expect(restDay(roster(late), '2027-01-07')).toEqual({ why: 'standby ended 03:00' })
+  })
+  it('is a day before a report earlier than 06:00, not one at 06:00', () => {
+    expect(restDay(roster(duty('2027-01-11', '05:59', '2027-01-11', '12:00')), '2027-01-10')).toEqual({ why: 'next report 05:59' })
+    expect(restDay(roster(duty('2027-01-11', '06:00', '2027-01-11', '12:00')), '2027-01-10')).toBeNull()
+  })
+  it('is never a day with a report or a printed day off', () => {
+    expect(restDay(roster(late), '2027-01-06')).toBeNull()
+    expect(restDay(roster(late, { date: '2027-01-07', kind: 'off', sectors: [], report: utc('2027-01-07', '00:00'), release: utc('2027-01-07', '23:59') }), '2027-01-07')).toBeNull()
+  })
+  it('leaves a day down route as a layover', () => {
+    const out = { ...duty('2027-01-06', '17:00', '2027-01-07', '03:00', 'flight'), sectors: [{ from: 'KUL', to: 'TFU', dep: utc('2027-01-06', '18:00'), arr: utc('2027-01-07', '02:45') }] }
+    expect(restDay(roster(out), '2027-01-07')).toBeNull()
   })
 })

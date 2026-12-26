@@ -54,13 +54,20 @@ function Cell({ rec, cell, trip = {}, under, blank, today, master, narrow, small
   const color = KIND_COLOR[kind]
   const away = cell.kind === 'layover'
   const quiet = blank || (!away && isQuiet(cell))
-  const [top, ...lines] = blank ? ['No roster'] : blockText(rec, cell, narrow)
+  // a rest day: a box of its own on an otherwise empty day, a slash across the tile on one that also shows a departure
+  const resting = !blank && cell.rest
+  const restBox = resting && quiet
+  const [top, ...lines] = blank ? ['No roster'] : restBox ? ['REST DAY', resting.why] : blockText(rec, cell, narrow)
   // a phone leaves the flight number to the duty window, however slim its columns
-  const rest = phone && narrow ? lines.filter((text, i) => i === 0 || text.startsWith('DH ')) : lines
+  const rest = phone && narrow && !restBox ? lines.filter((text, i) => i === 0 || text.startsWith('DH ')) : lines
   const { up, down } = trip
   const label = trip.label ?? (away && !up && !down ? { port: cell.at, place: 'mid' } : null)
   const night = !away && label?.place === 'seam'
   const px = narrow ? 5 : small ? 9 : 12
+  const fill = `color-mix(in srgb, ${color} var(${master ? '--cp-tile' : '--cp-tile-soft'}), var(--cp-bg2))`
+  // a departure, then rest: the tile is cut by a slash, the duty left of it and REST right of it (w = the right part at the top)
+  const split = resting && !restBox && (narrow ? { w: 22, lean: 7, right: 2, size: 8, spacing: 0 }
+    : small ? { w: 33, lean: 10, right: 5, size: 9.5, spacing: 0 } : { w: 100, lean: 42, right: 16, size: 14, spacing: '0.12em' })
   const cut = { display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
   const round = (a, b) => `${a ? 0 : 4}px ${a ? 0 : 4}px ${b ? 0 : 4}px ${b ? 0 : 4}px`
   const line = `1.5px solid color-mix(in srgb, var(--cp-away) ${master ? 75 : 50}%, var(--cp-bg2))`
@@ -87,13 +94,19 @@ function Cell({ rec, cell, trip = {}, under, blank, today, master, narrow, small
     <>
       {!away && (
         <span style={{
-          flex: 1, minHeight: narrow ? 46 : 42, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1, padding: `2px ${px}px`, boxSizing: 'border-box',
-          ...(quiet ? {} : { borderRadius: round(up === 'join', down === 'join' || label?.place === 'end'), background: `color-mix(in srgb, ${color} var(${master ? '--cp-tile' : '--cp-tile-soft'}), var(--cp-bg2))` }),
+          position: 'relative', flex: 1, minHeight: narrow ? 46 : 42, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1, padding: `2px ${px}px`, boxSizing: 'border-box',
+          ...(restBox ? { border: '1.5px dashed var(--cp-muted)', borderRadius: 4, background: 'color-mix(in srgb, var(--cp-muted) 7%, var(--cp-bg2))' } : quiet ? {} : { borderRadius: round(up === 'join', down === 'join' || label?.place === 'end'), background: split ? 'color-mix(in srgb, var(--cp-muted) 9%, var(--cp-bg2))' : fill }),
+          ...(split && { overflow: 'hidden' }),
         }}>
-          <span style={{ ...cut, ...(quiet ? { fontSize: narrow ? 10 : 12, color: today ? 'var(--cp-muted)' : 'var(--cp-dim)' } : { fontSize: narrow ? 11 : master && !small ? 14 : 12.5, fontWeight: master ? 700 : 500 }) }}>{/^\w{3}(-\w{3}){3,}$/.test(top) ? <Long route={top} /> : top}</span>
+          {split && <>
+            <span aria-hidden="true" style={{ position: 'absolute', inset: 0, background: fill, clipPath: `polygon(0 0, calc(100% - ${split.w}px) 0, calc(100% - ${split.w + split.lean}px) 100%, 0 100%)` }} />
+            <span aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'var(--cp-muted)', clipPath: `polygon(calc(100% - ${split.w + 1}px) 0, calc(100% - ${split.w - 1}px) 0, calc(100% - ${split.w + split.lean - 1}px) 100%, calc(100% - ${split.w + split.lean + 1}px) 100%)` }} />
+            <span style={{ position: 'absolute', right: split.right, top: 0, bottom: 0, display: 'flex', alignItems: 'center', fontSize: split.size, fontWeight: 700, letterSpacing: split.spacing, color: 'var(--cp-muted)' }}>REST</span>
+          </>}
+          <span style={{ ...cut, position: split ? 'relative' : undefined, ...(restBox ? { fontSize: narrow ? 11 : 14, fontWeight: 700 } : quiet ? { fontSize: narrow ? 10 : 12, color: today ? 'var(--cp-muted)' : 'var(--cp-dim)' } : { fontSize: narrow ? 11 : master && !small ? 14 : 12.5, fontWeight: master ? 700 : 500 }) }}>{/^\w{3}(-\w{3}){3,}$/.test(top) ? <Long route={top} /> : top}</span>
           {rest.map((text, i) => (/^DH /.test(text)
-            ? <span key={i} style={{ ...cut, alignSelf: 'flex-start', maxWidth: '100%', boxSizing: 'border-box', marginTop: 2, padding: '0 5px', fontSize: narrow ? 9 : 10, color: 'var(--cp-muted)', border: '1px solid var(--cp-border)', borderRadius: 4 }}>{text}</span>
-            : <span key={i} style={{ ...cut, fontSize: narrow ? 9.5 : 11, letterSpacing: narrow ? '-0.045em' : undefined, color: 'var(--cp-muted)' }}>{small ? text.split(' · ')[0] : text}</span>))}
+            ? <span key={i} style={{ ...cut, position: split ? 'relative' : undefined, alignSelf: 'flex-start', maxWidth: '100%', boxSizing: 'border-box', marginTop: 2, padding: '0 5px', fontSize: narrow ? 9 : 10, color: 'var(--cp-muted)', border: '1px solid var(--cp-border)', borderRadius: 4 }}>{text}</span>
+            : <span key={i} style={{ ...cut, position: split ? 'relative' : undefined, fontSize: narrow ? 9.5 : 11, letterSpacing: narrow ? '-0.045em' : undefined, color: 'var(--cp-muted)' }}>{small ? text.split(' · ')[0] : text}</span>))}
         </span>
       )}
       {city}
@@ -277,7 +290,7 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
   const lastStep = steps[(riseFrom ?? 0) + 13] ?? Infinity
   const row = (date, at) => {
     const cells = views.map(v => v[at])
-    const allFree = n > 1 && cells.every((c, i) => !c.busy && recs[i].has(date))
+    const allFree = n > 1 && cells.every((c, i) => !c.busy && !c.rest && recs[i].has(date))
     const today = date === todayIso
     const weekend = ['Sat', 'Sun'].includes(dowOf(date))
     const rises = cascade && steps[at] >= 0 && steps[at] <= lastStep

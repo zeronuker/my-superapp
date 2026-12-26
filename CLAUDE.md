@@ -496,6 +496,9 @@ when asked. The service worker caches aggressively; users get an update prompt
   written once (`tripRows` gives each row's `up` / `down` / `label`; a row edge that is `open` is dashed: the trip goes on outside the table). Today is a grey band, not shown inside a trip's frame.
   City names come from `cityOfIata`; its `CITY` list corrects airports the database files under a nearby town (KUL Sepang, DPS Kuta).
   Deadhead legs are named on their own `DH AAA-BBB` chip.
+  **Rest day (`restDay`)** — at base, no report that date, nothing printed for it, and one of its two local nights (8 h free
+  between 22:00 and 08:00) is lost, so it is not a day off. An empty day gets a dashed REST DAY box, a day that also shows a
+  departure has its tile cut by a slash, the duty on the left and REST on the right (rows never grow); Statistics counts it on its own and it never counts as "all free". Down route stays LAYOVER.
   Live cards write a flight as its number in a chip (`Flt`, ui.jsx), then the route, and a standby with start and end (`dutyTimes`).
   Live cards are `cp-card-bg3 cp-roster-live`: they follow Card style, but Glass leaves out the blur there, which would trap
   the ⋮ menu's tap-outside layer inside the card. Dim text on a card or on today's band is `--cp-muted`, not `--cp-dim`.
