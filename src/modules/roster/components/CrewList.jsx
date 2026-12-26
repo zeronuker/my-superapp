@@ -288,6 +288,7 @@ const tops = el => {
   const from = el.getBoundingClientRect().top
   return Object.fromEntries([...el.querySelectorAll('[data-rid]')].map(row => [row.dataset.rid, row.getBoundingClientRect().top - from]))
 }
+const folded = el => new Set([...el.querySelectorAll('[data-folded="true"]')].map(row => row.dataset.rid)) // behind ALL
 
 // Everyone imported, master first. Tapping a row moves it to the front, so it is compared with the master.
 export default function CrewList({ people, comparedIds, off, colorOf, nowMs, side, wide, openRows, onToggle, all, onAll, leavingId, onPick, onMakeMaster, onRemove, onIcs, footer, readOnly }) {
@@ -295,11 +296,11 @@ export default function CrewList({ people, comparedIds, off, colorOf, nowMs, sid
   const key = people.map(r => personKey(r.roster)).join('|')
   const before = useRef({ key, tops: null })
   // where the rows are now, read before React moves them
-  if (before.current.key !== key) before.current = { key, tops: listRef.current && tops(listRef.current) }
+  if (before.current.key !== key) before.current = { key, tops: listRef.current && tops(listRef.current), folded: listRef.current && folded(listRef.current) }
 
   // rows glide from their old places to their new ones; a new one pops in
   useLayoutEffect(() => {
-    const was = before.current.tops
+    const { tops: was, folded: wasFolded } = before.current
     before.current.tops = null
     const ms = animDurationMs()
     if (!was || !ms) return
@@ -308,12 +309,22 @@ export default function CrewList({ people, comparedIds, off, colorOf, nowMs, sid
     rows.forEach(row => row.getAnimations().forEach(a => a.cancel()))
     const now = tops(el)
     const scale = el.getBoundingClientRect().height / el.offsetHeight || 1 // app zoom: screen px to app px
-    const spring = getComputedStyle(document.documentElement).getPropertyValue('--cb-spring').trim() || 'ease'
+    const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || 'ease'
+    const spring = css('--cb-spring')
+    // a row dropping behind ALL or coming out: the rest move in step with the fold (same time and curve), so nothing bounces
+    const hid = folded(el)
+    const folding = hid.size !== wasFolded.size || [...hid].some(id => !wasFolded.has(id))
+    const glide = folding ? { duration: ms, easing: css('--cb-ease') } : { duration: ms * 2.2, easing: spring }
     for (const row of rows) {
       const id = row.dataset.rid
       const dy = (was[id] - now[id]) / scale
+      if (was[id] !== undefined && hid.has(id) && !wasFolded.has(id)) {
+        // it fades where it was: the row unfolding above pushes it down by its own height, so that is taken back
+        row.animate([{ transform: `translateY(${dy}px)` }, { transform: `translateY(${dy - row.getBoundingClientRect().height / scale}px)` }], glide)
+        continue
+      }
       if (was[id] === undefined) row.animate([{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'none' }], { duration: ms * 2, easing: spring })
-      else if (Math.abs(dy) > 1) row.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: ms * 2.2, easing: spring })
+      else if (Math.abs(dy) > 1) row.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], glide)
     }
   }, [key])
 
@@ -343,7 +354,7 @@ export default function CrewList({ people, comparedIds, off, colorOf, nowMs, sid
         const menu = readOnly ? [] : crewMenu(rec, master, { onIcs, onMakeMaster, onRemove })
         const who = personKey(rec.roster) // not the record: another month is still the same row
         return (
-          <div key={who} data-rid={who} className={leavingId === rec.id ? 'cp-roster-pop is-closing' : undefined}>
+          <div key={who} data-rid={who} data-folded={!master && folds && !all && i >= SHOWN} className={leavingId === rec.id ? 'cp-roster-pop is-closing' : undefined}>
             {/* keyed: a row that becomes the master's card, or the other way round, fades in */}
             {master
               ? <div key="card" className="cp-roster-fade"><MasterCard rec={rec} color={colorOf(rec.id)} nowMs={nowMs} wide={wide} menu={menu} /></div>

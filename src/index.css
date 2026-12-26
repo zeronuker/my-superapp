@@ -505,7 +505,7 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
   .cp-anim-cascade > :only-child > :only-child > :not(:only-child),
   .cp-anim-cascade > :only-child > :only-child > :only-child > :not(:only-child),
   .cp-anim-cascade > :only-child > :only-child > :only-child > :only-child > :not(:only-child),
-  .cp-anim-cascade > :only-child > :only-child > :only-child > :only-child > :only-child > :not(:only-child) { animation: cb-rise var(--cp-dur) var(--cb-ease) both; animation-delay: calc(var(--ci, 0) * 45ms); }
+  .cp-anim-cascade > :only-child > :only-child > :only-child > :only-child > :only-child > :not(:only-child) { animation: cb-rise var(--cp-dur) var(--cb-ease) both; animation-delay: calc(var(--ci, 0) * min(45ms, var(--cp-dur))); }
   .cp-anim-cascade :nth-child(2) { --ci: 1; }
   .cp-anim-cascade :nth-child(3) { --ci: 2; }
   .cp-anim-cascade :nth-child(4) { --ci: 3; }
