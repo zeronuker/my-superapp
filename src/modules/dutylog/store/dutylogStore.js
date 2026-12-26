@@ -93,8 +93,17 @@ const useDutyLogStore = create(persist(
     updateLog: (id, patch) =>
       set((s) => ({ logs: mapLog(s.logs, id, (l) => ({ ...l, ...patch })) })),
 
-    deleteLog: (id) =>
-      set((s) => ({ logs: s.logs.filter(l => l.id !== id) })),
+    deleteLog: (id) => {
+      set((s) => ({ logs: s.logs.filter(l => l.id !== id) }))
+      get().queueCloudDelete('log', id)
+    },
+
+    // Deleted here but maybe still in the cloud: [{ kind: 'log' | 'briefing', id, code }] (services/cloudDelete.js).
+    pendingDeletes: [],
+    queueCloudDelete: (kind, id) =>
+      set((s) => (s.syncCode ? { pendingDeletes: [...s.pendingDeletes, { kind, id, code: s.syncCode }] } : {})),
+    dropCloudDelete: ({ kind, id }) =>
+      set((s) => ({ pendingDeletes: s.pendingDeletes.filter(d => d.kind !== kind || d.id !== id) })),
 
     // ── Aircraft ──────────────────────────────────────────────────────────
     addAircraft: (id) =>

@@ -202,11 +202,9 @@ export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClo
           </SettingsSection>
 
           <SettingsSection title="Cloud sync">
-            <SettingsRow full>
-              <Suspense fallback={<TabLoading compact />}>
-                <DutyLogBackupSync />
-              </Suspense>
-            </SettingsRow>
+            <Suspense fallback={<TabLoading compact />}>
+              <DutyLogBackupSync />
+            </Suspense>
           </SettingsSection>
 
           <SettingsSection title="Changelog">
@@ -227,20 +225,17 @@ function UpdateChecker({ update }) {
   return (
     <>
       <SettingsRow label="Version"
-        hint={needRefresh ? 'A new version is ready' : updateChecked && !checkingUpdate ? "You're on the latest version" : null}>
-        <span className={'cbs-value' + (needRefresh ? '' : ' on')}>{APP_VERSION} · build {current.version}</span>
-      </SettingsRow>
-      <SettingsRow full>
+        hint={`${APP_VERSION} · build ${current.version}${needRefresh ? ' · new version ready' : updateChecked && !checkingUpdate ? ' · latest' : ''}`}>
         {needRefresh ? (
-          <button type="button" className="cbs-btn primary" onClick={() => updateServiceWorker(true)}>⬆ Update now</button>
+          <button type="button" className="cbs-btn primary" onClick={() => updateServiceWorker(true)}>Update</button>
         ) : (
           <button type="button" className="cbs-btn" onClick={checkingUpdate ? undefined : checkForUpdate} disabled={checkingUpdate}>
-            {checkingUpdate ? '⊙ Checking…' : '⬆ Check for updates'}
+            {checkingUpdate ? 'Checking…' : 'Check'}
           </button>
         )}
       </SettingsRow>
-      <SettingsRow label="Disable auto-update">
-        <Switch label="Disable auto-update" on={autoUpdateDisabled} onChange={setAutoUpdateDisabled} />
+      <SettingsRow label="Auto-update">
+        <Switch label="Auto-update" on={!autoUpdateDisabled} onChange={v => setAutoUpdateDisabled(!v)} />
       </SettingsRow>
     </>
   )

@@ -310,6 +310,15 @@ describe('duty-log endpoints: ownership writes', () => {
     expect(fb.docs.get(`dutylogs/${CODE}`).ownerDeviceId).toBe('dev9')
   })
 
+  it("DELETE drops just that log, for the owner only", async () => {
+    fb.docs.set(`dutylogs/${CODE}`, { logs: [{ id: 'A' }, { id: 'B' }], updatedAt: 1, ownerDeviceId: 'dev1' })
+    const del = (deviceId) => call('DELETE', { query: { kind: undefined, logId: 'A', deviceId } })
+    expect((await del('dev2')).code).toBe(403)
+    expect(fb.docs.get(`dutylogs/${CODE}`).logs).toHaveLength(2)
+    expect((await del('dev1')).code).toBe(200)
+    expect(fb.docs.get(`dutylogs/${CODE}`)).toMatchObject({ logs: [{ id: 'B' }], ownerDeviceId: 'dev1' })
+  })
+
   describe('one log (?logId=)', () => {
     const putOne = (log, deviceId = 'dev1', logId = log?.id) => logsCall('PUT', { query: { kind: undefined, logId }, body: { log, deviceId } })
     beforeEach(() => { fb.docs.set(`dutylogs/${CODE}`, { logs: [{ id: 'A', v: 1 }, { id: 'B', v: 1 }], updatedAt: 1, ownerDeviceId: 'dev1' }) })

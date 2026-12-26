@@ -12,6 +12,7 @@
  * PUT  /api/dutylog-sync?code=XXXX-XXXX-XXXX   body: { logs: [...], deviceId }         push — owner-only, auto-claims if unowned
  * PUT  /api/dutylog-sync?code=XXXX-XXXX-XXXX&logId=ID  body: { log, deviceId }          push ONE log (replaced, or added) — the others stay
  * POST /api/dutylog-sync?code=XXXX-XXXX-XXXX   body: { deviceId }                      claim + restore — transfers ownership
+ * DELETE /api/dutylog-sync?code=XXXX-XXXX-XXXX&logId=ID&deviceId=DEV                    drop ONE log — owner-only
  *
  * Saved briefings share the same code, owner and device id. They are far bigger than a
  * duty log (and Vercel rejects request bodies over ~4.5 MB), so each one is its own
@@ -340,6 +341,22 @@ export default async function handler(req, res) {
     }
   }
 
-  res.setHeader('Allow', 'GET, PUT, POST')
+  // One log deleted in the app: drop just that one from the stored list.
+  if (req.method === 'DELETE') {
+    const { logId, deviceId } = req.query
+    if (!logId || !deviceId) return res.status(400).json({ error: 'logId and deviceId required' })
+    try {
+      const snap = await ref.get()
+      if (!snap.exists) return res.status(200).json({ ok: true })
+      const { ownerDeviceId, logs = [] } = snap.data()
+      if (ownerDeviceId && ownerDeviceId !== deviceId) return res.status(403).json({ error: 'this code is owned by another device' })
+      await ref.set({ logs: logs.filter(l => l.id !== logId), updatedAt: Date.now() }, { merge: true })
+      return res.status(200).json({ ok: true })
+    } catch (e) {
+      return fail(res, e)
+    }
+  }
+
+  res.setHeader('Allow', 'GET, PUT, POST, DELETE')
   return res.status(405).json({ error: 'method not allowed' })
 }

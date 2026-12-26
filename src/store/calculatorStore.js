@@ -3,6 +3,7 @@ import { makeBriefingId, autoBriefingName, sortByNewest, pickNextAfterDelete } f
 import { loadSavesChecked, idbBackend, isQuotaError, loadCloudState, saveCloudState } from '../services/briefingStorage'
 import { syncSnapshotCaches } from '../services/briefingSync'
 import { keepActual } from '../utils/ofpAttach'
+import useDutyLogStore from '../modules/dutylog/store/dutylogStore'
 import { showAlert } from '../alertBus'
 
 // Named, manually-managed saves (unlike every cb-*-cache key, which is a
@@ -441,6 +442,7 @@ export const useCalculatorStore = create((set, get) => ({
       const next = saves.find(b => b.id === nextId)
       return { briefing: { ...s.briefing, saves, route: next.route, data: next.data, savedId: nextId } }
     })
+    useDutyLogStore.getState().queueCloudDelete('briefing', id)
     return { ok: true }
   },
   // Hide without discarding anything — the NOTAM tab-jump link's only

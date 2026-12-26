@@ -23,11 +23,11 @@ export function generateSyncCode() {
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms))
 
-async function put(url, body) {
+async function request(method, url, body) {
   const send = () => fetchTimeout(url, {
-    method: 'PUT',
+    method,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body: body && JSON.stringify(body),
   })
   let res = await send()
   // The server allows 20 duty-log requests a minute and a line of row SYNCs can reach it: wait, once.
@@ -42,6 +42,11 @@ async function put(url, body) {
     throw err
   }
 }
+
+const put = (url, body) => request('PUT', url, body)
+
+export const deleteLogCopy = (code, logId, deviceId) =>
+  request('DELETE', `/api/dutylog-sync?code=${encodeURIComponent(code)}&logId=${encodeURIComponent(logId)}&deviceId=${encodeURIComponent(deviceId)}`)
 
 // Every duty log, as a set: the cloud copy becomes exactly these.
 export const pushLogs = (code, logs, deviceId) =>

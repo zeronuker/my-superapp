@@ -281,8 +281,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   fetch it itself; whether the OFP is there before departure is unconfirmed
   (on 2026-10-25 it listed only flown flights).
 - **OFP from CVR, no file (`public/cvr-send.js`, `api/dutylog-sync.js` `&kind=ofp`,
-  `services/cvrInbox.js`, Briefing New page "From CVR" list, Settings → Cloud Sync
-  COPY CVR BOOKMARK)** — gets an OFP into the Briefing tab with no file. Works after
+  `services/cvrInbox.js`, Briefing New page "From CVR" list, Settings → About → Cloud sync
+  CVR bookmark COPY)** — gets an OFP into the Briefing tab with no file. Works after
   the flight only: before the report is submitted CVR gives no way to the OFP (see below).
   Settings makes a bookmarklet carrying this device's sync code + the app origin; run on
   cvr.batikair.com.my's Voyage Reports page (where the pilot is logged in) it loads
@@ -423,7 +423,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   itself is NOT rebuilt (`App.jsx` keys a saved briefing by its id alone, not its route). The live map is photographed with
   the fix names on (SIGMET zones as of the save time, `sigmetsAt`) and the new picture REPLACES the old one
   (`mapSnapshot`/`mapView`); if the photo fails nothing changes. `ofpAt` on the save (also in `briefingRow`) makes the
-  next cloud SYNC resend the briefing and its map (`planSync`/`pushOne`).
+  row show SYNC again, which resends the briefing and its map (`markBriefingUnsynced`, `pushOne`).
   **Remove OFP** (same menu, asks first, works offline; store `removeOfp`): drops `route.flightDetails` and `actual`, bumps `ofpAt`;
   the route line, map picture and everything else stay (the pre-OFP map no longer exists to go back to).
 - **Duty Log editor layout (`modules/dutylog/pages/LogEditor.jsx`, `utils/sectorNav.js`, `.dutylog-*` rules in
@@ -567,7 +567,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   Firestore, only the fake one (`api/_dutylog-sync.test.js`) and the pure `rosterSync` logic.
 - **Row SYNC buttons (Saved Briefings list, Duty Log list)** — each sends ONLY its own row. Taps join ONE app-wide
   line (`services/syncQueue.js`, read with `useSyncQueue()`; keys `b:<id>` / `l:<id>` / `all`), shared by both lists
-  and Settings' SYNC (a job `all`), and the uploads go one at a time in the order tapped: the running row shows
+  and Settings' CREATE QR (a job `all`), and the uploads go one at a time in the order tapped: the running row shows
   SYNCING, the others "◷ QUEUED" (tap = take it out of the line); Settings' button shows QUEUED and waits too. The line
   lives outside React (keeps going across tab switches) and is not saved. A failure is shown per list
   (`error.briefing` / `error.log`) and the next row still goes; a 403 drops everything waiting. NOT in parallel on
@@ -577,18 +577,23 @@ when asked. The service worker caches aggressively; users get an update prompt
   one save, deletes nothing) and `syncOneLog(id)` (`pushLog` → `PUT /api/dutylog-sync?code=…&logId=…` body `{ log,
   deviceId }`: the server replaces or adds that one log in the stored array, same owner check and size limit).
   Linked items are NOT synced along (a briefing's cloud copy may lack its duty-log link until that log is synced).
-  A log counts as synced when `updatedAt` <= the later of the global `lastSyncedAt` (Settings' SYNC, which sends
-  everything and is the only thing that deletes cloud copies) and its own `logSyncedAt[id]` (`isLogSynced`).
+  A log counts as synced when `updatedAt` <= the later of the global `lastSyncedAt` (set when the code is made or
+  imported) and its own `logSyncedAt[id]` (`isLogSynced`).
+- **Deleting removes the cloud copy (`services/cloudDelete.js`)** — there is no whole-device SYNC button any more.
+  `deleteLog` and `deleteSavedBriefing` queue `{ kind, id, code }` in the duty log store's `pendingDeletes` (only with a
+  sync code); each goes up through the sync line (DELETE `?logId=` for a log, `&kind=briefing&id=` for a briefing) and is
+  kept until the server answers: retried on the next delete, app start or `online`. A 403 (another device owns the
+  code) drops it. An item back on the device (import) is not deleted. Nothing is ever removed just because it is
+  missing here.
 - **Saved Briefings cloud backup (`services/briefingCloud.js`,
   `components/SavedBriefingsCloud.jsx`, `api/dutylog-sync.js` `&kind=briefing`)** —
   works like the Duty Log's backup and shares its sync code, owner device and
-  function (Vercel is at the 12-function cap). Settings → Cloud Sync's one SYNC
-  button pushes the duty logs, then the saves. Each briefing is its own Firestore
+  function (Vercel is at the 12-function cap). Settings → About → Cloud sync has `CREATE QR` (makes the code and
+  pushes the duty logs, then the saves) and, once there is a code, `QR CODE` (QR, code, COPY) and the CVR bookmark;
+  the bookmark row is for Batik Air Malaysia only, with its setup steps behind SETUP; after that each row's SYNC sends changes and deleting removes the cloud copy. Each briefing is its own Firestore
   doc `dutylogs/<code>/briefings/<id>` (entry stored as a JSON string: Firestore
   refuses nested arrays) sent in its own request, since Vercel rejects bodies over
-  ~4.5 MB. A sync lists the cloud, pushes saves that are missing or renamed, and
-  deletes cloud copies of saves gone from the device (owner device is the source
-  of truth, no tombstones). The map picture is never left off: it is cut into
+  ~4.5 MB. The map picture is never left off: it is cut into
   700 000-character pieces (`parts` subcollection, `mapParts` count on the briefing
   doc) sent BEFORE the briefing, so a briefing in the cloud always has its whole
   map; a rename does not resend it. The Satellite tab's cloud and winds pictures (`satSnapshot.image`,
@@ -603,7 +608,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   Briefings list VIEWs read-only, as rows in the Saved Briefings style
   (`BriefingRowText`, drawn from a small `row` summary — `briefingRow()` — stored
   beside each cloud briefing so the list needs no download; a briefing uploaded
-  without one is re-sent by the next SYNC, map not resent; tapping shows
+  without one is re-sent by its row SYNC, map not resent; tapping shows
   `Dots`/`.cp-row-bar` loading; looking a code up shows the Duty Log's
   `ScanViewfinderLoader`; `components/SyncStatus.jsx` is the per-row sync
   status shared with the Duty Log list: spinner + SYNCING, then a SYNCED pop;
