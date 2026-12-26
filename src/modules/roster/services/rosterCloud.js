@@ -22,10 +22,18 @@ async function call(code, method, id, body, label) {
 const label = rec => `${rec.roster.person?.name ?? ''} · ${rec.roster.month}`.slice(0, 60)
 
 let running = null
+let again = false
 
-/** One pass. Resolves { state: 'off' | 'done', pulled, pushed } or throws with a message to show. Passes never overlap. */
+/** One pass, and one more if asked for meanwhile. Resolves { state: 'off' | 'done', pulled, pushed } or throws with a message to show. Passes never overlap. */
 export function syncRosters() {
-  if (!running) running = pass().finally(() => { running = null })
+  // a change made while a pass runs may have been missed by it
+  if (running) { again = true; return running }
+  const passes = async () => {
+    let result
+    do { again = false; result = await pass() } while (again)
+    return result
+  }
+  running = passes().finally(() => { running = null })
   return running
 }
 
@@ -42,29 +50,33 @@ async function pass() {
   const merged = mergeSettings(local(), remote)
   store().applySettings(merged)
 
-  const removed = store().removed
-  for (const id of droppedByDeletion(store().records, removed)) await store().remove(id)
-  for (const id of staleRemote(items, removed)) await call(code, 'DELETE', id)
-  items = items.filter(i => !staleRemote(items, removed).includes(i.id))
+  for (const id of droppedByDeletion(store().records, store().removed)) await store().remove(id)
+  const stamp = store().settingsAt // moves if anything is changed here from now on
+  const stale = staleRemote(items, store().removed)
+  for (const id of stale) await call(code, 'DELETE', id)
+  items = items.filter(i => !stale.includes(i.id))
 
   let pulled = 0
-  for (const item of toPull(items, store().records, removed)) {
+  for (const item of toPull(items, store().records, store().removed)) {
     try {
       const pdf = fromB64((await call(code, 'GET', item.id)).text)
       const roster = await readRosterPdf(pdf.slice(0))
       if (roster.error || overPeople(Object.values(store().records), roster)) continue
       const id = rosterId(roster)
-      if (store().records[id]?.addedAt >= item.sentAt) continue // imported here while this was downloading
+      if (store().records[id]?.addedAt >= item.sentAt || store().removed[item.id] >= item.sentAt) continue // imported or deleted here while this was downloading
       await store().storeRecord({ id, roster, pdf, v: PARSER_VERSION, addedAt: item.sentAt })
       pulled++
     } catch (_) { /* one bad entry must not stop the others */ }
   }
-  // the settings may name rosters this device only has now
-  if (pulled) store().applySettings(merged)
+  // the settings may name rosters this device only has now; not over a change made here meanwhile
+  if (pulled && store().settingsAt === stamp) store().applySettings({ ...merged, removed: store().removed })
 
   let pushed = 0
   for (const rec of toPush(store().records, items, store().removed)) {
+    if (!store().records[rec.id]) continue // deleted while the ones before it were going up
     const { sentAt } = await call(code, 'POST', syncId(rec.id), toB64(rec.pdf), label(rec))
+    // deleted while it was going up: the cloud's copy would be newer than the deletion, and come back
+    if (!store().records[rec.id]) { await call(code, 'DELETE', syncId(rec.id)); continue }
     // keep the cloud's time, so this device does not pull its own upload back
     if (sentAt && store().records[rec.id] === rec) await store().storeRecord({ ...rec, addedAt: sentAt })
     pushed++

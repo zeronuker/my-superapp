@@ -549,7 +549,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   plus one `roster-settings` JSON entry (master, order, expiry, `removed` = { cloud id: time }). One pass (module open, every change,
   app back on screen): merge settings (newer copy wins, deletions add up), drop what another device deleted, DELETE what this one
   deleted, pull what is missing or newer in the cloud, push what the cloud lacks or has older (a pulled or sent roster keeps the cloud's sent time as `addedAt`, so
-  it is never sent back). Importing a month already stored asks "Replace?" first. No sync code = device only. Anyone holding the code can read the rosters. Not tested against a live
+  it is never sent back). A pass reads deletions afresh at every step (a delete made mid-pass once came
+  back) and runs once more if asked for meanwhile (`rosterCloud.test.js`). Importing a month already stored asks "Replace?" first. No sync code = device only. Anyone holding the code can read the rosters. Not tested against a live
   Firestore, only the fake one (`api/_dutylog-sync.test.js`) and the pure `rosterSync` logic.
 - **Row SYNC buttons (Saved Briefings list, Duty Log list)** — each sends ONLY its own row. Taps join ONE app-wide
   line (`services/syncQueue.js`, read with `useSyncQueue()`; keys `b:<id>` / `l:<id>` / `all`), shared by both lists
