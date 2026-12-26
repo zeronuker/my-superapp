@@ -1072,7 +1072,8 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
 .cp-roster-row::before { content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 1px; background: var(--p); opacity: 0; }
 .cp-roster-row[data-compared="true"]::before { opacity: 1; }
 .cp-roster-row[data-off="true"] > :first-child { opacity: 0.5; } /* hidden from the table */
-.cp-roster-list .cp-collapse-inner:has([role="menu"]) { overflow: visible; }
+.cp-roster-list .cp-collapse-inner:has([role="menu"]),
+.cp-roster-topbar > .cp-collapse > .cp-collapse-inner:has([role="menu"]) { overflow: visible; } /* the qualification sort menu */
 .cp-roster-chev { display: inline-block; }
 /* three tabs, the longest "QUALIFICATIONS", beside the icon buttons: sized by their words, tighter on a phone */
 .cp-roster-tabs .cp-mode-strip.cp-mode-strip-row { grid-auto-columns: auto; }

@@ -25,7 +25,7 @@ import StatsTab from './components/StatsTab'
 import MonthPicker from './components/MonthPicker'
 import ExpiryTab from './components/ExpiryTab'
 import { qualName } from '../../utils/expiryItems'
-import { CodeRow, CodeBox } from './components/RosterCodes'
+import { CodeRow, CodeBox, ViewChip } from './components/RosterCodes'
 import Sheet from './components/Sheet'
 import { Fade } from './components/ui'
 import QrScanner from '../dutylog/components/QrScanner'
@@ -427,7 +427,18 @@ export default function RosterModule() {
   )
   // on a phone the add button sits in the title bar; an upright tablet has it beside the month, side mode under the crew list
   // (only on the Roster tab; Qualifications puts its own buttons there, Statistics has none)
-  const action = !phone || !main || viewing ? null : tab === 'expiry' ? <div key="slot" ref={setTitleSlot} className="cp-roster-fade" style={{ display: 'flex' }} /> : tab === 'roster' ? <div key="add" className="cp-roster-fade" style={{ display: 'flex' }}>{addButton}</div> : null
+  const phoneAction = !phone || !main || viewing ? null : tab === 'expiry' ? <div key="slot" ref={setTitleSlot} className="cp-roster-fade" style={{ display: 'flex' }} /> : tab === 'roster' ? <div key="add" className="cp-roster-fade" style={{ display: 'flex' }}>{addButton}</div> : null
+  // viewing a code: its chip takes that place. With a copy to show, a failed refresh is no error: the chip says how old the copy is
+  const savedAt = view?.code === viewCode ? view?.savedAt : null
+  const action = (
+    <div style={{ display: 'flex', justifyContent: 'flex-end', marginLeft: 'auto', minWidth: 0 }}>
+      {phoneAction}
+      <Fade show={viewing} style={{ display: 'flex' }}>
+        <ViewChip key={viewCode} code={viewCode} busy={viewBusy} error={viewError}
+          offline={savedAt && !online ? stamp(savedAt) : null} stale={savedAt && viewError ? stamp(savedAt) : null} />
+      </Fade>
+    </div>
+  )
   const header = <ModuleHeader title="ROSTER" subtitle="CREW SCHEDULES" action={action} />
 
   // only a failed backup is worth a line
@@ -447,20 +458,10 @@ export default function RosterModule() {
       {scan.mounted && <QrScanner onResult={onScanned} onClose={() => setScanning(false)} closing={scan.closing} />}
     </Fragment>
   )
-  // with a copy to show, a failed refresh is no error: the line says how old the copy is
-  const savedAt = view?.code === viewCode ? view?.savedAt : null
-  const failed = viewError && !savedAt
-  const state = savedAt && !online ? `OFFLINE · SAVED ${stamp(savedAt)}` : savedAt && viewError ? `NOT UPDATED · SAVED ${stamp(savedAt)}` : `${viewCode}${viewBusy ? ' · LOADING…' : ''}`
-  const viewNote = (
-    <Fade show={viewing} style={{ border: `1px solid ${failed ? 'var(--cp-red)' : 'var(--cp-orange)'}`, color: failed ? 'var(--cp-red)' : 'var(--cp-orange)', borderRadius: 4, padding: '7px 10px', fontSize: 10, letterSpacing: '0.1em', marginBottom: 12 }}>
-      {failed ? `COULD NOT LOAD · ${viewError}` : `VIEW ONLY · ${state}`}
-    </Fade>
-  )
-
   // Tabs on top; under them your roster and the codes on the left, the month on the right (a phone wraps it onto its own line).
   // The same element on the loading screen, so the codes stay put. Each fold holds its own spacing, and room at the sides for a button's focus outline.
   const topBar = (
-    <div className="cp-roster-fade" style={{ marginBottom: 9 }}>
+    <div className="cp-roster-fade cp-roster-topbar" style={{ marginBottom: 9 }}>
       <Collapse open={!viewing}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingBottom: 5 }}>
           <div className="cp-roster-tabs" style={{ minWidth: 0, flex: phone ? 1 : undefined }}><ModeStrip options={TABS} value={tab} onChange={setTab} marginBottom={0} /></div>
@@ -489,7 +490,6 @@ export default function RosterModule() {
           {header}
           {input}
           {topBar}
-          {viewNote}
           {null}
           <Fade show={viewBusy}><ScanViewfinderLoader code={viewCode} /></Fade>
         </div>
@@ -505,7 +505,6 @@ export default function RosterModule() {
         {header}
         {input}
         {null}
-        {viewNote}
         {loadError && <div style={{ fontFamily: body, color: 'var(--cp-red)', fontSize: 12, marginBottom: 10 }}>{loadError}</div>}
         <div className={screenAnim.className} style={{ ...screenAnim.style, border: '1px solid var(--cp-border)', background: 'var(--cp-bg2)', borderRadius: 4, padding: '28px 18px', textAlign: 'center' }}>
           <EmptyIcon />
@@ -544,7 +543,6 @@ export default function RosterModule() {
         {header}
         {input}
         {topBar}
-        {viewNote}
         <Fade show={shownTab === 'roster' && !master} style={{ fontSize: 10, letterSpacing: '0.1em', color: 'var(--cp-orange)', marginBottom: 8 }}>
           NO {monthsText.toUpperCase()} ROSTER FOR {own.roster.person?.name} (MASTER)
         </Fade>
@@ -568,8 +566,7 @@ export default function RosterModule() {
               </div>
             </div>
           )}
-          {shownTab === 'stats' && width !== null && <StatsTab key={master.id} rec={master} todayIso={todayIso} nowMs={nowMs} wide={width >= STATS_TWO_PX}
-            onOpen={(rec, cell) => setDetail({ rec, cell, master: true })} />}
+          {shownTab === 'stats' && width !== null && <StatsTab key={master.id} rec={master} nowMs={nowMs} wide={width >= STATS_TWO_PX} />}
           {shownTab === 'expiry' && <ExpiryTab animStyle={animStyle} slot={titleSlot} wide={width >= STATS_TWO_PX} list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onUpdate={updateExpiry} files={files} onFile={setFile} onRemove={setRemovingExp} />}
         </div>
       </div>

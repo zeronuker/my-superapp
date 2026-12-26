@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
-import { rosterStats, monthStory, calendarCells, layoverCountries } from '../../../utils/rosterStats'
-import { dayCell, periodDates, cellColorKind, FREE_KINDS } from '../../../utils/rosterCompare'
+import { lazy, Suspense, useMemo } from 'react'
+import { rosterStats, monthStory, layoverCountries } from '../../../utils/rosterStats'
+import { monthMap } from '../../../utils/rosterMap'
+import { useOnlineStatus } from '../../../utils/useOnlineStatus'
+import { useCalculatorStore } from '../../../store/calculatorStore'
 import { minToHm } from '../../../utils/rosterTime'
 import { flagOf } from '../../../utils/countryFlag'
-import { KIND_COLOR, KIND_LABEL, dayNum, shortDate } from '../rosterUi'
+import { KIND_COLOR } from '../rosterUi'
 import { Card, Label, Tile } from './ui'
 
 const DAY_ROWS = [['Flying', 'flying', KIND_COLOR.flight], ['Off', 'off', KIND_COLOR.off], ['Leave', 'leave', KIND_COLOR.leave], ['Standby', 'standby', KIND_COLOR.standby], ['Simulator', 'sim', KIND_COLOR.sim], ['Ground', 'training', KIND_COLOR.training], ['Nothing on', 'rest', KIND_COLOR.none], ['To check', 'check', KIND_COLOR.awol]]
@@ -25,40 +27,29 @@ function Panel({ label, title, children }) {
   )
 }
 
-// The month as a calendar. A day with a duty opens its window; a day off lights up that stretch off.
-function Calendar({ rec, story, todayIso, onOpen }) {
-  const r = rec.roster
-  const dates = periodDates(r)
-  const cells = new Map(dates.map(d => [d, dayCell(r, d)]))
-  const [run, setRun] = useState(null)
-  const kinds = [...new Set(dates.map(d => cellColorKind(cells.get(d))).filter(k => k !== 'none'))]
-  const tap = d => {
-    const cell = cells.get(d)
-    if (FREE_KINDS.has(cell.kind)) setRun(story.offRuns.find(x => x[0] <= d && x[1] >= d))
-    else onOpen(rec, cell)
-  }
+const CartoRouteMap = lazy(() => import('../../../components/CartoRouteMap'))
+
+// Where the month goes: solid = flown, dashed = still to fly, grey = deadhead only.
+function MonthMap({ r, nowMs }) {
+  const online = useOnlineStatus()
+  const styleKey = useCalculatorStore(s => s.darkMode) ? 'dark' : 'light'
+  // a new one only when another sector has landed: a new one fits the map again and loses a pan
+  const landed = r.duties.reduce((n, d) => n + d.sectors.filter(s => Date.parse(s.arr) <= nowMs).length, 0)
+  const map = useMemo(() => {
+    const m = monthMap(r, nowMs)
+    return m && { markers: m.markers, lines: m.lines.map(l => ({ points: l.points, dashed: !l.done, color: l.dh ? KIND_COLOR.off : KIND_COLOR.flight })) }
+  }, [r, landed])
+  if (!map) return null
   return (
-    <Card>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
-        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <Label key={i} style={{ textAlign: 'center', marginBottom: 2 }}>{d}</Label>)}
-        {calendarCells(dates).map((d, i) => {
-          if (!d) return <span key={i} />
-          const color = KIND_COLOR[cellColorKind(cells.get(d))]
-          const inRun = run && d >= run[0] && d <= run[1]
-          return (
-            <button key={d} type="button" onClick={() => tap(d)} aria-label={`${shortDate(d)}: ${KIND_LABEL[cells.get(d).kind] ?? 'nothing rostered'}`} aria-current={d === todayIso ? 'date' : undefined} className="cp-roster-block" style={{
-              transition: 'border-color var(--cp-dur), box-shadow var(--cp-dur)',
-              height: 40, minWidth: 0, padding: 0, borderRadius: 4, cursor: 'pointer', fontFamily: 'var(--cb-font-mono)', fontSize: 12, color: 'var(--cp-txt)',
-              background: `color-mix(in srgb, ${color} ${cells.get(d).busy ? 40 : 16}%, var(--cp-bg2))`,
-              border: `1px solid ${inRun ? 'var(--cp-acc)' : d === todayIso ? 'var(--cp-today)' : 'transparent'}`,
-              boxShadow: inRun ? '0 0 0 1px var(--cp-acc)' : d === todayIso ? '0 0 0 1px var(--cp-today)' : 'none',
-            }}>{dayNum(d)}</button>
-          )
-        })}
+    <Card style={{ padding: 0, overflow: 'hidden' }}>
+      <div style={{ height: 340, background: 'var(--cp-bg3)' }}>
+        <Suspense fallback={null}>
+          <CartoRouteMap {...map} styleKey={styleKey} isOffline={!online} />
+        </Suspense>
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', marginTop: 10 }}>
-        {kinds.map(k => (
-          <span key={k} style={{ ...text, fontSize: 11 }}><span aria-hidden="true" style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: KIND_COLOR[k], marginRight: 5 }} />{KIND_LABEL[k]}</span>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '4px 14px', padding: '8px 10px' }}>
+        {[['Done', 'solid', KIND_COLOR.flight], ['To go', 'dashed', KIND_COLOR.flight], ['Deadhead', 'solid', KIND_COLOR.off]].map(([label, line, color]) => (
+          <span key={label} style={{ ...text, fontSize: 11 }}><span aria-hidden="true" style={{ display: 'inline-block', width: 18, borderTop: `1px ${line} ${color}`, verticalAlign: 'middle', marginRight: 6 }} />{label}</span>
         ))}
       </div>
     </Card>
@@ -109,8 +100,8 @@ function Dial({ flown, total }) {
   )
 }
 
-// The master's month: the calendar, then four panels (two by two when wide). Only your own roster.
-export default function StatsTab({ rec, todayIso, nowMs, wide, onOpen }) {
+// The master's month: the route map, then four panels (two by two when wide). Only your own roster.
+export default function StatsTab({ rec, nowMs, wide }) {
   const r = rec.roster
   const s = useMemo(() => rosterStats(r), [r])
   const minute = Math.floor(nowMs / 60000)
@@ -123,7 +114,7 @@ export default function StatsTab({ rec, todayIso, nowMs, wide, onOpen }) {
 
   const countries = useMemo(() => layoverCountries(r), [r])
 
-  const calendar = <Calendar rec={rec} story={m} todayIso={todayIso} onOpen={onOpen} />
+  const map = <MonthMap key={r.month} r={r} nowMs={nowMs} />
   const cards = (
     <div style={wide ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 12 } : undefined}>{/* two rows of two */}
       <Panel label="All the numbers" title={s.printedMismatch.length ? <span style={{ color: 'var(--cp-orange)' }}>These don’t quite match your roster.</span> : <>Your month, by the numbers.</>}>
@@ -177,6 +168,6 @@ export default function StatsTab({ rec, todayIso, nowMs, wide, onOpen }) {
   )
 
   return wide
-    ? <div><div style={{ maxWidth: 560, margin: '0 auto' }}>{calendar}</div>{cards}</div>
-    : <div>{calendar}{cards}</div>
+    ? <div><div style={{ maxWidth: 560, margin: '0 auto' }}>{map}</div>{cards}</div>
+    : <div>{map}{cards}</div>
 }

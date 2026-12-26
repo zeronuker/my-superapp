@@ -162,19 +162,16 @@ describe('rosterStats', () => {
 })
 
 describe('monthStory', () => {
-  it('splits the month into flown and to go, and finds stretches off', async () => {
-    const { monthStory, calendarCells, rosterStats, layovers, layoverCountries } = await import('./rosterStats.js')
+  it('splits the month into flown and to go', async () => {
+    const { monthStory, rosterStats, layovers, layoverCountries } = await import('./rosterStats.js')
     const before = monthStory(AR, Date.parse('2026-11-30T00:00:00Z'))
     const after = monthStory(AR, Date.parse('2027-01-02T00:00:00Z'))
     expect(before.flownMin).toBe(0)
     expect(after.toGoMin).toBe(0)
     expect(before.toGoMin).toBe(after.flownMin)
     expect(after.flownMin).toBe(rosterStats(AR).blockMin)
-    expect(after.offRuns.flatMap(run => run).every(d => !dayCell(AR, d).busy)).toBe(true)
     expect(layovers(AR).length).toBeGreaterThan(0)
     expect(layoverCountries(AR).reduce((n, c) => n + c.nights, 0)).toBe(rosterStats(AR).nightsAway)
-    // 1 Dec 2026 is a Tuesday: one empty cell before it
-    expect(calendarCells(['2026-12-01', '2026-12-02'])).toEqual([null, '2026-12-01', '2026-12-02'])
   })
 })
 

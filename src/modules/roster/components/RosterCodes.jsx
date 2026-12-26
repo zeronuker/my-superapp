@@ -1,4 +1,5 @@
 // Viewing other sync codes: the row that switches between your roster and theirs, and the box to add a code.
+import { useState } from 'react'
 import PixelAvatar from './PixelAvatar'
 import { Fade } from './ui'
 import Collapse from '../../../components/Collapse'
@@ -13,6 +14,26 @@ const keycap = (on, square, tone) => ({
   }),
 })
 const QR = 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 20h1M17 20v1M20 14v3'
+
+// Which code is being viewed, at the top right of the title. Green: up to date (spinner while loading). Orange: the saved
+// copy. Red: nothing to show, and a tap turns the chip into the reason.
+export function ViewChip({ code, busy, offline, stale, error }) {
+  const [why, setWhy] = useState(false)
+  const failed = !!error && !stale
+  const text = failed ? (why ? error : 'FAILED') : offline ? `OFFLINE · ${offline}` : stale ? `NOT UPDATED · ${stale}` : `VIEW ONLY · ${code}`
+  const tone = failed ? 'var(--cp-red)' : offline || stale ? 'var(--cp-orange)' : 'var(--cp-green)'
+  const Chip = failed ? 'button' : 'div'
+  return (
+    <Chip {...(failed ? { type: 'button', onClick: () => setWhy(w => !w), 'aria-expanded': why } : {})} aria-live="polite" style={{
+      display: 'inline-flex', alignItems: 'center', gap: 6, maxWidth: 240, padding: '5px 8px', border: `1px solid ${tone}`, borderRadius: 4, background: 'transparent', color: tone,
+      fontFamily: 'var(--cb-font-mono)', fontSize: 10, lineHeight: '14px', letterSpacing: '0.1em', textAlign: 'right', cursor: failed ? 'pointer' : undefined,
+    }}>
+      <span key={text} className="cp-roster-fade">{text}</span>
+      {busy && <span className="cp-spinner" role="img" aria-label="Loading" style={{ borderColor: `color-mix(in srgb, ${tone} 25%, transparent)`, borderTopColor: tone }} />}
+      {failed && !why && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8v.01" /></svg>}
+    </Chip>
+  )
+}
 
 export function CodeRow({ chips, current, own, ownTone, addIcon, onPick, onAdd }) {
   const button = (key, on, label, click, inside, { square, leaving, tone } = {}) => (

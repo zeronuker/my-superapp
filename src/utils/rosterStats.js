@@ -1,6 +1,6 @@
 // Numbers for one roster (pure): hours, days, layovers. Only things inside the roster's own
 // period count, like the totals the airline prints. A leg marked deadhead is not flown, so it is left out of the hours.
-import { baseTzOf, dayCell, periodDates, cellColorKind, reportTz, releaseTz, FREE_KINDS } from './rosterCompare.js'
+import { baseTzOf, dayCell, periodDates, cellColorKind, reportTz, releaseTz } from './rosterCompare.js'
 import { localToMs, msToLocal, addDays, zoneOfIata, countryOfIata, cityOfIata } from './rosterTime.js'
 
 const min = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 60000)
@@ -114,7 +114,7 @@ export function layoverCountries(r) {
   return [...map.values()].sort((a, b) => b.nights - a.nights || a.country.localeCompare(b.country))
 }
 
-/** The month as it stands at nowMs: hours flown and to go, the flying days left, the stretches off. */
+/** The month as it stands at nowMs: hours flown and to go, the flying days left. */
 export function monthStory(r, nowMs) {
   const dates = periodDates(r)
   let flownMin = 0, toGoMin = 0
@@ -128,11 +128,5 @@ export function monthStory(r, nowMs) {
       else { toGoMin += m; left.add(d.date) }
     }
   }
-  return { flownMin, toGoMin, flyingLeft: [...left].sort(), offRuns: runs(dates, d => FREE_KINDS.has(dayCell(r, d).kind)) }
-}
-
-/** The dates of a month as calendar weeks, Monday first: cells are a date or null. */
-export function calendarCells(dates) {
-  if (!dates.length) return []
-  return [...Array((new Date(`${dates[0]}T00:00:00Z`).getUTCDay() + 6) % 7).fill(null), ...dates]
+  return { flownMin, toGoMin, flyingLeft: [...left].sort() }
 }

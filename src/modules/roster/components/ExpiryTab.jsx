@@ -72,20 +72,9 @@ function Card({ e, today, leaving, isNew, onEdit }) {
 }
 
 // A year of small month cards with the icons of what expires in each (the box takes the urgency colour, each icon its own). Tapping a month jumps to those cards.
-function YearCalendar({ list, today, wide, onJump }) {
-  const { first, last, open } = calendarYears(list, today)
-  const [picked, setPicked] = useState(null) // the year chosen with the arrows; null = the one to open on
-  const year = picked === null ? open : Math.min(last, Math.max(first, picked))
-  const arrow = (step, label, glyph, off) => (
-    <button type="button" onClick={() => setPicked(year + step)} disabled={off} aria-label={label} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', width: 34, height: 28, minWidth: 0, padding: 0, fontSize: 16, opacity: off ? 0.35 : 1 }}>{glyph}</button>
-  )
+function YearCalendar({ list, today, wide, year, onJump }) {
   return (
     <div style={{ border: '1px solid var(--cp-border)', borderRadius: 4, background: 'var(--cp-bg2)', padding: 8, marginBottom: 12, fontFamily: 'var(--cb-font-mono)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, marginBottom: 8 }}>
-        {arrow(-1, 'Previous year', '‹', year <= first)}
-        <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.2em', color: 'var(--cp-txt)' }}>{year}</span>
-        {arrow(1, 'Next year', '›', year >= last)}
-      </div>
       <div key={year} className="cp-roster-fade" style={{ display: 'grid', gridTemplateColumns: `repeat(${wide ? 12 : 6}, minmax(0, 1fr))`, gap: 4 }}>
         {yearMonths(list, year).map((items, i) => {
           const now = today.startsWith(`${year}-${String(i + 1).padStart(2, '0')}`)
@@ -241,9 +230,17 @@ export default function ExpiryTab({ list, today, leavingId, files, onFile, onAdd
     }
     setAdding(false)
   }
+  const [picked, setPicked] = useState(null) // the year chosen with the arrows; null = the one to open on
+  const years = calendarYears(list, today)
+  const year = picked === null ? years.open : Math.min(years.last, Math.max(years.first, picked))
+  const arrow = (step, label, glyph, off) => (
+    <button type="button" onClick={() => setPicked(year + step)} disabled={off} aria-label={label} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', width: 28, height: 36, minWidth: 0, padding: 0, fontSize: 16, opacity: off ? 0.35 : 1 }}>{glyph}</button>
+  )
   // `slot` = where the buttons go: the title bar on a phone, the tab row on bigger screens
   const addButton = (
-    <button type="button" onClick={open} aria-label="Add a qualification" title="Add a qualification" className="cp-btn" style={{ boxShadow: 'var(--cp-key)', width: 36, height: 36, minWidth: 0, padding: 0, fontSize: 20, lineHeight: 1, color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)' }}>+</button>
+    <button type="button" onClick={open} aria-label="Add a qualification" title="Add a qualification" className="cp-btn" style={{ boxShadow: 'var(--cp-key)', width: 36, height: 36, minWidth: 0, padding: 0, fontSize: 20, lineHeight: 1, color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    </button>
   )
   const buttons = (
     <div style={{ display: 'flex', gap: 8 }}>
@@ -253,6 +250,11 @@ export default function ExpiryTab({ list, today, leavingId, files, onFile, onAdd
           items={SORTS.map(([id, label]) => ({ label: `${sort === id ? '✓' : '\u2003'} ${label}`, onClick: () => pickSort(id) }))} />
       </Fade>
       {addButton}
+      <Fade show={list.length > 0} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        {arrow(-1, 'Previous year', '‹', year <= years.first)}
+        <span style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--cp-txt)' }}>{year}</span>
+        {arrow(1, 'Next year', '›', year >= years.last)}
+      </Fade>
     </div>
   )
   const title = item === OTHER ? custom.trim() || 'OTHER QUALIFICATION' : item ? qualName({ item }) : 'ADD A QUALIFICATION'
@@ -274,7 +276,7 @@ export default function ExpiryTab({ list, today, leavingId, files, onFile, onAdd
         ? <div key="empty" className="cp-roster-fade" style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-dim)', lineHeight: 1.6 }}>Nothing yet. Tap + to add a licence, medical or passport. Days left show here.</div>
         : (
           <div key="list" className={`cp-roster-fade${list.length === 1 && leavingId === list[0].id ? ' is-closing' : ''}`}>
-            <YearCalendar list={list} today={today} wide={wide} onJump={jump} />
+            <YearCalendar list={list} today={today} wide={wide} year={year} onJump={jump} />
             <div key={sort} ref={listRef} data-sort={sort} className={sortAnim.className} style={{ ...sortAnim.style, display: 'grid', gridTemplateColumns: wide ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', alignItems: 'start', gap: '10px 12px' }}>
               {sort === 'name' && [...list].sort((a, b) => qualName(a).localeCompare(qualName(b))).map(card)}
               {sort === 'date' && columns.map((column, i) => (

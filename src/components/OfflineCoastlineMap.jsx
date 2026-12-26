@@ -1,5 +1,6 @@
 import { getRoleStyle } from '../utils/metarSeverity'
 import { interpolateGreatCircle } from '../modules/prayer/services/flightCalc'
+import { routeLineCoords } from '../utils/routeLine'
 import { projectLatLng, WORLD_LAND_PATH, WORLD_MAP_WIDTH, WORLD_MAP_HEIGHT } from '../data/worldMap'
 
 function computeMapBounds(points) {
@@ -19,7 +20,7 @@ function computeMapBounds(points) {
 // tab) — needs no network access at all, so it's the fallback shown when the
 // CARTO/MapLibre map genuinely fails to load. This is the map the Route &
 // Alternates card used before CARTO's vector basemaps replaced it.
-export default function OfflineCoastlineMap({ markers, routeLine, lineColor }) {
+export default function OfflineCoastlineMap({ markers, routeLine, lineColor, lines }) {
   const projected = markers.map(m => ({ ...m, ...projectLatLng(m.lat, m.lng) }))
   const bounds = computeMapBounds(projected)
 
@@ -50,6 +51,11 @@ export default function OfflineCoastlineMap({ markers, routeLine, lineColor }) {
         <polyline points={routeLine.points.map(p => { const { x, y } = projectLatLng(p.lat, p.lng); return `${x},${y}` }).join(' ')}
           fill="none" stroke={lineColor} strokeWidth={bounds.w / 200} />
       )}
+
+      {lines?.map((l, i) => (
+        <polyline key={i} points={routeLineCoords(l.points).map(([lng, lat]) => { const { x, y } = projectLatLng(lat, lng); return `${x},${y}` }).join(' ')}
+          fill="none" stroke={l.color} strokeWidth="1" strokeDasharray={l.dashed ? '6 4' : undefined} vectorEffect="non-scaling-stroke" />
+      ))}
 
       {projected.map(m => {
         const role = getRoleStyle(m.label)

@@ -319,7 +319,8 @@ function MapCredit() {
   )
 }
 
-const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, showFixNames, styleKey, isOffline, mapSnapshot, sigmets, sigmetsAt, legs, lineColor, still }, ref) {
+// `lines` ([{ points, color, dashed }], the roster's month map) replaces the single route line.
+const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, showFixNames, styleKey, isOffline, mapSnapshot, sigmets, sigmetsAt, legs, lineColor, still, lines }, ref) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const markersRef = useRef([])
@@ -516,9 +517,21 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', fixItems.length ? 'none' : original)
     }
 
-    const geo = routeGeoJSON(markers, routeLine)
-    for (const id of ['route-casing', 'route-line']) if (map.getLayer(id)) map.removeLayer(id)
-    if (map.getSource('route')) map.removeSource('route')
+    const geo = lines ? null : routeGeoJSON(markers, routeLine)
+    for (const id of ['route-casing', 'route-line', 'lines-solid', 'lines-dashed']) if (map.getLayer(id)) map.removeLayer(id)
+    for (const id of ['route', 'lines']) if (map.getSource(id)) map.removeSource(id)
+    if (lines) {
+      map.addSource('lines', { type: 'geojson', data: { type: 'FeatureCollection', features: lines.map(l => ({
+        type: 'Feature', properties: { color: cssColor(l.color), dashed: l.dashed }, geometry: { type: 'LineString', coordinates: routeLineCoords(l.points) },
+      })) } })
+      // a dash pattern cannot come from the data, so solid and dashed are two layers
+      for (const dashed of [false, true]) {
+        map.addLayer({
+          id: dashed ? 'lines-dashed' : 'lines-solid', type: 'line', source: 'lines', filter: ['==', ['get', 'dashed'], dashed],
+          paint: { 'line-color': ['get', 'color'], 'line-width': 1, ...(dashed ? { 'line-dasharray': [6, 4] } : {}) },
+        })
+      }
+    }
     if (geo) {
       map.addSource('route', { type: 'geojson', data: geo })
       // outline under the line; dash lengths are in line widths, so scale the
@@ -541,7 +554,7 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
       new LngLatBounds([markers[0].lng, markers[0].lat], [markers[0].lng, markers[0].lat])
     )
     if (routeLine) routeLine.points.forEach(p => bounds.extend([p.lng, p.lat]))
-    map.fitBounds(bounds, { padding: legs ? 34 : 60, maxZoom: legs ? 6 : 9, duration: 0 })
+    map.fitBounds(bounds, { padding: legs || lines ? 34 : 60, maxZoom: legs || lines ? 6 : 9, duration: 0 })
 
     // Place the fix names now, and again whenever the zoom (or size) changes.
     const relayout = () => { fixLayoutRef.current = layoutFixLabels(map, markers, fixItems, routeLine) }
@@ -549,7 +562,7 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
     map.on('zoomend', relayout)
     map.on('resize', relayout)
     return () => { map.off('zoomend', relayout); map.off('resize', relayout) }
-  }, [status, markers, routeLine, showFixNames, styleKey])
+  }, [status, markers, routeLine, showFixNames, styleKey, lines])
 
   // SIGMET zones, under the route line and airport markers. The route effect
   // above re-adds 'route-line' on every render, so it always ends up on top.
@@ -654,13 +667,13 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
         </div>
       )}
 
-      {status === 'error' && !mapSnapshot && fallbackChoice === 'accepted' && (
+      {status === 'error' && !mapSnapshot && (lines || fallbackChoice === 'accepted') && (
         <div style={{ position: 'absolute', inset: 0 }}>
-          <OfflineCoastlineMap markers={markers} routeLine={legs ? routeLine : undefined} lineColor={lineColor} />
+          <OfflineCoastlineMap markers={markers} routeLine={legs ? routeLine : undefined} lineColor={lineColor} lines={lines} />
         </div>
       )}
 
-      {status === 'error' && !mapSnapshot && fallbackChoice !== 'accepted' && (
+      {status === 'error' && !mapSnapshot && !lines && fallbackChoice !== 'accepted' && (
         <div style={{
           position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center',
           justifyContent: 'center', gap: 10,

@@ -513,9 +513,9 @@ when asked. The service worker caches aggressively; users get an update prompt
   lists, ›; go to this month is on the left, on STATISTICS only: on ROSTER the table's own today button scrolls to today and leaves the picked month alone; only when today is not in the table does it bring up the current month, from its first day, then scroll) on ROSTER picks a month ANYONE has (the master may have none: their column is left out
   and a line says so) and on STATISTICS a month the master has; it opens on the current one. The crew list and the Home
   widget use `mergeMonths`. REMOVE removes every month of a person.
-  **STATISTICS (`StatsTab.jsx`, `monthStory` in `rosterStats.js`)** — the master only: calendar (duty day = `DutyDetail`, day off =
-  that stretch off lights up, no text; early starts 0500-0659 and night duties 0200-0459 go by the printed station times, flight duties only), then four headline panels, always open (All the numbers = 2 rows of 5; Your month = ring; Done and to go = dial;
-  Layovers = a flag card a country, nights counted by `layovers`); from 640px the calendar is centred and the panels sit two by two. "Busy" is 65+ block hours, "steady" 40+.
+  **STATISTICS (`StatsTab.jsx`, `monthStory` in `rosterStats.js`)** — the master only: a month route map (`monthMap` in `rosterMap.js`, drawn by `CartoRouteMap`'s `lines`: one 1px line an airport pair, solid once a leg
+  has landed, else dashed, grey only if never operated; offline = outline map; no calendar, duties open from the ROSTER tab; early starts 0500-0659 and night duties 0200-0459 go by the printed station times, flight duties only), then four headline panels, always open (All the numbers = 2 rows of 5; Your month = ring; Done and to go = dial;
+  Layovers = a flag card a country, nights counted by `layovers`); from 640px the map is centred and the panels sit two by two. "Busy" is 65+ block hours, "steady" 40+.
   Duty colours are fixed per duty type (`KIND_COLOR` + `colorKind`): non-duty days (off, RO, leave) share grey, green is only for
   "all free", and flights do not follow the accent.
   **FTL (`rosterFtl.js`)** — per duty only, through `computeFTL`: acclimatised to base, two-pilot crew (cabin rank = cabin crew), report
@@ -525,8 +525,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   switches between MY ROSTER and up to 5 remembered codes (`cp_roster_view_codes`, named after the owner); The row is your pixel face (square), then round buttons: each code in its owner's colour (`colorCodes`, kept with the code), and a QR one that adds a code; tapping the
   open code closes it. The module always opens on your own roster; a device with none opens on the code viewed last (`viewCodes.js`:
   `cp_roster_view_last`, `App.jsx` fetches it at app start with `preloadView`), its row starting with a square add roster button, and only with no code remembered on the add roster screen, which has the
-  code box (no switching row there). A code being fetched shows the Duty Log's `ScanViewfinderLoader`; a refresh of one already open only says LOADING. Viewing only GETs the `kind=roster` backup. Each remembered code keeps a copy on the device
-  (`cb-rosters` meta `view:<code>`: the read rosters, no PDFs, no qualifications; never backed up), shown at once and offline (`OFFLINE · SAVED …`); a refresh downloads only new or changed rosters, 5 side by side.
+  code box (no switching row there). A code being fetched shows the Duty Log's `ScanViewfinderLoader`; a refresh of one already open shows a spinner. The state is a chip at the title's top right (`ViewChip`): green VIEW ONLY · code, orange OFFLINE / NOT UPDATED with the saved time, red FAILED which a tap turns into the reason. Viewing only GETs the `kind=roster` backup. Each remembered code keeps a copy on the device
+  (`cb-rosters` meta `view:<code>`: the read rosters, no PDFs, no qualifications; never backed up), shown at once and offline (`OFFLINE · …`); a refresh downloads only new or changed rosters, 5 side by side.
   Removing the code, or a cloud that has nothing under it any more, deletes the copy (`forgetView`). No tabs, no add,
   no menu, own rosters untouched. The owner is whoever backs up under the code; anyone holding the code can also see its duty logs.
   **Duty window (`DutyDetail.jsx`, `utils/rosterMap.js`)** — titled with the destination city (`destOf`). A flight duty starts with its route on the Briefing's `CartoRouteMap`
@@ -534,9 +534,9 @@ when asked. The service worker caches aggressively; users get an update prompt
   tabs FLIGHT / LIMITS / CREW (the window grows to a taller tab and never shrinks back; on a phone held sideways the map stands beside them). Local station time is large and white; UTC is always a small gold outlined tag that says UTC.
   The roster does not create or open duty logs. **Qualifications** (`ExpiryTab.jsx`, `utils/expiry.js`, stored as `expiry`): added in
   a window (16 full-name items in `utils/expiryItems.js`, or your own); an empty date = no expiry, listed last. A year calendar
-  (‹ year › centred; 12 month boxes in one row from 640px, else two rows of 6; tiny `ExpiryIcon`s, each kind its own colour, in a box of the urgency colour; opens on the year of the earliest expiry) jumps to and
+  (12 month boxes in one row from 640px, else two rows of 6; tiny `ExpiryIcon`s, each kind its own colour, in a box of the urgency colour; opens on the year of the earliest expiry) jumps to and
   blinks a month's cards. Cards show a countdown dial, grouped by urgency (two columns split evenly, read down), or one A–Z list (sort button, saved per device `cp_roster_quals_sort`).
-  Sort and + sit in the title bar on a phone, else in the tab row. A card has one button, which opens the window (what / when it expires / its file; Delete is in there too and asks
+  Sort, + and the year (‹ year ›, which drives the calendar), in that order, sit in the title bar on a phone, else in the tab row (`.cp-roster-topbar` lets the sort menu stick out of that row's fold). A card has one button, which opens the window (what / when it expires / its file; Delete is in there too and asks
   first, `ConfirmDeleteModal`). ATTACH FILE in that window keeps ONE file (PDF up to 10 MB, or a picture redrawn as a JPEG of at most 2000 px) per qualification
   (`services/qualFile.js`, `FileViewer.jsx`; the window shows its first page as a thumbnail, a tap opens the file). It is stored on this device only, in the `meta` store as
   `file:<id>` (`store.files` = which ids have one), and is NEVER part of the backup: whoever holds the sync code can read that. Replacing or
