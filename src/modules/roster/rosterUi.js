@@ -54,14 +54,27 @@ export function untilText(ms, nowMs) {
   return `${Math.floor(m / 1440)} days`
 }
 
+const routeThrough = legs => legs.reduce((all, l) => (all[all.length - 1] === l.sector.from ? [...all, l.sector.to] : [...all, l.sector.from, l.sector.to]), []).join('-')
+
+/** Two separate duties departing on one date -> [{ route, time }] for each, else null. `time` = its report time, or, for a
+ *  duty that reported the day before, when its first flight of this date departs. */
+export function dayBars(r, cell) {
+  const duties = [...new Set((cell.legs ?? []).map(l => l.duty))]
+  if (duties.length < 2) return null
+  return duties.map(duty => {
+    const legs = cell.legs.filter(l => l.duty === duty)
+    const today = msToLocal(Date.parse(duty.report), reportTz(r, duty)).date === cell.date
+    return { route: routeThrough(legs), time: today ? hm(duty.report, reportTz(r, duty)) : legs[0].sector.depLocal.time }
+  })
+}
+
 // the flights departing on the date: the route, then report (or departure) to release (or arrival) and the flight number
 function legText(r, cell, narrow) {
   const first = cell.legs[0]
   const last = cell.legs[cell.legs.length - 1]
   const [startIso, startTz] = first.first ? [first.duty.report, reportTz(r, first.duty)] : [first.sector.dep, zoneOfIata(first.sector.from) ?? baseTzOf(r)]
   const [endIso, endTz] = last.last ? [last.duty.release, releaseTz(r, last.duty)] : [last.sector.arr, zoneOfIata(last.sector.to) ?? baseTzOf(r)]
-  const ports = cell.legs.reduce((all, l) => (all[all.length - 1] === l.sector.from ? [...all, l.sector.to] : [...all, l.sector.from, l.sector.to]), [])
-  const route = ports.join('-')
+  const route = routeThrough(cell.legs)
   const times = `${hm(startIso, startTz)}–${hm(endIso, endTz)}${msToLocal(Date.parse(endIso), endTz).date > cell.date ? '⁺¹' : ''}`
   const lines = narrow ? [route, times, first.sector.flt] : [route, `${times} · ${first.sector.flt}`]
   const dh = cell.legs.filter(l => l.sector.dh)

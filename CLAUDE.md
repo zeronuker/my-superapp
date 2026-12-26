@@ -496,6 +496,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   written once (`tripRows` gives each row's `up` / `down` / `label`; a row edge that is `open` is dashed: the trip goes on outside the table). Today's date is a solid `--cp-today` block, with no band across the row.
   City names come from `cityOfIata`; its `CITY` list corrects airports the database files under a nearby town (KUL Sepang, DPS Kuta).
   Deadhead legs are named on their own `DH AAA-BBB` chip.
+  **Two duties on one date** (`dayBars` in `rosterUi.js`): a night flight home and a new duty the same evening show as two thin bars
+  in the one row, each with its route and report time (departure time for the duty that began the day before; no time in slim columns).
   **AirAsia** uses Batik's calendar report (airline `AK`, page says AIR ASIA; all in `rosterBatikGrid.js`): flight numbers printed
   without letters (shown as AK…), `A` / `E` before actual / estimated times, `Delay` lines, a second duty or a REST / SRST code
   under a duty in one column, crew listed by pairing (`A0188` = flight 188). SOFF = day off, ROFF = requested off, `KU..` = home

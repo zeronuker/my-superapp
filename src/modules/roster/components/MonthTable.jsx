@@ -8,7 +8,7 @@ import { Dot, Flt, WrapName, ColorEdge } from './ui'
 import { animDurationMs } from '../../../useTransitionAnim'
 import { dayView, tripRows, topRow, cellColorKind, shortName } from '../../../utils/rosterCompare'
 import { cityOfIata } from '../../../utils/rosterTime'
-import { KIND_COLOR, dowOf, dayNum, blockText, isQuiet, shortDate, monthLabel } from '../rosterUi'
+import { KIND_COLOR, dowOf, dayNum, blockText, dayBars, isQuiet, shortDate, monthLabel } from '../rosterUi'
 
 
 const tap = { display: 'flex', alignItems: 'center', padding: 0, background: 'none', border: 'none', textAlign: 'left', fontFamily: 'inherit', WebkitTapHighlightColor: 'transparent' }
@@ -84,8 +84,10 @@ function Cell({ rec, cell, trip = {}, under, blank, master, narrow, small, phone
   const tile = master
     ? { background: fill, color: 'var(--cb-on-acc)', '--cp-muted': 'var(--cb-on-acc)', '--cp-border': 'var(--cb-on-acc)' }
     : { background: fill, boxShadow: `inset 4px 0 0 ${color}`, '--cp-muted': 'var(--cp-txt)' }
+  // two separate duties departing on one date: a thin bar each, in the same row
+  const bars = !blank && !away && dayBars(rec.roster, cell)
   // a departure, then rest: the tile is cut by a slash, the duty left of it and REST right of it
-  const split = resting && !restBox && (narrow ? { lean: 7, gap: 1, size: 8, spacing: 0 } : { lean: 14, gap: 4, size: 11, spacing: '0.06em' })
+  const split = !bars && resting && !restBox && (narrow ? { lean: 7, gap: 1, size: 8, spacing: 0 } : { lean: 14, gap: 4, size: 11, spacing: '0.06em' })
   const cut = { display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
   const round = (a, b) => `${a ? 0 : 4}px ${a ? 0 : 4}px ${b ? 0 : 4}px ${b ? 0 : 4}px`
   const line = '2px solid var(--cp-away)'
@@ -116,7 +118,18 @@ function Cell({ rec, cell, trip = {}, under, blank, master, narrow, small, phone
   )
   const inner = (
     <>
-      {!away && (
+      {bars && (
+        <span style={{ flex: 1, minHeight: narrow ? 46 : 42, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {bars.map((bar, i) => (
+            <span key={i} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4, padding: `0 ${px}px 0 ${master ? px : px + 2}px`, borderRadius: 4, lineHeight: 1.3, ...tile }}>
+              <span style={{ ...cut, minWidth: 0, fontSize: narrow ? 10 : 12, fontWeight: master ? 700 : 500 }}>{/^\w{3}(-\w{3}){3,}$/.test(bar.route) ? <Long route={bar.route} /> : bar.route}</span>
+              {/* the time is left out where the column has no room for both */}
+              {!narrow && <span style={{ flexShrink: 0, fontSize: 10.5, color: 'var(--cp-muted)' }}>{bar.time}</span>}
+            </span>
+          ))}
+        </span>
+      )}
+      {!away && !bars && (
         <span style={{
           flex: 1, minHeight: narrow ? 46 : 42, minWidth: 0, display: 'flex', flexDirection: split ? 'row' : 'column', justifyContent: 'center', gap: split ? 0 : 1, padding: split ? 0 : quiet || master ? `2px ${px}px` : `2px ${px}px 2px ${px + 2}px`, boxSizing: 'border-box',
           ...(restBox ? { border: '1.5px dashed var(--cp-muted)', borderRadius: 4, background: 'color-mix(in srgb, var(--cp-muted) 7%, var(--cp-bg2))' } : quiet ? {} : { borderRadius: round(up === 'join', down === 'join' || label?.place === 'end'), ...(split ? { background: 'color-mix(in srgb, var(--cp-muted) 9%, var(--cp-bg2))' } : tile) }),

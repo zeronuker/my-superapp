@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { blockText, dutyTimes, isQuiet } from './rosterUi'
+import { blockText, dayBars, dutyTimes, isQuiet } from './rosterUi'
 import { dayView } from '../../utils/rosterCompare'
 
 const sec = (flt, from, to, depDate, depT, arrDate, arrT) => ({
@@ -50,5 +50,20 @@ describe('giveColors', () => {
     expect(first.map(r => r.color)).toEqual([0, 1, 2])
     const swapped = giveColors([first[2], first[0], { id: 'OD:4:2026-12' }, { id: 'FY:3:2027-01' }])
     expect(swapped.map(r => r.color)).toEqual([2, 0, 1, 2]) // 1 is free again, and FY:3 keeps 2 next month
+  })
+})
+
+describe('dayBars', () => {
+  const duty = (date, report, ...sectors) => ({ date, kind: 'flight', code: sectors[0].flt, report, release: sectors.at(-1).arr, sectors })
+  // flies home after midnight, then reports again that evening (times UTC, Kuala Lumpur is +8)
+  const home = duty('2026-12-25', '2026-12-25T09:55:00Z', sec('AK5114', 'KUL', 'BKI', '2026-12-25', '20:49', '2026-12-25', '23:45'), sec('AK5115', 'BKI', 'KUL', '2026-12-26', '00:10', '2026-12-26', '02:42'))
+  const next = duty('2026-12-26', '2026-12-26T12:30:00Z', sec('AK13', 'KUL', 'MAA', '2026-12-26', '21:45', '2026-12-26', '22:59'))
+  const r = { person: { base: 'KUL' }, duties: [home, next] }
+
+  it('gives each duty of a date its own route and time', () => {
+    expect(dayBars(r, dayView(r, '2026-12-26'))).toEqual([{ route: 'BKI-KUL', time: '00:10' }, { route: 'KUL-MAA', time: '20:30' }])
+  })
+  it('is null for a date with one duty', () => {
+    expect(dayBars(r, dayView(r, '2026-12-25'))).toBe(null)
   })
 })
