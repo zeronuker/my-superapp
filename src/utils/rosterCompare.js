@@ -83,6 +83,7 @@ const MIN_STAY_MS = 5 * 3600000
  * printed for it, that misses one is a rest day. Gives { why } or null.
  */
 export function restDay(r, date) {
+  if (r.restDates?.includes(date)) return { why: 'rostered' } // the airline prints it (AirAsia REST / SRST): its word wins
   const tz = baseTzOf(r)
   const at = (day, time) => localToMs(day, time, tz)
   if (r.duties.some(d => d.date === date && (FREE_KINDS.has(d.kind) || d.kind === 'awol' || d.kind === 'other'))) return null

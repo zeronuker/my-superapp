@@ -496,6 +496,10 @@ when asked. The service worker caches aggressively; users get an update prompt
   written once (`tripRows` gives each row's `up` / `down` / `label`; a row edge that is `open` is dashed: the trip goes on outside the table). Today is a grey band, not shown inside a trip's frame.
   City names come from `cityOfIata`; its `CITY` list corrects airports the database files under a nearby town (KUL Sepang, DPS Kuta).
   Deadhead legs are named on their own `DH AAA-BBB` chip.
+  **AirAsia** uses Batik's calendar report (airline `AK`, page says AIR ASIA; all in `rosterBatikGrid.js`): flight numbers printed
+  without letters (shown as AK…), `A` / `E` before actual / estimated times, `Delay` lines, a second duty or a REST / SRST code
+  under a duty in one column, crew listed by pairing (`A0188` = flight 188). SOFF = day off, ROFF = requested off, `KU..` = home
+  standby. Printed REST / SRST go to `roster.restDates`, which `restDay` obeys before its own rule. Only the calendar layout has been seen.
   **Rest day (`restDay`)** — at base, no report that date, nothing printed for it, and one of its two local nights (8 h free
   between 22:00 and 08:00) is lost, so it is not a day off. An empty day gets a dashed REST DAY box, a day that also shows a
   departure has its tile cut by a slash, the duty on the left and REST on the right (rows never grow); Statistics counts it on its own and it never counts as "all free". Down route stays LAYOVER.

@@ -4,7 +4,7 @@ import listA from './__fixtures__/roster-batik-list-a.json'
 import listB from './__fixtures__/roster-batik-list-b.json'
 import firefly from './__fixtures__/roster-firefly.json'
 import { detectRosterFormat, parseRoster } from './rosterParse.js'
-import { dayCell } from './rosterCompare.js'
+import { dayCell, restDay } from './rosterCompare.js'
 
 // Fixtures are the real December 2026 PDFs' text items with names and staff numbers replaced.
 const items = rows => rows.map(([str, x, y, w, page]) => ({ str, x, y, w, h: 8, page }))
@@ -285,5 +285,41 @@ describe('Batik list codes', () => {
     const d = day(renamed('GTR'))
     expect(d.kind).toBe('training')
     expect([fmt(d.report), fmt(d.release)]).toEqual(['2026-12-10 09:00', '2026-12-10 19:00']) // 17:00-03:00 at KUL
+  })
+})
+
+// AirAsia prints Batik's calendar report its own way (made-up crew and flights).
+describe('AirAsia calendar roster', () => {
+  const it0 = (str, x, y, page = 1) => ({ str, x, y, w: 10, h: 8, page })
+  const column = (n, tokens) => tokens.map((s, i) => it0(s, 20 + n * 26, 460 - i * 7))
+  const items = [
+    it0('AIR ASIA', 14, 560), it0('Personal Crew Schedule Report', 290, 560),
+    it0('01/01/2027 - 28/01/2027 (All times in Local Station)', 270, 530),
+    it0('1000001 TEST, PILOT KUL-CP-AK2Q', 17, 500),
+    ...Array.from({ length: 28 }, (_, i) => it0(`${String(i + 1).padStart(2, '0')}/01`, 20 + i * 26, 487)),
+    ...Array.from({ length: 28 }, (_, i) => it0('Day', 22 + i * 26, 478)),
+    ...column(0, ['07:00', '101', 'A08:00', 'KUL', 'SIN', 'A09:00', '[AK2A]', 'Delay', '00:10', '09:30', 'REST']),
+    ...column(1, ['SOFF']),
+    ...column(2, ['ROFF']),
+    ...column(3, ['SRST']),
+    ...column(4, ['KU6C', '21:30', '→']),
+    ...column(5, ['↓', '03:00', 'SRST']),
+    ...column(6, ['00:05', '102', '00:45', 'KUL', 'SIN', '01:45', '[AK2A]', '02:15', '20:00', '103D', '21:00', 'KUL', 'SIN', '22:00', '23:00']),
+  ]
+  const r = parseRoster(items)
+  const of = date => r.duties.filter(d => d.date === date)
+
+  it('is AirAsia, with AK flight numbers and actual times without their letter', () => {
+    expect(r.airline).toBe('AK')
+    expect(of('2027-01-01')[0].sectors.map(s => [s.flt, s.depLocal.time, s.arrLocal.time])).toEqual([['AK101', '08:00', '09:00']])
+    expect(r.issues).toEqual([])
+  })
+  it('keeps printed rest days, and reads its own day off and standby codes', () => {
+    expect(r.restDates).toEqual(['2027-01-01', '2027-01-04', '2027-01-06'])
+    expect([of('2027-01-02')[0].kind, of('2027-01-03')[0].kind, of('2027-01-05')[0].kind]).toEqual(['off', 'ro', 'standby'])
+    expect(restDay(r, '2027-01-04')).toEqual({ why: 'rostered' })
+  })
+  it('reads two duties printed in one column', () => {
+    expect(of('2027-01-07').map(d => d.sectors[0].flt)).toEqual(['AK102', 'AK103D'])
   })
 })

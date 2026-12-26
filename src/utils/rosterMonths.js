@@ -21,6 +21,7 @@ export function mergeMonths(recs) {
     period: { from: dates[0], to: dates[dates.length - 1] },
     duties: [...duties.values()].sort((a, b) => a.report.localeCompare(b.report)),
     hotels: recs.flatMap(r => r.roster.hotels ?? []),
+    restDates: recs.flatMap(r => r.roster.restDates ?? []),
   }
 }
 

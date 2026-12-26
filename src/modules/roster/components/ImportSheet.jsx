@@ -27,7 +27,7 @@ export default function ImportSheet({ results, onClose }) {
               {checks.length ? '!' : '✓'} {r.person?.name ?? res.name}
             </div>
             <div style={{ fontSize: 11, color: 'var(--cp-dim)', marginTop: 2 }}>
-              {monthLabel(r.month)} · {FORMAT_LABEL[r.format]} · {flying} flying duties · {r.duties.length} duties in all
+              {monthLabel(r.month)} · {r.airline === 'AK' ? 'AirAsia' : FORMAT_LABEL[r.format]} · {flying} flying duties · {r.duties.length} duties in all
               {res.replaced ? ' · replaced the earlier copy' : ''}
             </div>
             {unsure.length > 0 && (

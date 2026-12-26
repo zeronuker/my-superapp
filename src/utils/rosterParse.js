@@ -10,7 +10,7 @@ import { parseBatikList } from './rosterBatikList.js'
 import { parseBatikGrid } from './rosterBatikGrid.js'
 
 /** Bump when a parser changes: stored rosters are then read again from their saved PDF. */
-export const PARSER_VERSION = 7
+export const PARSER_VERSION = 8
 
 /** 'firefly' | 'batik-grid' | 'batik-list' | null, from the page's own header text. */
 export function detectRosterFormat(items) {
@@ -77,7 +77,7 @@ const NOT_READ = 'This roster could not be read. Nothing was saved and your othe
 /** items from pdfToItems -> a roster, or { error } when it cannot be read. */
 export function parseRoster(items) {
   const format = detectRosterFormat(items)
-  if (!format) return { error: 'This PDF is not a roster layout the app knows yet (Batik Air and Firefly are supported).' }
+  if (!format) return { error: 'This PDF is not a roster layout the app knows yet (Batik Air, AirAsia and Firefly are supported).' }
   try {
     const r = format === 'firefly' ? parseFirefly(items) : format === 'batik-grid' ? parseBatikGrid(items) : parseBatikList(items)
     // without its dates and duties there is nothing to file it under

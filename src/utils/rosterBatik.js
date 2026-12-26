@@ -108,11 +108,11 @@ export function chainTimes(startDate, events, fallbackTz, issues) {
 }
 
 export const KIND_OF_CODE = (code) => {
-  if (/^(OFF|OBDO)$/.test(code)) return 'off' // OBDO: day off away from base
+  if (/^(OFF|OBDO|SOFF)$/.test(code)) return 'off' // OBDO: day off away from base; SOFF: substituted day off (AirAsia)
   if (/^(LVE|AL)$/.test(code)) return 'leave'
-  if (/^RO$/.test(code)) return 'ro'
+  if (/^(RO|ROFF)$/.test(code)) return 'ro'
   if (/^AWOL$/.test(code)) return 'awol'
-  if (/^(SBY|SBD|SBK)\d?$/.test(code)) return 'standby'
+  if (/^((SBY|SBD|SBK)\d?|KU\d+C?)$/.test(code)) return 'standby' // KU..: AirAsia home standby
   if (/^(SIM|CRM|TRG|TRN|GRD|GTR|LC|CBT|REC|OPC|LPC|LOFT)\d*$/.test(code)) return 'training'
   return 'other'
 }
