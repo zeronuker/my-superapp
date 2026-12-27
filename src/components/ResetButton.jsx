@@ -81,7 +81,7 @@ export default function ResetButton({ onReset, scoped = false, hasUnsavedBriefin
               </div>
             ) : !scoped && (
               <div style={{ fontSize: 12, color: 'var(--cp-dim)', lineHeight: 1.5, marginBottom: 18 }}>
-                Clears every entered field and fetched result on this tab. Can't be undone.
+                Clears everything you entered and all results on this tab. Can't be undone.
               </div>
             )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

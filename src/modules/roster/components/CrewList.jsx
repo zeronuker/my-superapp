@@ -281,7 +281,7 @@ function Row({ rec, color, nowMs, compared, off, wide, open, onToggle, onPick, m
 
 /** A person's ⋮ menu. */
 export const crewMenu = (rec, master, { onIcs, onMakeMaster, onRemove }) => [
-  master ? { label: 'Download .ics', onClick: onIcs } : { label: 'Make master', onClick: () => onMakeMaster(rec.id) },
+  master ? { label: 'Calendar file (.ics)', onClick: onIcs } : { label: 'Make master', onClick: () => onMakeMaster(rec.id) },
   { label: 'Remove', color: 'var(--cp-red)', onClick: () => onRemove(rec.id) },
 ]
 

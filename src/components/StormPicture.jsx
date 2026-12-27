@@ -31,7 +31,7 @@ function StormDetails({ s, snap }) {
       {s.country && <Line label="COUNTRIES">{s.country}</Line>}
       {s.startMs && <Line label="STARTED">{formatSnapshotStamp(s.startMs)} · UPDATED {advisory(s)}</Line>}
       {s.closest && (
-        <Line label="CLOSEST TO ROUTE">{s.closest.routeNm.toLocaleString('en-US')} NM, STORM CENTRE AT {s.closest.label === 'NOW' ? 'THE ADVISORY TIME' : s.closest.label}</Line>
+        <Line label="CLOSEST TO ROUTE">{s.closest.routeNm.toLocaleString('en-US')} NM FROM STORM CENTRE AT {s.closest.label === 'NOW' ? 'THE ADVISORY TIME' : s.closest.label}</Line>
       )}
       {snap.airportsChecked > 0 && (
         <Line label="AIRPORTS AT RISK">
@@ -160,7 +160,7 @@ export default function StormPicture({ snap }) {
       <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.1em', color: 'var(--cp-dim)', marginTop: 8, lineHeight: 1.6 }}>
         TROPICAL CYCLONES FROM GDACS (UN / EUROPEAN COMMISSION), WITH JTWC DATA. THE COLOURED BAND SHOWS WHERE WINDS REACH 60 (GREEN), 90 (ORANGE) AND
         120 (RED) KM/H ALONG THE STORM'S TRACK, PAST AND FORECAST. THE DASHED CONE SHOWS WHERE THE CENTRE MAY GO, NOT HOW BIG THE STORM IS.
-        SOLID LINE: TRACK SO FAR; DASHED: FORECAST. ADVISORY-GRADE POSITIONS FOR AWARENESS. NOT FOR OPERATIONAL USE.
+        SOLID LINE: TRACK SO FAR; DASHED: FORECAST. POSITIONS ARE ADVISORY ONLY, FOR AWARENESS. NOT FOR OPERATIONAL USE.
       </div>
     </div>
   )

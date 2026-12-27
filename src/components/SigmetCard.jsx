@@ -50,7 +50,7 @@ export default function SigmetCard({ s, now, num }) {
           color: 'var(--cp-red)', borderRadius: 4, padding: '3px 8px', marginBottom: 6,
           fontFamily: 'var(--cb-font-mono)', fontSize: 10, fontWeight: 700, letterSpacing: '0.06em',
         }}>
-          ⚠ EXPIRED — DO NOT USE FOR PLANNING
+          ⚠ EXPIRED. DO NOT USE FOR PLANNING
         </div>
       )}
       {(altText || moveParts.length > 0) && (

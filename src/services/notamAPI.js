@@ -27,7 +27,7 @@ const Q_SUBJECT = {
   QML:  'Taxiway',
   QMT:  'Taxiway closed',
   QMS:  'Stand/apron',
-  QMU:  'Unserviceable — movement area',
+  QMU:  'Movement area unserviceable',
   QMX:  'Taxiway/apron closed',
   // Nav Aids
   QN:   'Navigation aid',
@@ -63,7 +63,7 @@ const Q_SUBJECT = {
   QLL:  'Taxiway lighting',
   // Obstacles
   QO:   'Obstacle',
-  QOB:  'Obstacle — crane/structure',
+  QOB:  'Obstacle: crane/structure',
   QOL:  'Obstacle lighting',
   // Communication / ATC
   QS:   'ATC / Services',

@@ -42,7 +42,7 @@ export default function ImportSheet({ results, onClose }) {
                 <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.1em', color: 'var(--cp-orange)', marginBottom: 3 }}>DETAILS ({checks.length})</div>
                 {checks.map((c, k) => (
                   <div key={k} style={{ fontFamily: 'var(--cb-font-body)', fontSize: 11, color: 'var(--cp-txt)', padding: '2px 0' }}>
-                    {c.raw && <span style={{ fontFamily: mono, color: 'var(--cp-dim)' }}>{c.raw} — </span>}{c.reason}
+                    {c.raw && <span style={{ fontFamily: mono, color: 'var(--cp-dim)' }}>{c.raw} · </span>}{c.reason}
                   </div>
                 ))}
               </div>

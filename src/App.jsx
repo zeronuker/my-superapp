@@ -476,7 +476,7 @@ export default function App() {
       {/* ── Offline banner ───────────────────────────────────────────── */}
       {offlinePresence.mounted && (
         <div className={`cp-offline-banner cp-pill-in${offlinePresence.closing ? ' is-closing' : ''}`}>
-          ⊘ OFFLINE — SHOWING CACHED DATA
+          ⊘ OFFLINE · SHOWING LAST FETCHED DATA
         </div>
       )}
 

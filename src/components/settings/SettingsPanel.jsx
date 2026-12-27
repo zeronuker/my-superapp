@@ -187,7 +187,7 @@ export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClo
             </SettingsRow>
           </SettingsSection>
 
-          <SettingsSection title="Qiblat & solat">
+          <SettingsSection title="Qiblat & Solat">
             <Suspense fallback={<TabLoading compact />}>
               <PrayerSettings />
             </Suspense>

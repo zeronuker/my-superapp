@@ -620,7 +620,7 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
           fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.03em', textTransform: 'uppercase',
           color: 'var(--cp-yellow)',
         }}>
-          Offline — map frozen
+          Offline: map frozen
         </div>
       )}
 
@@ -662,7 +662,7 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
             fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.03em', textTransform: 'uppercase',
             color: 'var(--cp-yellow)',
           }}>
-            Offline — saved snapshot
+            Offline: saved map
           </div>
         </div>
       )}

@@ -313,7 +313,7 @@ export default function WindyRouteMap({ markers, isOffline }) {
                 key={l.id}
                 onClick={() => !isOffline && setLayer(l.id)}
                 disabled={isOffline}
-                title={isOffline ? 'Offline — showing last loaded view' : undefined}
+                title={isOffline ? 'Offline: showing last loaded view' : undefined}
                 style={{
                   fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.03em', textTransform: 'uppercase',
                   color: layer === l.id ? '#e8ecf5' : '#7c87a3', background: layer === l.id ? 'var(--cp-bg3)' : 'transparent',
@@ -332,7 +332,7 @@ export default function WindyRouteMap({ markers, isOffline }) {
               fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.03em', textTransform: 'uppercase',
               color: 'var(--cp-yellow)',
             }}>
-              Offline — showing last loaded view
+              Offline: showing last loaded view
             </div>
           )}
 

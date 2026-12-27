@@ -200,7 +200,7 @@ export async function renderBriefingPdf(model, { orientation = 'portrait', theme
       T(s.fir, cx, y + 4.6, { size: 5.6, color: P.dim })
       T(s.time, x + w - 3, y + 4.6, { size: 5.4, color: P.dim, align: 'right', cs: 0.1 })
       let yy = y + 8.2
-      if (s.expired) { T('EXPIRED — DO NOT USE FOR PLANNING', x + 4, yy, { size: 5.8, bold: true, color: P.red, cs: 0.1 }); yy += 3.6 }
+      if (s.expired) { T('EXPIRED. DO NOT USE FOR PLANNING', x + 4, yy, { size: 5.8, bold: true, color: P.red, cs: 0.1 }); yy += 3.6 }
       if (s.line) { T(s.line, x + 4, yy, { size: 6.6 }); yy += 3.8 } else yy -= 3.2
       TL(rawLines, x + 4, yy + 3.9, 2.6, { size: 5.7, color: P.dim })
     } }
@@ -462,15 +462,15 @@ export async function renderBriefingPdf(model, { orientation = 'portrait', theme
   // 6 ── SIGMETs
   if (model.sigmets) {
     heading('SIGMETs', model.sigmets.length, true)
-    section('Sigmets — Route Firs', SEC.sigmet, model.sigmets, sigmetCard, 1)
+    section('Sigmets · Route FIRs', SEC.sigmet, model.sigmets, sigmetCard, 1)
   }
   // 7 ── NOTAMs
   const nt = model.notams
   if (nt) {
     heading('NOTAMs', nt.total, true)
     const groups = ls => ls.map(l => ({ head: w => notamHeader(w, l), entries: l.notams.map(n => w => notamEntries(w, n)) }))
-    if (nt.airports.length) stack('Notams — Airports', SEC.notam, groups(nt.airports))
-    if (nt.firs.length) stack('Notams — Route Firs', SEC.notam, groups(nt.firs))
+    if (nt.airports.length) stack('Notams · Airports', SEC.notam, groups(nt.airports))
+    if (nt.firs.length) stack('Notams · Route FIRs', SEC.notam, groups(nt.firs))
   }
 
   // ── paginate ─────────────────────────────────────────────────────────────

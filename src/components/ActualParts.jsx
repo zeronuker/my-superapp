@@ -197,7 +197,7 @@ export function ActualBanner({ actual, busy, note, canAttach, onAttach, readOnly
           </>
         ) : (
           <>
-            <span style={small}><b style={{ color: 'var(--cp-txt)', fontWeight: 500 }}>No actual data yet.</b> {readOnly ? 'This cloud copy has none.' : 'Run the CVR bookmark after the flight, then tap ATTACH.'}</span>
+            <span style={small}><b style={{ color: 'var(--cp-txt)', fontWeight: 500 }}>No actual data yet.</b> {readOnly ? 'This cloud copy has none.' : 'Run the SuperApp OFP bookmark after the flight, then tap ATTACH.'}</span>
             {canAttach && <button type="button" className="cp-btn" onClick={onAttach} style={btn}>+ ATTACH FROM CVR</button>}
           </>
         )}

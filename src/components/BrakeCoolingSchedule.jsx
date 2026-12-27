@@ -34,7 +34,7 @@ const EVENTS = [
 const ZONE_INFO = {
   none:              { label: '✓ No Wait Required', color: 'var(--cp-green)' },
   noSpecialProcedure:{ label: '✓ No Special Procedure Required', color: 'var(--cp-green)' },
-  caution:           { label: '⚠ Caution — Fuse Plugs May Melt', color: 'var(--cp-yellow)' },
+  caution:           { label: '⚠ Caution: Fuse Plugs May Melt', color: 'var(--cp-yellow)' },
   fusePlugMelt:      { label: '⚠ Fuse Plug Melt Zone', color: 'var(--cp-red)' },
 }
 
@@ -143,7 +143,7 @@ const BrakeCoolingSchedule = forwardRef(function BrakeCoolingSchedule(props, ref
 
       <div className="b737-inputs">
       <div>
-        <SectionHeader title={`Step ${stepAircraft} — Aircraft`} />
+        <SectionHeader title={`Step ${stepAircraft} · Aircraft`} />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {Object.entries(lookupTables).map(([key, ac]) => (
             <ChoiceBtn key={key} active={bc.aircraft === key} onClick={() => setBrakeCoolingAircraft(key)}>
@@ -155,7 +155,7 @@ const BrakeCoolingSchedule = forwardRef(function BrakeCoolingSchedule(props, ref
 
       {isNG && (
         <div>
-          <SectionHeader title={`Step ${stepBrakeType} — Brake Type`} />
+          <SectionHeader title={`Step ${stepBrakeType} · Brake Type`} />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <ChoiceBtn active={bc.brakeType === 'steel'} onClick={() => setBrakeCoolingField({ brakeType: 'steel' })}>
               Category C · Steel
@@ -168,7 +168,7 @@ const BrakeCoolingSchedule = forwardRef(function BrakeCoolingSchedule(props, ref
       )}
 
       <div>
-        <SectionHeader title={`Step ${stepMode} — Mode`} />
+        <SectionHeader title={`Step ${stepMode} · Mode`} />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <ChoiceBtn active={bc.mode === 'single'} onClick={() => setBrakeCoolingField({ mode: 'single' })}>
             Single Event
@@ -182,7 +182,7 @@ const BrakeCoolingSchedule = forwardRef(function BrakeCoolingSchedule(props, ref
       {tables && (
         <>
           <div>
-            <SectionHeader title={`Step ${stepConditions} — Conditions`} />
+            <SectionHeader title={`Step ${stepConditions} · Conditions`} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16, marginBottom: 16, alignItems: 'end' }}>
               <div>
                 <div className="cp-label" style={{ marginBottom: 6 }}>Aircraft Weight</div>
@@ -278,7 +278,7 @@ const BrakeCoolingSchedule = forwardRef(function BrakeCoolingSchedule(props, ref
                     type="number" inputMode="decimal"
                     value={bc.residualEnergy}
                     onChange={e => setBrakeCoolingField({ residualEnergy: e.target.value })}
-                    placeholder="e.g. 0 — from a prior stop"
+                    placeholder="From a prior stop, e.g. 0"
                     className="cp-input"
                   />
                 </div>
@@ -325,7 +325,7 @@ const BrakeCoolingSchedule = forwardRef(function BrakeCoolingSchedule(props, ref
                 fontSize: 12,
                 letterSpacing: '0.06em',
               }}>
-                ⚠ No published data for this combination of inputs — outside the table's range
+                ⚠ No published data for this combination of inputs: outside the table's range
                 (weight, OAT, altitude or brakes-on speed). Check your entries against the source manual.
               </div>
             ) : (

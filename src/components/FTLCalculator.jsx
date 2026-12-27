@@ -88,7 +88,7 @@ function PicDiscretionTable({ picRef, picEmployerNote, caamNotes, tz }) {
                   <td colSpan={2} rowSpan={3} style={{ verticalAlign: 'middle', padding: '4px 0 4px 10px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(248,113,113,0.12)', border: '1px solid var(--cp-red)', borderRadius: 4, padding: '6px 10px', fontSize: 9.5, color: 'var(--cp-red)', lineHeight: 1.35 }}>
                       <span>⚠</span>
-                      <span>Preceding rest was reduced — any extension above must be reported to both the employer (Discretion Report Form) and CAAM, regardless of duration (Ch. 2.15.3 / 2.15.4)</span>
+                      <span>Preceding rest was reduced. Any extension above must be reported to both the employer (Discretion Report Form) and CAAM, regardless of duration (Ch. 2.15.3 / 2.15.4)</span>
                     </div>
                   </td>
                 </tr>
@@ -397,7 +397,7 @@ export default function FTLCalculator() {
               <Seg
                 options={[
                   { value: 'aeroplane', label: 'AEROPLANE' },
-                  { value: 'helicopter', label: 'HELICOPTER', disabled: true, disabledTitle: 'Helicopter FTL not yet implemented — aeroplane tables only' },
+                  { value: 'helicopter', label: 'HELICOPTER', disabled: true, disabledTitle: 'Helicopter FTL is not available yet. Aeroplane tables only' },
                 ]}
                 value={aircraft} onChange={v => setFTLField({ aircraft: v })}
               />
@@ -418,11 +418,11 @@ export default function FTLCalculator() {
                 </Row>
               )}
             </Collapse>
-            <Row label="ACCLIMATISED" note={effectiveCrew === 'single' ? 'CAD 1901 defines no Not-Acclimatised table for single-pilot ops' : undefined}>
+            <Row label="ACCLIMATISED" note={effectiveCrew === 'single' ? 'CAD 1901 has no Not-Acclimatised table for single-pilot ops' : undefined}>
               <Seg
                 options={[
                   { value: true, label: 'YES' },
-                  { value: false, label: 'NO', disabled: effectiveCrew === 'single', disabledTitle: 'No Not-Acclimatised table exists for single-pilot ops in CAD 1901' },
+                  { value: false, label: 'NO', disabled: effectiveCrew === 'single', disabledTitle: 'CAD 1901 has no Not-Acclimatised table for single-pilot ops' },
                 ]}
                 value={acclimatised} onChange={v => setFTLField({ acclimatised: v })}
               />
@@ -433,8 +433,8 @@ export default function FTLCalculator() {
           <Section title="FLIGHT DETAILS">
             <Row label="REPORT TIME"
               note={
-                airportStandbyPending ? 'Optional while on airport standby — MAX FDP is based on standby start until you\'re called out (Ch. 2.9.2)' :
-                positioning ? 'Not required while positioning — FDP commences at the positioning report time instead (Ch. 2.8.1)' :
+                airportStandbyPending ? 'Optional while on airport standby. MAX FDP is based on standby start until you\'re called out (Ch. 2.9.2)' :
+                positioning ? 'Not required while positioning. FDP commences at the positioning report time instead (Ch. 2.8.1)' :
                 undefined
               }>
               <input
@@ -448,7 +448,7 @@ export default function FTLCalculator() {
             </Row>
             <Collapse open={crewCat === 'cabin'}>
               {crewCat === 'cabin' && (
-                <Row label="CABIN REPORTS SEPARATELY" note={diffCabinTime ? 'Enter the flight crew\'s report time in REPORT TIME above (sets the FDP limit) and your own report time here (starts your FDP clock) — Ch. 2.21.2a' : undefined}>
+                <Row label="CABIN REPORTS SEPARATELY" note={diffCabinTime ? 'Enter the flight crew\'s report time in REPORT TIME above (sets the FDP limit) and your own report time here (starts your FDP clock). See Ch. 2.21.2a' : undefined}>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                     <Seg
                       options={[{ value: false, label: 'NO' }, { value: true, label: 'YES' }]}
@@ -517,7 +517,7 @@ export default function FTLCalculator() {
                       onBlur={e => { const m = parseOffset(e.target.value); if (m != null) setFTLField({ stationOffset: fmtOffset(m) }) }}
                     />
                   </Row>
-                  <Row label="WHERE YOU ARE NOW" note="Conversion only — read off your EFB or phone clock">
+                  <Row label="WHERE YOU ARE NOW" note="For conversion only. Read it off your EFB or phone clock">
                     <UtcOffsetInput value={hereOffset}
                       onChange={e => setFTLField({ hereOffset: e.target.value })}
                       onBlur={e => { const m = parseOffset(e.target.value); if (m != null) setFTLField({ hereOffset: fmtOffset(m) }) }}
@@ -536,7 +536,7 @@ export default function FTLCalculator() {
           }>
             <Collapse open={delayedReporting}>
             {delayedReporting && (
-              <Row label="ACTUAL REPORT TIME" note="REPORT TIME above is treated as the original/planned time (Ch. 2.7.1)">
+              <Row label="ACTUAL REPORT TIME" note="REPORT TIME above is the original/planned time (Ch. 2.7.1)">
                 <input type="text" value={actualReportTime} placeholder="HH:MM"
                   inputMode="numeric" pattern="[0-9]*"
                   onChange={e => setFTLField({ actualReportTime: e.target.value })}
@@ -546,7 +546,7 @@ export default function FTLCalculator() {
               </Row>
             )}
             {delayMins != null && delayMins >= 10 * 60 && delayMins <= 12 * 60 && (
-              <Row label="UNDISTURBED UNTIL NEW REPORT" note="Not contacted again by the operator until the new report time — the delay counts as rest (Ch. 2.7.2)">
+              <Row label="UNDISTURBED UNTIL NEW REPORT" note="Not contacted again by the operator until the new report time, so the delay counts as rest (Ch. 2.7.2)">
                 <Seg options={[{ value: false, label: 'NO' }, { value: true, label: 'YES' }]}
                   value={!!delayUndisturbed} onChange={v => setFTLField({ delayUndisturbed: v })} />
               </Row>
@@ -579,7 +579,7 @@ export default function FTLCalculator() {
             <Section title="PRECEDING REST">
               <Row
                 label="REST DURATION"
-                note="Rest period before this duty — selects Table B row (Ch. 2.10)"
+                note="Rest period before this duty. It selects the Table B row (Ch. 2.10)"
               >
                 <input type="text" placeholder="H:MM/HHMM"
                   inputMode="numeric" pattern="[0-9]*"
@@ -617,7 +617,7 @@ export default function FTLCalculator() {
                   />
                 </Row>
                 <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10, color: 'var(--cp-dim)', lineHeight: 1.6, paddingBottom: 4 }}>
-                  Called out and then delayed? Enter the actual report time as REPORT TIME — standby Case A/B applies (Ch. 2.9.3)
+                  Called out and then delayed? Enter the actual report time as REPORT TIME. Standby Case A/B applies (Ch. 2.9.3)
                 </div>
                 <Row label="LOCATION">
                   <Seg
@@ -627,11 +627,11 @@ export default function FTLCalculator() {
                 </Row>
                 <Collapse open={standbyLocation === 'airport'}>
                   <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10, color: 'var(--cp-dim)', lineHeight: 1.6, paddingBottom: 4 }}>
-                    Immediate readiness — FDP based on standby start time, unless the actual FDP starts in a more limiting time band (Ch. 2.9.1, 2.9.2)
+                    Immediate readiness: FDP is based on standby start time, unless the actual FDP starts in a more limiting time band (Ch. 2.9.1, 2.9.2)
                   </div>
                 </Collapse>
                 <Collapse open={standbyLocation === 'home'}>
-                  <Row label="SHORT NOTICE" note="≤2h notice, standby during 2200–0800 — skips standby-start band (Ch. 2.9.1 exception)">
+                  <Row label="SHORT NOTICE" note="≤2h notice, standby during 2200–0800. Skips the standby-start band (Ch. 2.9.1 exception)">
                     <Seg
                       options={[{ value: false, label: 'NO' }, { value: true, label: 'YES' }]}
                       value={homeShortNotice} onChange={v => setFTLField({ homeShortNotice: v })}
@@ -685,10 +685,10 @@ export default function FTLCalculator() {
             <Collapse open={reducedRest}>
               {reducedRest && (
                 <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 10, color: 'var(--cp-orange)', lineHeight: 1.6, paddingBottom: 4 }}>
-                  Was the rest before this duty reduced in any way — away from base (Ch. 2.14.3), by crew
+                  Was the rest before this duty reduced in any way: away from base (Ch. 2.14.3), by crew
                   discretion at home base (Ch. 2.14.4) or by PIC discretion (Ch. 2.16)? If so: split duty
                   is not permitted (Ch. 2.13.4), and PIC discretion below is restricted to immediately before
-                  the last sector, exceptional circumstances only (Ch. 2.15.3) — reportable to CAAM regardless
+                  the last sector, exceptional circumstances only (Ch. 2.15.3). It is reportable to CAAM regardless
                   of duration (Ch. 2.15.4).
                 </div>
               )}
@@ -707,7 +707,7 @@ export default function FTLCalculator() {
               </div>
             )}
             {splitDuty && !reducedRest && positioning && (
-              <Row label="POSITIONING COUNTED AS SECTOR" note="Split duty needs 2+ sectors — positioning can be one of them (Ch. 2.8.2, 2.13.1)">
+              <Row label="POSITIONING COUNTED AS SECTOR" note="Split duty needs 2+ sectors. Positioning can be one of them (Ch. 2.8.2, 2.13.1)">
                 <Seg options={[{ value: true, label: 'YES' }, { value: false, label: 'NO' }]}
                   value={splitPosSector !== false} onChange={v => setFTLField({ splitPosSector: v })} />
               </Row>
@@ -751,12 +751,12 @@ export default function FTLCalculator() {
                 )}
                 <Row label="ACTUAL FDP END TIME" stacked note={
                   !tzConvert
-                    ? "Enter actual end of duty and any extension will be calculated automatically. Different time zone? Turn on Timezone Conversion above."
+                    ? "Enter your actual end of duty to work out any extension. Different time zone? Turn on Timezone Conversion above."
                     : !tzOffsets
-                    ? 'Enter both UTC offsets above to switch frames'
+                    ? 'Enter both UTC offsets above to switch between station and local time'
                     : picEndMode === 'station'
-                    ? `Station-local (UTC${fmtOffset(tzOffsets.stOff)}) — e.g. actual on-blocks`
-                    : `Your local time (UTC${fmtOffset(tzOffsets.hereOff)}) — converts automatically`
+                    ? `Station time (UTC${fmtOffset(tzOffsets.stOff)}), e.g. actual on-blocks`
+                    : `Your local time (UTC${fmtOffset(tzOffsets.hereOff)}). Converts automatically`
                 } header={tzConvert && tzOffsets && (
                   <div style={{
                     display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0,
@@ -814,8 +814,8 @@ export default function FTLCalculator() {
                         ? convertClock(n, tzOffsets.hereOff, tzOffsets.stOff)
                         : convertClock(n, tzOffsets.stOff, tzOffsets.hereOff)
                       const otherLabel = picEndMode === 'local'
-                        ? `station-local (UTC${fmtOffset(tzOffsets.stOff)})`
-                        : `your local (UTC${fmtOffset(tzOffsets.hereOff)})`
+                        ? `station time (UTC${fmtOffset(tzOffsets.stOff)})`
+                        : `your local time (UTC${fmtOffset(tzOffsets.hereOff)})`
                       return (
                         <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 11, color: 'var(--cp-acc2)', marginTop: 6, letterSpacing: '0.03em' }}>
                           = {time} {otherLabel}
@@ -883,7 +883,7 @@ export default function FTLCalculator() {
                   <div className="cp-label" style={{ marginBottom: 6 }}>FDP EXPIRES</div>
                   {result.pending ? (
                     <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 16, fontWeight: 600, color: 'var(--cp-orange)', lineHeight: 1.4 }}>
-                      PENDING — enter report time once called out
+                      PENDING: enter report time once called out
                     </div>
                   ) : hasExtension ? (
                     <CompareTiles
@@ -949,7 +949,7 @@ export default function FTLCalculator() {
                     )}
                     {result.breakdown.ifrExtension > 0 && (
                       <tr>
-                        <td style={{ color: 'var(--cp-dim)', padding: '3px 0', fontSize: 11 }}>IFR extension Ch. 2.12</td>
+                        <td style={{ color: 'var(--cp-dim)', padding: '3px 0', fontSize: 11 }}>In-flight relief Ch. 2.12</td>
                         <td style={{ textAlign: 'right', color: 'var(--cp-green)' }}>+{fmtDur(result.breakdown.ifrExtension)}</td>
                       </tr>
                     )}

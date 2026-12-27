@@ -18,7 +18,7 @@ import { toggleFavourite, MAX_FAVOURITES } from '../utils/favourites'
 // to appear. `iconId` points at a representative member so image icon sets reuse that tool's artwork
 // for the group header.
 export const NAV_GROUPS = [
-  { id: 'calc', label: 'CALCULATOR(s)', icon: '🔢',  iconId: 'calculator', members: ['calculator', 'convert', 'interpolation'] },
+  { id: 'calc', label: 'CALCULATORS', icon: '🔢',  iconId: 'calculator', members: ['calculator', 'convert', 'interpolation'] },
   { id: 'avdata', label: 'FLIGHT DATA', icon: '🗃️', iconId: 'metartaf', members: ['metartaf', 'notam', 'sigmet', 'briefing', 'satellite', 'gatefinder'] },
   { id: 'avops',  label: 'FLIGHT OPERATIONS', icon: '📡', iconId: 'flight',   members: ['ftl', 'b737perf', 'dutylog', 'roster'] },
   { id: 'misc', label: 'MISCELLANEOUS', icon: '🧰',  iconId: 'worldtime',  members: ['currency', 'worldtime', 'prayer'] },

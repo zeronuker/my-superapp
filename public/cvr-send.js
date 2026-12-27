@@ -758,9 +758,9 @@
     const tiles = h('div', 'tiles')
     const tile = (cls, label, value) => { const t = h('div', 'tile ' + cls), b = h('b'); t.append(b, h('span', '', label)); tiles.appendChild(t); count(b, value) }
     tile('g', cfg.dry ? 'READ' : 'SENT', cfg.dry ? n.dry : n.sent)
-    tile('', 'HAVE IT', n.skip)
+    tile('', 'ON FILE', n.skip)
     tile(n.fail ? 'r' : '', 'FAILED', n.fail)
-    const note = h('div', 'note', (cfg.dry ? 'Dry run: nothing was sent to SuperApp.' : (ex.e ? 'Actual data was not sent: ' + ex.e.message.replace(/[.\s]+$/, '') + '.' : `Actual data sent: ${ex.r.flights} flights in ${cfg.since ? 'the' : 'this month\'s'} reports, ${inExport} of yours.`) + (dutyErr ? ' Duty times were not sent: ' + dutyErr.message.replace(/[.\s]+$/, '') + '.' : ` Duty times read for ${duties.length} of ${flights.length} flights.`) + (cfg.since ? ' Open SuperApp, then Saved Briefings, then UPDATE ALL.' : ' Open SuperApp, then add the OFP from CVR to a saved briefing.')) + (n.fail ? ' Retry the failed ones.' : ''))
+    const note = h('div', 'note', (cfg.dry ? 'Dry run: nothing was sent to SuperApp.' : (ex.e ? 'Actual data was not sent: ' + ex.e.message.replace(/[.\s]+$/, '') + '.' : `Actual data sent: ${ex.r.flights} flights in ${cfg.since ? 'the' : 'this month\'s'} reports, ${inExport} of yours.`) + (dutyErr ? ' Duty times were not sent: ' + dutyErr.message.replace(/[.\s]+$/, '') + '.' : ` Duty times read for ${duties.length} of ${flights.length} flights.`) + (cfg.since ? ' Open SuperApp, then add the OFP from CVR to a saved briefing.' : ' Open SuperApp, then add the OFP from CVR to a saved briefing.')) + (n.fail ? ' Retry the failed ones.' : ''))
     // Any failure keeps the panel open (RETRY FAILED + CLOSE); otherwise it closes itself after 5 s.
     sum.append(tiles, note, acts(...(n.fail ? [btn('RETRY FAILED', '', start), btn('CLOSE', 'pri', dismiss)] : [countdownClose()])))
     foot.replaceChildren(sum)

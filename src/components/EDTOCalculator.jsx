@@ -148,7 +148,7 @@ const EDTOCalculator = forwardRef(function EDTOCalculator(props, ref) {
           </>
         )}
         {interp.clamped && (
-          <div style={{ color: 'var(--cp-yellow)', fontSize: 11, marginBottom: 4 }}>⚠ ISA outside table range — clamped</div>
+          <div style={{ color: 'var(--cp-yellow)', fontSize: 11, marginBottom: 4 }}>⚠ ISA outside table range. Using the table limit</div>
         )}
         {edto.antiIce !== 'none' && penalty !== 0 && (
           <>
@@ -189,7 +189,7 @@ const EDTOCalculator = forwardRef(function EDTOCalculator(props, ref) {
       <div className="b737-inputs">
       {/* Step 1 */}
       <div>
-        <SectionHeader title="Step 1 — Aircraft" />
+        <SectionHeader title="Step 1 · Aircraft" />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {Object.entries(lookupTables).map(([key, ac]) => (
             <ChoiceBtn key={key} active={edto.aircraft === key} onClick={() => setEDTOAircraft(key)}>
@@ -202,7 +202,7 @@ const EDTOCalculator = forwardRef(function EDTOCalculator(props, ref) {
       {/* Step 2 */}
       {aircraft && (
         <div>
-          <SectionHeader title="Step 2 — Engine Variant" />
+          <SectionHeader title="Step 2 · Engine Variant" />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {variants.map(([key, variant]) => (
               <ChoiceBtn key={key} active={edto.variant === key} onClick={() => setEDTOVariant(key)}>
@@ -217,7 +217,7 @@ const EDTOCalculator = forwardRef(function EDTOCalculator(props, ref) {
       {currentVariant && (
         <>
           <div>
-            <SectionHeader title="Step 3 — Weight & Temperature" />
+            <SectionHeader title="Step 3 · Weight & Temperature" />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
               <div>
                 <div className="cp-label" style={{ marginBottom: 6 }}>Aircraft Weight</div>
@@ -236,7 +236,7 @@ const EDTOCalculator = forwardRef(function EDTOCalculator(props, ref) {
                     if (parsed) {
                       setWeightDisplay(formatWeightDisplay(parsed.kg))
                       setEDTOWeight(String(parsed.kg))
-                      setWeightWarning(parsed.capped ? '⚠ Weight exceeds table max — capped at 85,000 kg' : '')
+                      setWeightWarning(parsed.capped ? '⚠ Weight is over the table maximum. Using 85,000 kg' : '')
                     } else {
                       setWeightDisplay('')
                       setEDTOWeight('')

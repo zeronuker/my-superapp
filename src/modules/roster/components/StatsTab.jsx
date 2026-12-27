@@ -155,7 +155,7 @@ export default function StatsTab({ rec, nowMs, wide }) {
           <Ring days={s.days} />
         </Panel>
 
-        <Panel label="All the numbers" title={s.printedMismatch.length ? <span style={{ color: 'var(--cp-orange)' }}>These don’t quite match your roster.</span> : <>Your month, by the numbers.</>}>
+        <Panel label="All the numbers" title={s.printedMismatch.length ? <span style={{ color: 'var(--cp-orange)' }}>These don’t quite match your roster.</span> : <>Totals for this month.</>}>
           <div style={{ ...two, gap: 4 }}>
             <Tile label="DUTY HOURS" value={minToHm(s.dutyMin)} />
             <Tile label="SECTORS" value={s.sectors} sub={`over ${s.flightDuties} duties`} />
@@ -183,7 +183,7 @@ export default function StatsTab({ rec, nowMs, wide }) {
           </div>
         </Panel>
 
-        <Panel label="Places visited" title={places.length ? <><Hi>{s.airports}</Hi> airports{s.countries > 0 && <>, and {s.countries} {s.countries === 1 ? 'country' : 'countries'} outside {places[0].home ? places[0].country : 'home'}</>}.</> : <>Nowhere this month.</>}>
+        <Panel label="Places visited" title={places.length ? <><Hi>{s.airports}</Hi> airports{s.countries > 0 && <>, and {s.countries} {s.countries === 1 ? 'country' : 'countries'} outside {places[0].home ? places[0].country : 'home'}</>}.</> : <>No airports this month.</>}>
           {places.map(p => (
             <div key={p.country} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '6px 0', borderBottom: '1px solid var(--cp-border)', fontFamily: 'var(--cb-font-mono)', fontSize: 11, color: 'var(--cp-txt)' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>

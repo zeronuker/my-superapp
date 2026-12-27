@@ -9,7 +9,7 @@ export default function SnapshotBanner({ at }) {
     }}>
       SAVED BRIEFING SNAPSHOT
       <span style={{ color: 'var(--cp-dim)', fontWeight: 400 }}>
-        {' '}· DATA AS OF {new Date(at).toUTCString().toUpperCase()} · MAY BE OUTDATED — fetch to refresh
+        {' '}· DATA AS OF {new Date(at).toUTCString().toUpperCase()} · MAY BE OUTDATED. Fetch to refresh
       </span>
     </div>
   )

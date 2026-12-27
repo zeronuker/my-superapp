@@ -522,7 +522,7 @@ export default function RosterModule() {
           <div style={{ fontFamily: 'var(--cb-font-display)', fontSize: 20, fontWeight: 700, letterSpacing: '0.06em', margin: '12px 0 8px', background: 'var(--cb-grad)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>NO ROSTER YET</div>
           <div style={{ fontFamily: body, fontSize: 12, color: 'var(--cp-dim)', lineHeight: 1.6, marginBottom: 16, maxWidth: 460, marginLeft: 'auto', marginRight: 'auto' }}>
             Import your own roster PDF first: it becomes the master. Then add rosters other crew sent you to see who is free when, and what each person is doing now.
-            Supported: Batik Air (list and calendar layouts) and Firefly. The PDFs are read on this device only.
+            Supported: Batik Air (list and calendar layouts), AirAsia and Firefly. The PDFs are read on this device only.
           </div>
           <button onClick={() => fileRef.current?.click()} disabled={busy} className="cp-btn cp-primary" style={{ letterSpacing: '0.1em' }}>
             {busy ? 'READING…' : '+ IMPORT ROSTER PDF'}

@@ -116,7 +116,7 @@ export function convertClock(hhmm, stationOffMin, hereOffMin) {
 function resolveEffSectors({ sectors, crewType, acclimatised, isCabinCrew, ifr, longRange, longestSectorStr }, notes, pendingNotes) {
   let effSectors = sectors
   if (longRange && crewType === '2crew' && !isCabinCrew && ifr) {
-    notes.push('Long range limits not applied — in-flight relief means an additional pilot is carried (Ch. 2.11.2)')
+    notes.push('Long range limits not applied: in-flight relief means an additional pilot is carried (Ch. 2.11.2)')
   } else if (longRange && crewType === '2crew' && !isCabinCrew) {
     const lsMins = parseDur(longestSectorStr)
     if (lsMins == null) {
@@ -125,7 +125,7 @@ function resolveEffSectors({ sectors, crewType, acclimatised, isCabinCrew, ifr, 
       if (!acclimatised && lsMins > 11 * 60) return null
       const add = acclimatised ? (lsMins > 11 * 60 ? 4 : lsMins > 9 * 60 ? 3 : 2) : 4
       effSectors = (sectors - 1) + add
-      notes.push(`Long range Ch. 2.11: longest sector counts as ${add} → effective ${effSectors} sector(s)`)
+      notes.push(`Long range Ch. 2.11: longest sector counts as ${add}, so ${effSectors} effective sectors`)
     }
   }
   return effSectors
@@ -197,7 +197,7 @@ export function computeFTL({
   }
   if (positioningCountsAsSector) {
     effSectors += 1
-    notes.push('Positioning leg counted as a sector — required when claiming split duty after positioning (Ch. 2.8.2)')
+    notes.push('Positioning leg counted as a sector. This is required when claiming split duty after positioning (Ch. 2.8.2)')
   }
 
   // Airport standby (Ch. 2.9.2): the allowable FDP duration is a pure lookup
@@ -214,7 +214,7 @@ export function computeFTL({
     const cabinAllowance  = isCabinCrew ? 60 : 0
     const fdp = baseFDP + cabinAllowance
 
-    pendingNotes.push('Airport standby — FDP based on standby start time (Ch. 2.9.2). Enter report time once called out for FDP expiry and standby Case A/B.')
+    pendingNotes.push('Airport standby: FDP based on standby start time (Ch. 2.9.2). Enter report time once called out for FDP expiry and standby Case A/B.')
 
     return {
       ok: true,
@@ -273,7 +273,7 @@ export function computeFTL({
         // time is a rest period, so the FDP is simply the new report time's.
         bandTime   = actualReportTime
         clockStart = actualReportTime
-        notes.push(`Delay ≥10h, undisturbed: elapsed time counts as rest — FDP calculated from the new report time ${actualReportTime} (Ch. 2.7.2)`)
+        notes.push(`Delay ≥10h, undisturbed: elapsed time counts as rest, so FDP is calculated from the new report time ${actualReportTime} (Ch. 2.7.2)`)
       } else if (delayMins < 4 * 60) {
         // Delay <4h: band stays on the original report time; clock starts at the actual report time.
         clockStart = actualReportTime
@@ -319,14 +319,14 @@ export function computeFTL({
   const usesTimeBand = crewType === 'single' || acclimatised
   if (standby && standbyStart && usesTimeBand) {
     if (standbyLocation !== 'airport' && homeShortNotice) {
-      notes.push('Home standby, ≤2h notice (2200–0800) — standby-start band not applied (Ch. 2.9.1 exception)')
+      notes.push('Home standby, ≤2h notice (2200–0800): standby-start band not applied (Ch. 2.9.1 exception)')
     } else {
       const fdpFromStandbyBand = lookupFDP(standbyStart, effSectors, crewType, acclimatised, precedingRestH)
       if (fdpFromStandbyBand != null && fdpFromStandbyBand > baseFDP) {
-        notes.push('Actual FDP start is in a more limiting time band than standby start — that FDP limit applies (Ch. 2.9.1)')
+        notes.push('Actual FDP start is in a more limiting time band than standby start, so that FDP limit applies (Ch. 2.9.1)')
       } else if (fdpFromStandbyBand != null) {
         if (fdpFromStandbyBand < baseFDP) {
-          notes.push('Standby-start time band is more limiting than report-time band — FDP based on standby start (Ch. 2.9.1)')
+          notes.push('Standby-start time band is more limiting than report-time band, so FDP is based on standby start (Ch. 2.9.1)')
         }
         baseFDP   = fdpFromStandbyBand
         bandLabel = getBandLabelForResult(standbyStart, crewType, acclimatised, precedingRestH)
@@ -361,9 +361,9 @@ export function computeFTL({
   if (ifr && crewType === '2crew') {
     const restMins = parseDur(ifrRestStr)
     if (!restMins) {
-      pendingNotes.push('IFR: enter rest period duration')
+      pendingNotes.push('In-flight relief: enter rest period duration')
     } else if (restMins < 3 * 60) {
-      notes.push('IFR rest <3h: no extension applies (Ch. 2.12.3)')
+      notes.push('In-flight relief rest <3h: no extension applies (Ch. 2.12.3)')
     } else {
       ifrCap = ifrType === 'bunk'
         ? (isCabinCrew ? 19 * 60 : 18 * 60)
@@ -422,15 +422,15 @@ export function computeFTL({
       // early — no discretion used (Ch. 2.15.1: what actually happens).
       if (picExtension > 12 * 60) {
         picExtension = 0
-        notes.push('Finished within allowable FDP — no discretion used (Ch. 2.15.1)')
+        notes.push('Finished within allowable FDP, so no discretion used (Ch. 2.15.1)')
       }
       if (reducedPrecedingRest && sectors > 1 && !picBeforeLastSector && picExtension > 0) {
         errors.push('PIC discretion after a reduced rest may only be exercised immediately before the last sector (Ch. 2.15.3)')
       }
       if (picExtension > picCap) {
         errors.push(picCap === 3 * 60
-          ? 'Extension over 3:00 — only permitted in an emergency (Ch. 2.15.1 Note 1)'
-          : 'Extension over 2:00 before a non-final sector — exceeds the Ch. 2.15.2 limit')
+          ? 'Extension over 3:00 is only permitted in an emergency (Ch. 2.15.1 Note 1)'
+          : 'Extension over 2:00 before a non-final sector exceeds the Ch. 2.15.2 limit')
       }
       // Any extension at all must be reported to the employer (Ch. 2.15.4,
       // first sentence) — CAAM submission is a separate, higher bar that only
@@ -441,13 +441,13 @@ export function computeFTL({
         picEmployerNote = 'Extension must be reported to the employer on a Discretion Report Form (Ch. 2.15.4)'
       }
       if (reducedPrecedingRest && picExtension > 0) {
-        caamNotes.push('Extension follows a reduced rest — must be exceptional, limited to unforeseen circumstances (Ch. 2.15.3); Discretion Report to CAAM required regardless of duration (Ch. 2.15.4)')
+        caamNotes.push('Extension follows a reduced rest: must be exceptional, limited to unforeseen circumstances (Ch. 2.15.3); Discretion Report to CAAM required regardless of duration (Ch. 2.15.4)')
       } else if (picExtension > 2 * 60) {
         caamNotes.push('Extension >2h: operator must submit Discretion Report to CAAM within 14 days (Ch. 2.15.4)')
       }
       if (picExtension > 0) fdp += picExtension
     } else {
-      pendingNotes.push('PIC discretion: enter the actual FDP end time once known to calculate the extension used (Ch. 2.15) — this cannot be planned in advance')
+      pendingNotes.push('PIC discretion: enter the actual FDP end time once known to calculate the extension used (Ch. 2.15). This cannot be planned in advance')
     }
   }
 

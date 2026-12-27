@@ -404,7 +404,7 @@ function RemarksModal({ sector, index, onSave, onCancel, closing }) {
       <ChamferFrame className={`cp-pop-in${closing ? ' is-closing' : ''}`} pad="14px"
         style={{ width: '100%', maxWidth: 460, maxHeight: 'calc(var(--kb-h, 100dvh) - 36px)', overflowY: 'auto' }}>
         <div style={{ fontFamily: mono, fontSize: 11, letterSpacing: '0.12em', color: 'var(--cp-txt)', marginBottom: 4 }}>
-          SECTOR #{index + 1} — REMARKS
+          SECTOR #{index + 1} · REMARKS
         </div>
         <div style={{ fontFamily: mono, fontSize: 9, letterSpacing: '0.08em', color: 'var(--cp-dim)', marginBottom: 10 }}>
           FREE TEXT · SAVED WITH THIS SECTOR
@@ -526,7 +526,7 @@ export default function LogEditor({ log, actions, onBack }) {
       links: asked,
       title: other.length ? 'LOG EDITED' : `SECTOR${nums.length > 1 ? 'S' : ''} ${andList(nums).toUpperCase()} EDITED`,
       subtitle: other.length
-        ? `You changed ${andList([...other, ...sectorIds.map(id => `sector #${num(id)}`)])}. This can affect every link in this log. Choose for each one.`
+        ? `You changed ${andList([...other, ...sectorIds.map(id => `sector #${num(id)}`)])}. This can affect every briefing link in this log. Choose for each one.`
         : nums.length > 1 ? 'These sectors are linked to briefings. Choose for each one.' : 'This sector is linked to a briefing. Keep the link or discard it?',
       rows: asked.map(l => {
         const s = log.sectors.find(x => x.id === l.sectorId)

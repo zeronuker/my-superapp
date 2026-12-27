@@ -402,7 +402,7 @@ export default function BriefingModule() {
             width: '100%', opacity: ready ? 1 : 0.4, padding: '14px 10px', fontSize: 11, borderRadius: 4, letterSpacing: '0.16em',
             border: '2px solid var(--cp-green)', color: 'var(--cp-green)',
             background: 'color-mix(in srgb, var(--cp-green) 18%, transparent)',
-          }}>{isOnline ? 'GENERATE BRIEFING' : 'OFFLINE — CONNECT TO GENERATE'}</button>
+          }}>{isOnline ? 'GENERATE BRIEFING' : 'OFFLINE. CONNECT TO GENERATE'}</button>
       </div>
       </>
       ) : (
@@ -419,7 +419,7 @@ export default function BriefingModule() {
       </div>
       {saves.length === 0 ? (
         <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 11, color: 'var(--cp-dim)', letterSpacing: '0.08em', textAlign: 'center', padding: '32px 0' }}>
-          NO SAVED BRIEFINGS YET — TAP NEW TO START
+          NO SAVED BRIEFINGS YET. TAP + NEW TO START
         </div>
       ) : (
         <div style={{ marginBottom: 20 }}>

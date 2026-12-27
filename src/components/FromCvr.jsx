@@ -106,7 +106,7 @@ export default function FromCvr({ syncCode, isOnline, disabled, readText, onLoad
   }
 
   const stepText = (step) => step === 'done'
-    ? <span className="cp-pop" style={{ color: 'var(--cp-green)', display: 'inline-block' }}>✓ OFP READ — OPENING IT</span>
+    ? <span className="cp-pop" style={{ color: 'var(--cp-green)', display: 'inline-block' }}>✓ OFP READ. OPENING IT</span>
     : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--cp-acc)' }}>
         <span className="cp-spinner" aria-hidden="true" />
         <Dots>{{ downloading: 'DOWNLOADING', reading: 'READING OFP', removing: 'REMOVING' }[step]}</Dots>
@@ -132,7 +132,7 @@ export default function FromCvr({ syncCode, isOnline, disabled, readText, onLoad
       </div>
 
       {!isOnline ? (
-        <div style={line}>Offline — connect to see the OFPs sent from CVR.</div>
+        <div style={line}>Offline. Connect to see the OFPs sent from CVR.</div>
       ) : items === null ? (
         checking && <div role="status" style={{ ...line, color: 'var(--cp-acc)' }}><span className="cp-spinner" aria-hidden="true" /><Dots>CHECKING FOR OFPS SENT FROM CVR</Dots></div>
       ) : items.length === 0 ? (

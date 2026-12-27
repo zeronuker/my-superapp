@@ -102,7 +102,7 @@ const QuickTurnaroundLimitWeight = forwardRef(function QuickTurnaroundLimitWeigh
 
       <div className="b737-inputs">
       <div>
-        <SectionHeader title="Step 1 — Aircraft" />
+        <SectionHeader title="Step 1 · Aircraft" />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {Object.entries(lookupTables).map(([key, ac]) => (
             <ChoiceBtn key={key} active={quickTurnaround.aircraft === key} onClick={() => setQuickTurnaroundAircraft(key)}>
@@ -114,7 +114,7 @@ const QuickTurnaroundLimitWeight = forwardRef(function QuickTurnaroundLimitWeigh
 
       {isNG && (
         <div>
-          <SectionHeader title="Step 2 — Brake Type" />
+          <SectionHeader title="Step 2 · Brake Type" />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <ChoiceBtn active={quickTurnaround.brakeType === 'steel'} onClick={() => setQuickTurnaroundField({ brakeType: 'steel' })}>
               Category C · Steel
@@ -129,7 +129,7 @@ const QuickTurnaroundLimitWeight = forwardRef(function QuickTurnaroundLimitWeigh
       {table && (
         <>
           <div>
-            <SectionHeader title={`Step ${isNG ? '3' : '2'} — Conditions (${table.flapsConfig})`} />
+            <SectionHeader title={`Step ${isNG ? '3' : '2'} · Conditions (${table.flapsConfig})`} />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16, alignItems: 'end' }}>
               <div>
                 <div className="cp-label" style={{ marginBottom: 6 }}>Landing Weight</div>
@@ -228,7 +228,7 @@ const QuickTurnaroundLimitWeight = forwardRef(function QuickTurnaroundLimitWeigh
                 fontSize: 12,
                 letterSpacing: '0.06em',
               }}>
-                ⚠ No published data for this combination of inputs — outside the table's range, or an
+                ⚠ No published data for this combination of inputs: outside the table's range, or an
                 uncertified OAT/pressure-altitude combination. Check your entries against the source manual.
               </div>
             ) : (
@@ -280,7 +280,7 @@ const QuickTurnaroundLimitWeight = forwardRef(function QuickTurnaroundLimitWeigh
                   }}>
                     Wait at least <b>{table.corrections.waitMinutes} minutes</b> and check wheel thermal plugs before the next takeoff
                     {table.corrections.brakeTempThresholdC != null && (
-                      <> — or verify each brake pressure plate is below {table.corrections.brakeTempThresholdC}°C</>
+                      <>, or verify each brake pressure plate is below {table.corrections.brakeTempThresholdC}°C</>
                     )}
                     . If BTMS is installed: no wait is required if the BRAKE TEMP light stays off 10–15 min after parking,
                     and all readings stay below {table.corrections.btmsThreshold}.

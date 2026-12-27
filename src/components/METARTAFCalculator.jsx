@@ -324,10 +324,10 @@ export default function METARTAFCalculator() {
           ⚠ OFFLINE
           {results
             ? <span style={{ color: 'var(--cp-dim)' }}>
-                · SHOWING CACHED DATA
-                {fetchedAt ? ` · CACHED ${formatAge((snapshotAt ?? fetchedAt) / 1000, now)}` : ''}
+                · SHOWING LAST FETCHED DATA
+                {fetchedAt ? ` · FETCHED ${formatAge((snapshotAt ?? fetchedAt) / 1000, now)}` : ''}
               </span>
-            : <span style={{ color: 'var(--cp-dim)' }}>· NO CACHED DATA AVAILABLE</span>
+            : <span style={{ color: 'var(--cp-dim)' }}>· NOTHING STORED YET</span>
           }
         </div>
       )}
@@ -380,7 +380,7 @@ function SectionHeader({ title }) {
 function SeverityLegend() {
   const CATS = [
     { color: CAT_COLORS.VFR,  label: 'VFR',  sub: '>3000ft  ≥8000m'      },
-    { color: CAT_COLORS.MVFR, label: 'MVFR', sub: '1–3000ft  5000–7999m' },
+    { color: CAT_COLORS.MVFR, label: 'MVFR', sub: '1000–3000ft  5000–7999m' },
     { color: CAT_COLORS.IFR,  label: 'IFR',  sub: '500–999ft  1500–4999m' },
     { color: CAT_COLORS.LIFR, label: 'LIFR', sub: '<500ft  <1500m'        },
   ]
@@ -480,7 +480,7 @@ function SeverityLegend() {
         fontFamily: 'var(--cb-font-mono)', fontSize: 9,
         color: 'var(--cp-dim)', letterSpacing: '0.06em', lineHeight: 1.6,
       }}>
-        COLOURS APPLY TO LATEST REPORT ONLY · WIND TOKEN COLOURED INDEPENDENTLY · TEMPO/PROB AT 70% OPACITY
+        COLOURS APPLY TO LATEST REPORT ONLY · WIND HAS ITS OWN COLOUR · TEMPO/PROB FADED TO 70%
       </div>
     </div>
   )

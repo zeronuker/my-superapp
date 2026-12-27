@@ -163,14 +163,14 @@ export default function InterpolationCalculator() {
           <div style={{ padding: '0 14px 14px', borderTop: '1px solid var(--cp-border2)' }}>
             <div style={{ paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ fontSize: 11, color: 'var(--cp-muted)', letterSpacing: '0.08em', lineHeight: 1.9 }}>
-                This tool finds an <span style={{ color: 'var(--cp-acc)' }}>interpolated value (Y)</span> from a lookup table
-                — the same technique used in aviation charts (performance tables, weight & balance, etc.).
+                This tool finds an <span style={{ color: 'var(--cp-acc)' }}>interpolated value (Y)</span> from a lookup table,
+                the same technique used in aviation charts (performance tables, weight & balance, etc.).
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {[
                   ['1', 'Fill the table', 'Each ROW has a "Row Variable" (left column). Each COLUMN header is a "Column Variable". The cells are the known Y values at those intersections.'],
-                  ['2', 'Enter your lookup values', 'Type your Row Variable value in "Row Lookup" and your Column Variable value in "Column Lookup" below the table.'],
-                  ['3', 'Read the result', 'Y Result auto-calculates. The highlighted rows & columns show which bracketing values are being used.'],
+                  ['2', 'Enter your lookup values', 'Type your Row Variable value in "Row Variable Lookup" and your Column Variable value in "Column Variable Lookup" below the table.'],
+                  ['3', 'Read the result', 'The Y result appears as you type. Highlighted rows and columns show which values on each side are used.'],
                 ].map(([num, title, desc]) => (
                   <div key={num} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                     <div style={{
@@ -195,7 +195,7 @@ export default function InterpolationCalculator() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
         {[
           { n: 1, label: 'Fill table', done: hasEnoughData },
-          { n: 2, label: 'Set lookups', done: hasLookup },
+          { n: 2, label: 'Enter values', done: hasLookup },
           { n: 3, label: 'Read result', done: hasLookup && result && result !== 'out of range' },
         ].map((step, i) => (
           <React.Fragment key={step.n}>
@@ -218,7 +218,7 @@ export default function InterpolationCalculator() {
       {/* ── Data table ── */}
       <div>
         <div className="cp-section-header">
-          <span className="cp-section-title">Step 1 — Lookup Table</span>
+          <span className="cp-section-title">Step 1 · Lookup Table</span>
           <div className="cp-divider" />
         </div>
         <div style={{ fontSize: 10, color: 'var(--cp-dim)', letterSpacing: '0.1em', lineHeight: 1.6, marginBottom: 10, marginTop: -6 }}>
@@ -313,7 +313,7 @@ export default function InterpolationCalculator() {
       {/* ── Lookup panel ── */}
       <div>
         <div className="cp-section-header" style={{ marginBottom: 10 }}>
-          <span className="cp-section-title">Step 2 — Enter Your Values</span>
+          <span className="cp-section-title">Step 2 · Enter Your Values</span>
           <div className="cp-divider" />
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
@@ -344,7 +344,7 @@ export default function InterpolationCalculator() {
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         }}>
           <div>
-            <div className="cp-label" style={{ marginBottom: 6 }}>Step 3 — Interpolated Y Result</div>
+            <div className="cp-label" style={{ marginBottom: 6 }}>Step 3 · Interpolated Y Result</div>
             <div style={{
               fontFamily: "var(--cb-font-mono)", fontWeight: 700,
               fontSize: result === 'out of range' ? 16 : 32,

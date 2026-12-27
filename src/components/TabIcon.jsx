@@ -9,7 +9,7 @@ import { useCalculatorStore } from '../store/calculatorStore'
 export const ICON_SETS = [
   { id: 'classic', label: 'EMOJI' },
   { id: 'set-a',   label: 'MONO' },
-  { id: 'set-b',   label: 'COLOR' },
+  { id: 'set-b',   label: 'COLOUR' },
 ]
 
 // Extensions probed in order — files may be a mix of svg/png across a set.

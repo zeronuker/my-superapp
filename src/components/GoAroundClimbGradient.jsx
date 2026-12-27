@@ -129,7 +129,7 @@ const GoAroundClimbGradient = forwardRef(function GoAroundClimbGradient(props, r
 
       <div className="b737-inputs">
       <div>
-        <SectionHeader title="Step 1 — Aircraft" />
+        <SectionHeader title="Step 1 · Aircraft" />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {Object.entries(lookupTables).map(([key, ac]) => (
             <ChoiceBtn key={key} active={goAround.aircraft === key} onClick={() => setGoAroundAircraft(key)}>
@@ -141,7 +141,7 @@ const GoAroundClimbGradient = forwardRef(function GoAroundClimbGradient(props, r
 
       {aircraft && (
         <div>
-          <SectionHeader title="Step 2 — Engine Variant" />
+          <SectionHeader title="Step 2 · Engine Variant" />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {variants.map(([key, variant]) => (
               <ChoiceBtn key={key} active={goAround.variant === key} onClick={() => setGoAroundVariant(key)}>
@@ -155,7 +155,7 @@ const GoAroundClimbGradient = forwardRef(function GoAroundClimbGradient(props, r
       {table && (
         <>
           <div>
-            <SectionHeader title={`Step 3 — Conditions (${table.flapsConfig})`} />
+            <SectionHeader title={`Step 3 · Conditions (${table.flapsConfig})`} />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
               <div>
                 <div className="cp-label" style={{ marginBottom: 6 }}>Airport OAT (°C)</div>
@@ -240,7 +240,7 @@ const GoAroundClimbGradient = forwardRef(function GoAroundClimbGradient(props, r
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <ChoiceBtn active={!goAround.icingConditions} onClick={() => setGoAroundField({ icingConditions: false })} accentColor="var(--cp-green)">No</ChoiceBtn>
               <ChoiceBtn active={goAround.icingConditions} onClick={() => setGoAroundField({ icingConditions: true })} accentColor="var(--cp-red)">
-                Yes — forecast landing temp {table.corrections.icingInclusive ? '≤' : '<'} {table.corrections.icingThresholdC}°C
+                Yes: forecast landing temp {table.corrections.icingInclusive ? '≤' : '<'} {table.corrections.icingThresholdC}°C
               </ChoiceBtn>
             </div>
           </div>
@@ -274,7 +274,7 @@ const GoAroundClimbGradient = forwardRef(function GoAroundClimbGradient(props, r
                 fontSize: 12,
                 letterSpacing: '0.06em',
               }}>
-                ⚠ No published data for this combination of inputs — outside the table's range, or an
+                ⚠ No published data for this combination of inputs: outside the table's range, or an
                 uncertified OAT/pressure-altitude combination. Check your entries against the source manual.
               </div>
             ) : (

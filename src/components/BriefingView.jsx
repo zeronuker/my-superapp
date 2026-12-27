@@ -587,7 +587,7 @@ const RouteMap = forwardRef(function RouteMap({ dep, arr, destAltList, eraList, 
                 fontFamily: 'var(--cb-font-mono)', fontSize: 10, letterSpacing: '0.03em', textTransform: 'uppercase',
                 color: 'var(--cp-yellow)',
               }}>
-                No saved map picture — built-in map
+                No saved map picture. Built-in map shown.
               </div>
             </>
           )
@@ -645,7 +645,7 @@ function CapReachedPrompt({ oldest, cap, storageFull, onConfirm, onCancel, closi
           fontSize: 11, color: 'var(--cp-dim)', background: 'var(--cp-bg3)', borderRadius: 4,
           padding: '8px 10px', marginBottom: 18,
         }}>
-          {oldest.name} — oldest save
+          {oldest.name} · oldest save
         </div>
       )}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
@@ -1223,7 +1223,7 @@ export default function BriefingView() {
                   display: 'flex', alignItems: 'center', gap: 8,
                   fontFamily: 'var(--cb-font-mono)', fontSize: 11, letterSpacing: '0.12em', color: 'var(--cp-yellow)',
                 }}>
-                  ⚠ OFFLINE <span style={{ color: 'var(--cp-dim)' }}>· SHOWING CACHED DATA</span>
+                  ⚠ OFFLINE <span style={{ color: 'var(--cp-dim)' }}>· SHOWING LAST FETCHED DATA</span>
                 </div>
               )}
 
@@ -1336,7 +1336,7 @@ export default function BriefingView() {
                     </Section>
                   ))}
 
-                  <Section title="Notams — Route Firs" color={SECTION_COLORS.notam}>
+                  <Section title="Notams · Route FIRs" color={SECTION_COLORS.notam}>
                     {firsUsed.length === 0 ? (
                       <div style={{ fontSize: 12, color: 'var(--cp-dim)' }}>No FIRs could be determined from this route.</div>
                     ) : (
@@ -1350,7 +1350,7 @@ export default function BriefingView() {
 
               {/* ── SIGMETs ── */}
               {activeTab === 'sigmet' && (
-                <Section title="Sigmets — Route Firs" color={SECTION_COLORS.sigmet}>
+                <Section title="Sigmets · Route FIRs" color={SECTION_COLORS.sigmet}>
                   {firsUsed.length === 0 ? (
                     <div style={{ fontSize: 12, color: 'var(--cp-dim)' }}>No FIRs could be determined from this route.</div>
                   ) : (

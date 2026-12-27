@@ -457,7 +457,7 @@ export default function LogList({
             >GO TO SETTINGS</button>
             <button onClick={onDismissSyncPrompt} className="cp-btn" style={{ fontSize: 9, padding: '5px 10px' }}>LATER</button>
           </>}>
-            New duty log saved locally. Set up a cloud sync code in Settings to sync it.
+            New duty log saved on this device. To back it up, set up a sync code in Settings.
           </SyncToast>
         )}
       </Collapse>
@@ -471,7 +471,7 @@ export default function LogList({
       </Collapse>
 
       <div className="cp-label" style={{ marginBottom: 10 }}>
-        Saved · offline{q ? ` · ${filteredLogs.length} of ${logs.length} match${filteredLogs.length === 1 ? '' : 'es'}` : ''}
+        Saved on this device{q ? ` · ${filteredLogs.length} of ${logs.length} match${filteredLogs.length === 1 ? '' : 'es'}` : ''}
       </div>
 
       {logs.length === 0 && (
@@ -479,7 +479,7 @@ export default function LogList({
           fontFamily: mono, fontSize: 11, color: 'var(--cp-dim)', letterSpacing: '0.08em',
           textAlign: 'center', padding: '32px 0',
         }}>
-          NO LOGS YET — TAP NEW TO START
+          NO LOGS YET. TAP + NEW TO START
         </div>
       )}
 
@@ -563,7 +563,7 @@ export default function LogList({
               </button>
               <Collapse open={confirmImport}>
                 <div style={{ fontFamily: mono, fontSize: 8, color: 'var(--cp-red)', letterSpacing: '0.04em', marginTop: 6, lineHeight: 1.5 }}>
-                  This will overwrite all logs currently on this device and make this device the owner of {viewedCode}. This action is not reversible.
+                  This will overwrite all logs currently on this device and make this device the owner of {viewedCode}. This cannot be undone.
                 </div>
               </Collapse>
               <Collapse open={!!importError}>

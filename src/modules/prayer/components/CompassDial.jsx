@@ -139,7 +139,7 @@ export default function CompassDial({
           <div style={{ fontFamily: T.mono, fontSize: 9, color: 'var(--cp-acc)',
             letterSpacing: '0.12em', border: '1px solid rgba(var(--cp-acc-rgb,63,224,197),0.35)',
             borderRadius: 4, padding: '6px 14px' }}>
-            TAP COMPASS TO ENABLE (iOS)
+            TAP COMPASS TO ENABLE
           </div>
         </div>
       ) : live ? (
@@ -157,7 +157,7 @@ export default function CompassDial({
             COMPASS SENSOR UNAVAILABLE
           </div>
           <div style={{ fontFamily: T.sans, fontSize: 11, color: T.dim, lineHeight: 1.5 }}>
-            Face <strong style={{ color: T.ink }}>{Math.round(bearing)}°</strong> to face the Qiblat
+            Turn to <strong style={{ color: T.ink }}>{Math.round(bearing)}°</strong> to face the Qiblat
           </div>
         </div>
       )}

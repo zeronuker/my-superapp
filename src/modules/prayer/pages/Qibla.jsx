@@ -13,7 +13,7 @@ export default function QiblaPage({ bearing, needleAngle, heading, live, permiss
       {!location ? (
         <div style={{ padding: '32px 0', textAlign: 'center',
           fontFamily: T.sans, fontSize: 13, color: T.dim, lineHeight: 1.6 }}>
-          Set a location on the TIMES tab to calculate Qiblat direction.
+          Set a location on the SOLAT tab to calculate Qiblat direction.
         </div>
       ) : (
         <div style={{ display: 'flex', justifyContent: 'center', paddingBottom: 16 }}>

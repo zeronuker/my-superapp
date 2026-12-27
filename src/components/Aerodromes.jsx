@@ -281,7 +281,7 @@ export default function Aerodromes() {
           scoped
           copy="Choose what to clear. Can't be undone."
           options={[
-            { value: 'fields', label: 'Clear fields only', desc: 'Resets airport, date, criteria & search box back to default. Keeps the results on screen.' },
+            { value: 'fields', label: 'Clear fields only', desc: 'Resets airport, date, search type & search box to default. Keeps the results on screen.' },
             { value: 'all', label: 'Clear fields and results', desc: 'Also removes the flight results shown above.', danger: true },
           ]}
         />

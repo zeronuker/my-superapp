@@ -366,8 +366,8 @@ function DeadReckoningNote() {
           ESTIMATED TIME AND POSITION ONLY
         </div>
         <div style={{ fontFamily: T.sans, fontSize: 11, color: T.dim, lineHeight: 1.6 }}>
-          Prayer times and Qibla direction are calculated using dead reckoning and carry a margin of error.
-          Recheck closer to departure or while inflight for the best accuracy.
+          Prayer times and Qiblat direction are calculated using dead reckoning and carry a margin of error.
+          Recheck closer to departure or in flight for the best accuracy.
         </div>
       </div>
     </div>
@@ -741,12 +741,12 @@ export default function FlightPage({ settings }) {
           <div style={{ fontFamily: T.mono, fontSize: 8,
             color: isOffline ? 'var(--cp-acc)' : T.dim,
             letterSpacing: '0.14em', marginBottom: 2 }}>
-            {isOffline ? 'FLIGHT MODE DETECTED — DEVICE IS OFFLINE' : 'IN-FLIGHT PRAYER & QIBLA'}
+            {isOffline ? 'FLIGHT MODE: DEVICE IS OFFLINE' : 'IN-FLIGHT PRAYER & QIBLAT'}
           </div>
           <div style={{ fontFamily: T.sans, fontSize: 11, color: T.dim, lineHeight: 1.5 }}>
             {isOffline
-              ? 'Enter your flight details below for altitude-corrected prayer times and cabin-relative Qibla.'
-              : 'Enter your flight details to calculate in-flight prayer times and Qibla direction.'}
+              ? 'Enter your flight details below for prayer times adjusted for altitude and the Qiblat direction in the cabin.'
+              : 'Enter your flight details to calculate in-flight prayer times and Qiblat direction.'}
           </div>
         </div>
       </div>
@@ -831,7 +831,7 @@ export default function FlightPage({ settings }) {
             onChange={v => setInputs({ headingDeg: v })}
             placeholder="e.g. 234°"
             inlineSuffix="°"
-            hint="Optional — check moving map on your IFE screen"
+            hint="Optional. Check the moving map on your IFE screen"
           />
         </div>
       </Section>
@@ -891,7 +891,7 @@ export default function FlightPage({ settings }) {
         <>
         <div className="flight-results">
           {/* Qibla */}
-          <Section title="QIBLA FROM CURRENT POSITION">
+          <Section title="QIBLAT FROM CURRENT POSITION">
             <div className="cp-card-bg2" style={{
               border: `1px solid ${T.bord2}`,
               borderRadius: 4, padding: '12px 14px',
@@ -924,7 +924,7 @@ export default function FlightPage({ settings }) {
               ) : (
                 <div style={{ fontFamily: T.sans, fontSize: 11, color: T.dim,
                   lineHeight: 1.5 }}>
-                  Enter aircraft heading above to see cabin-relative Qibla direction.
+                  Enter aircraft heading above to see the Qiblat direction in the cabin.
                 </div>
               )}
             </div>
@@ -1018,7 +1018,7 @@ export default function FlightPage({ settings }) {
                 ? prayerTzView === 'utc'
                   ? 'UTC TIME (ZULU)'
                   : `${prayerTzView === 'dep' ? 'DEPARTURE' : 'ARRIVAL'} TIME (${getUtcOffsetStr(prayerTzId)})`
-                : 'DEVICE LOCAL TIME — TZ UNKNOWN'} · {methodName(settings?.calculationMethod).toUpperCase()} METHOD
+                : 'DEVICE LOCAL TIME · TIME ZONE UNKNOWN'} · {methodName(settings?.calculationMethod).toUpperCase()} METHOD
               <br />
               CALCULATED FOR {fmtCalcDate(new Date(result.depInstantMs), prayerTzId)}
             </div>

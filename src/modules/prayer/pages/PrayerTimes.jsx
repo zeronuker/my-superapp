@@ -4,7 +4,7 @@ import { methodName }     from '../services/methods'
 import { jakimFromTable } from '../services/jakimAPI'
 
 // 'calc' = our calculation, online (Aladhan's own numbers for that method are known wrong)
-const SOURCE_LABEL = { jakim: 'JAKIM E-SOLAT', api: 'ALADHAN API', calc: 'CALCULATION', local: 'LOCAL CALCULATION' }
+const SOURCE_LABEL = { jakim: 'JAKIM E-SOLAT', api: 'ALADHAN', calc: 'CALCULATED', local: 'CALCULATED ON DEVICE' }
 import Header        from '../components/Header'
 import NextPrayerCard from '../components/NextPrayerCard'
 import PrayerRow     from '../components/PrayerRow'
@@ -212,7 +212,7 @@ export default function PrayerTimesPage({
               {' · '}
               {settings?.madhab === 'hanafi' ? 'HANAFI' : "SHAFI'I"}
               {' · '}
-              {SOURCE_LABEL[source] ?? 'LOCAL CALCULATION'}
+              {SOURCE_LABEL[source] ?? 'CALCULATED ON DEVICE'}
             </span>
           </div>
         </div>

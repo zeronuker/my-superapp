@@ -202,7 +202,7 @@ export default function SigmetViewer() {
 
   const handleFetch = async () => {
     if (!chips.length) { setError('Add at least one FIR or airport.'); return }
-    if (!navigator.onLine) { setError('Offline — connect to fetch current SIGMETs.'); return }
+    if (!navigator.onLine) { setError('You are offline. Connect to fetch current SIGMETs.'); return }
     setError(''); setLoading(true); setSigmets(null)
     try {
       const all = await fetchAllSigmets(AbortSignal.timeout(15_000))
@@ -246,9 +246,9 @@ export default function SigmetViewer() {
           ⚠ OFFLINE
           {sigmets
             ? <span style={{ color: 'var(--cp-dim)', fontWeight: 400 }}>
-                {' '}— SHOWING CACHED SIGMETs{fetchedAt ? ` · FETCHED ${formatAge(snapshotAt ?? fetchedAt, now)}` : ''} · MAY BE EXPIRED
+                {' '}· SHOWING LAST FETCHED SIGMETs{fetchedAt ? ` · FETCHED ${formatAge(snapshotAt ?? fetchedAt, now)}` : ''} · MAY BE EXPIRED
               </span>
-            : <span style={{ color: 'var(--cp-dim)', fontWeight: 400 }}> — NO CACHED SIGMETs AVAILABLE, reconnect to fetch</span>
+            : <span style={{ color: 'var(--cp-dim)', fontWeight: 400 }}> · NO STORED SIGMETs. RECONNECT TO FETCH</span>
           }
         </div>
       )}

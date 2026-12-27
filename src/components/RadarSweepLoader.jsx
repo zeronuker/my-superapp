@@ -50,7 +50,7 @@ export default function RadarSweepLoader({ targets }) {
   }, [completed, groups.length, stepMs])
 
   const currentGroup = groups[completed]
-  const label = currentGroup ? `Scanning ${currentGroup.join(', ')}…` : 'Compiling report…'
+  const label = currentGroup ? `Scanning ${currentGroup.join(', ')}…` : 'Preparing results…'
 
   return (
     <div style={{

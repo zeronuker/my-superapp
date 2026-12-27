@@ -401,7 +401,7 @@ export default function CurrencyCalculator() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {list.length === 0 && (
           <div style={{ fontSize: 12, color: 'var(--cp-dim)', textAlign: 'center', padding: '20px 0' }}>
-            No currencies in your list — tap "+ Edit list" to add some.
+            No currencies in your list. Tap "+ Edit list" to add some.
           </div>
         )}
         {list.map((code, i) => {
@@ -455,7 +455,7 @@ export default function CurrencyCalculator() {
           borderRadius: 4, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 4,
         }}>
           <div style={{ fontSize: 10, color: rateSource === 'cached' ? 'var(--cp-acc)' : rateSource === 'live' ? 'var(--cp-green)' : 'var(--cp-yellow)', letterSpacing: '0.15em', fontWeight: 700 }}>
-            {rateSource === 'live' ? '● LIVE RATE' : rateSource === 'cached' ? '● CACHED RATE' : rateSource === 'never-cached' ? '⚠ NO RATES CACHED YET' : '⚠ OFFLINE RATE'}
+            {rateSource === 'live' ? '● LIVE RATE' : rateSource === 'cached' ? '● SAVED RATE' : rateSource === 'never-cached' ? '⚠ NO SAVED RATES YET' : '⚠ OFFLINE RATE'}
           </div>
           <div style={{ fontSize: 10, color: 'var(--cp-dim)', letterSpacing: '0.08em', lineHeight: 1.6 }}>
             {rateSource === 'live' ? (
@@ -465,7 +465,7 @@ export default function CurrencyCalculator() {
             ) : rateSource === 'never-cached' ? (
               <>Connect to the internet once to download accurate exchange rates.<br />Showing rough built-in estimates for major currencies only</>
             ) : (
-              <>Source: Built-in fallback rates (no internet connection)<br />These rates are approximate and may not reflect current market values</>
+              <>Source: Built-in rates (no internet connection)<br />These rates are approximate and may not reflect current market values</>
             )}
           </div>
         </div>
@@ -479,7 +479,7 @@ export default function CurrencyCalculator() {
           <div style={PICKER_HINT_STYLE}>
             {baseSearch.trim()
               ? matchCountText(baseResults.length)
-              : `Quick-select (${quickBase.length}/${QUICK_BASE_MAX}) — tap ★ to add or remove. Type to search all currencies.`}
+              : `Quick-select (${quickBase.length}/${QUICK_BASE_MAX}): tap ★ to add or remove. Type to search all currencies.`}
           </div>
           <div key={baseSearch} style={PICKER_RESULTS_STYLE}>
             {baseResults.map(c => {
