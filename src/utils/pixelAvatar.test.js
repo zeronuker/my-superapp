@@ -4,22 +4,28 @@ import { pixelFace, pixelRuns, rankShape } from './pixelAvatar.js'
 const key = g => g.flat().join('|')
 
 describe('pixelFace', () => {
-  it('gives the same face for the same seed', () => {
-    expect(key(pixelFace('5218'))).toBe(key(pixelFace('5218')))
+  const who = (rank, staffNo = '5218') => key(pixelFace({ rank, staffNo }, 'red'))
+  it('draws one picture a rank group, whoever it is', () => {
+    expect(who('CPT', '1')).toBe(who('CAPT', '2'))
+    expect(new Set(['CPT', 'FO', 'ICC', 'CC'].map(r => who(r))).size).toBe(4)
   })
-  it('gives different faces for different people', () => {
-    const faces = new Set(Array.from({ length: 200 }, (_, i) => key(pixelFace(`crew-${i}`))))
-    expect(faces.size).toBeGreaterThanOrEqual(195)
+  it('gives an unknown rank one of ten ground roles, the same one every time', () => {
+    expect(who(null)).toBe(who(undefined))
+    expect(new Set(Array.from({ length: 200 }, (_, i) => who(null, `crew-${i}`))).size).toBe(10)
+  })
+  it('dyes the clothes in the person\'s colour', () => {
+    expect(who('CPT')).toContain('red')
+    expect(who('CPT')).not.toBe(key(pixelFace({ rank: 'CPT' }, 'blue')))
   })
   it('is 16 by 16 and has a head and shoulders', () => {
-    const g = pixelFace('x')
+    const g = pixelFace({ name: 'x' }, 'red')
     expect(g).toHaveLength(16)
     expect(g.every(r => r.length === 16)).toBe(true)
     expect(g[7][6]).toBeTruthy()
     expect(g[14][8]).toBeTruthy()
   })
   it('turns a face into runs that cover every coloured pixel', () => {
-    const g = pixelFace('NCK')
+    const g = pixelFace({ rank: 'FO' }, 'red')
     expect(pixelRuns(g).reduce((n, r) => n + r.w, 0)).toBe(g.flat().filter(Boolean).length)
   })
 })

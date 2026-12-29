@@ -493,8 +493,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   places with the small one (`spots` is read before React moves them, so a quick second tap carries on from there). Who is picked is local state only: not saved, not synced, and it does not change `order`. The page is at least screen-high so the table
   (and the side list) scroll inside (`.cp-roster-page` in index.css; a phone held sideways keeps a nearly full-screen table). `App.jsx` lets
   `<main>` grow to 1600px for this tool only, and only on the ROSTER tab: STATISTICS and QUALIFICATIONS shrink it to 960px (`data-roster` on the module root, `main:has(...)` in index.css, gliding both ways). Text uses the app's mono font at weight 500 and the 9px dim
-  uppercase labels; avatars are 16x16 pixel faces from a hash of the staff number (`pixelAvatar.js`, palette is artwork, not theme), outlined by crew
-  rank (`rankShape`: captain shield, FO octagon, senior cabin pentagon, cabin crew squircle, else circle; every avatar uses `Face`);
+  uppercase labels; avatars are 16x16 pixel busts in airline uniforms (`pixelAvatar.js`, palette is artwork, not theme): one picture and outline per crew
+  rank (captain shield, FO octagon, senior cabin pentagon, cabin crew squircle), clothes in the person's colour; any other rank is a circle with one of ten ground roles picked from the staff number. Every avatar uses `Face`;
   A person's colour is a number stored on the record (the Duty Log's 8 sector colours, then grey and brown; `color`, `giveColors` in `rosterUi.js`: kept for good, one person's months share it,
   a new person takes the lowest free one; not synced, so another device may give another colour).
   **The table places a flight on the day it departs** (`dayView` in `rosterCompare.js`; local date as printed), so a night duty is not
