@@ -185,6 +185,8 @@ export const useCalculatorStore = create((set, get) => ({
   briefing: {
     open: false, route: null, data: null, savedId: null,
     viewed: null,   // a cloud briefing open read-only (openViewedBriefing), not one of `saves`
+    inPanel: false, // shown inside the Briefing tab (opened there), else as a window over the current tool
+    parked: null,   // the Briefing tab's unsaved briefing while a window covers it; closeBriefing brings it back
     saves: [],
     savesReadFailed: false,   // IndexedDB could not be read at start: `saves` is then not the whole truth (SYNC refuses)
     // Cloud backup state { at, synced: { [id]: name } } — see briefingCloud.js.
@@ -254,22 +256,24 @@ export const useCalculatorStore = create((set, get) => ({
   // route: { dep, arr, routeText, destAlts, enrouteCount, enrouteAlts, firs, flightDetails? }. Starts a
   // fresh, unsaved session — data:null tells BriefingView to fetch. The buttons that call this are
   // disabled offline; a saved briefing is reopened from the Saved Briefings list (openSavedBriefing).
-  openBriefing:     (route)      => set(s => ({ briefing: { ...s.briefing, open: true, route, data: null, savedId: null } })),
+  openBriefing:     (route)      => set(s => ({ briefing: { ...s.briefing, open: true, inPanel: true, route, data: null, savedId: null } })),
   setBriefingData:  (data)       => set(s => ({ briefing: { ...s.briefing, data } })),
-  // Opens an existing save, read-only (Option A — never auto-refreshed).
-  openSavedBriefing: (id)        => set(s => {
+  // Opens an existing save, read-only (Option A — never auto-refreshed). `inPanel`: from the Briefing tab's own list.
+  openSavedBriefing: (id, inPanel = false) => set(s => {
     const entry = s.briefing.saves.find(b => b.id === id)
     if (!entry) return {}
     // Fill METAR/TAF, NOTAM and SIGMET with this save (flagged as a snapshot).
     syncSnapshotCaches(entry.route, entry.data)
-    return { briefing: { ...s.briefing, open: true, route: entry.route, data: entry.data, savedId: id } }
+    const { open, route, data, savedId } = s.briefing
+    const parked = !inPanel && open && s.briefing.inPanel && !savedId ? { open, inPanel: true, route, data, savedId } : s.briefing.parked
+    return { briefing: { ...s.briefing, open: true, inPanel, parked, route: entry.route, data: entry.data, savedId: id } }
   }),
   // A briefing read from the cloud's VIEW list: shown like a save (snapshot, never refreshed) but
   // not in `saves`, so it is read-only — nothing is stored on this device, and the METAR/TAF, NOTAM
   // and SIGMET tabs are left alone (pauseBriefing fills them only if its NOTAM link is used).
   // `viewed` holds it.
   openViewedBriefing: (entry)    => set(s => (
-    { briefing: { ...s.briefing, open: true, route: entry.route, data: entry.data, savedId: entry.id, viewed: entry } }
+    { briefing: { ...s.briefing, open: true, inPanel: true, route: entry.route, data: entry.data, savedId: entry.id, viewed: entry } }
   )),
   // Loads the saved list from IndexedDB (migrating the old localStorage list
   // on first run). Merges rather than replaces, so a save made before the
@@ -459,7 +463,7 @@ export const useCalculatorStore = create((set, get) => ({
   // Real close — ✕/Escape/tap-outside. BriefingView shows a "save first?"
   // prompt before calling this when the session is a fresh, unsaved fetch;
   // a currently-open saved entry is simply closed, never altered.
-  closeBriefing:    ()           => set(s => ({ briefing: { ...s.briefing, open: false, route: null, data: null, savedId: null, viewed: null } })),
+  closeBriefing:    ()           => set(s => ({ briefing: { ...s.briefing, open: false, inPanel: false, parked: null, route: null, data: null, savedId: null, viewed: null, ...s.briefing.parked } })),
   // Reset button path (all 3 modules) — discards an open, unsaved briefing
   // immediately, no prompt. No-ops if the open briefing is already a saved
   // entry, or if nothing has been fetched yet.

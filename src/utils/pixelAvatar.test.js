@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { pixelFace, pixelRuns } from './pixelAvatar.js'
+import { pixelFace, pixelRuns, rankShape } from './pixelAvatar.js'
 
 const key = g => g.flat().join('|')
 
@@ -21,5 +21,19 @@ describe('pixelFace', () => {
   it('turns a face into runs that cover every coloured pixel', () => {
     const g = pixelFace('NCK')
     expect(pixelRuns(g).reduce((n, r) => n + r.w, 0)).toBe(g.flat().filter(Boolean).length)
+  })
+})
+
+describe('rankShape', () => {
+  it('gives each rank group its own shape', () => {
+    expect(rankShape('CPT')).toBe(rankShape('CAPT'))
+    expect(rankShape('IFS')).toBe(rankShape('ICC'))
+    expect(rankShape('SC')).toBe(rankShape('ICC'))
+    expect(rankShape('FSS')).toBe(rankShape('CC'))
+    expect(new Set(['CPT', 'FO', 'IFS', 'CC', null].map(rankShape)).size).toBe(5)
+  })
+  it('is a circle for a rank it does not know', () => {
+    expect(rankShape('XYZ')).toBe('circle(50%)')
+    expect(rankShape(undefined)).toBe('circle(50%)')
   })
 })

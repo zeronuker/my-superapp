@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
 import { padEnroute } from '../utils/enrouteAlts'
 import { useShallow } from 'zustand/react/shallow'
 import { useCalculatorStore } from '../store/calculatorStore'
@@ -9,6 +9,9 @@ import { ofpToFields, parseFplBlock, pasteFill } from '../utils/ofpParse'
 import { blockMinutes, fmtHm, ofpWarning } from '../utils/ofpTimes'
 import { readOfpFile } from '../services/ofpFile'
 import FromCvr from './FromCvr'
+import TabLoading from './TabLoading'
+
+const BriefingView = lazy(() => import('./BriefingView'))
 import { Dots } from './SyncStatus'
 import { icaoToFir } from '../data/firLookup'
 import { briefingRow, filterSaves, saveYM } from '../utils/savedBriefings'
@@ -99,7 +102,10 @@ export default function BriefingModule() {
   const animStyle = useCalculatorStore(s => s.settings.animStyle)
   const dutyLogs = useDutyLogStore(s => s.logs)
   const links = useMemo(() => resolveLinks(dutyLogs, saves), [dutyLogs, saves])
-  const screenAnim = useTransitionAnim(screen, ['list', 'new'], animStyle)
+  // The briefing opened here, shown in place of the list or the form (keyed like App's window)
+  const session = useCalculatorStore(s => (s.briefing.open && s.briefing.inPanel ? s.briefing.savedId || `${JSON.stringify(s.briefing.route)}-new` : null))
+  const page = session ? 'view' : screen
+  const screenAnim = useTransitionAnim(page, ['list', 'new', 'view'], animStyle)
   const fileRef = useRef(null)
   const topRef = useRef(null)   // the FROM OFP | MANUAL switch, just above the OFP card
   const syncCode = useDutyLogStore(s => s.syncCode)
@@ -222,10 +228,12 @@ export default function BriefingModule() {
   )
 
   return (
-    <div style={{ maxWidth: 860, margin: '0 auto' }}>
-      {/* Two pages, like the Duty Log: the saved list, and the page + NEW opens to set a flight up. */}
-      <div key={screen} className={screenAnim.className} style={screenAnim.style}>
-      {screen === 'new' ? (
+    <div style={{ maxWidth: page === 'view' ? 980 : 860, margin: '0 auto' }}>
+      {/* Pages, like the Duty Log: the saved list, the page + NEW opens to set a flight up, and an open briefing. */}
+      <div key={page} className={screenAnim.className} style={screenAnim.style}>
+      {page === 'view' ? (
+        <Suspense fallback={<TabLoading />}><BriefingView key={session} inPanel /></Suspense>
+      ) : page === 'new' ? (
       <>
       <ModuleHeader title="NEW BRIEFING" subtitle="FLIGHT BRIEFING PACK"
         back={<button onClick={() => setScreen('list')} className="cp-btn" style={{ fontSize: 10, padding: '4px 9px', marginBottom: 8, letterSpacing: '0.1em' }}>‹ BACK</button>}
@@ -442,8 +450,8 @@ export default function BriefingModule() {
               <div key={b.id} className="cp-card-bg2" style={{ position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'flex-start', gap: 10, padding: 11, marginBottom: 9, border: `1px solid ${syncing ? 'var(--cp-acc)' : 'var(--cp-border2)'}`, borderRadius: 4 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                 {/* A div, not a button: the sync status inside it can be a button. */}
-                <div role="button" tabIndex={0} onClick={() => openSavedBriefing(b.id)}
-                  onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSavedBriefing(b.id) } }}
+                <div role="button" tabIndex={0} onClick={() => openSavedBriefing(b.id, true)}
+                  onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSavedBriefing(b.id, true) } }}
                   style={{ width: '100%', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}>
                   <BriefingRowText r={briefingRow(b)} logged={links.bySave.has(b.id)}
                     status={<SyncStatus syncCode={syncCode} synced={synced} busy={busy}

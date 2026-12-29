@@ -1,7 +1,7 @@
 // The one window that views another sync code (Roster, Briefing, Duty Log): type it or scan it, with the recent ones below.
 import { useCallback, useRef, useState } from 'react'
 import Sheet from '../modules/roster/components/Sheet'
-import PixelAvatar from '../modules/roster/components/PixelAvatar'
+import { Face } from '../modules/roster/components/PixelAvatar'
 import { Fade } from '../modules/roster/components/ui'
 import QrScanner from '../modules/dutylog/components/QrScanner'
 import ScanViewfinderLoader from '../modules/dutylog/components/ScanViewfinderLoader'
@@ -76,8 +76,8 @@ function Body({ rows, value, onChange, onView, onForget, busy, reading, error, o
           {rows.map(r => (
             <div key={r.code} className={`cp-code-row cp-roster-fade${r.leaving ? ' is-closing' : ''}`}>
               <button type="button" onClick={() => onView(r.code)} disabled={busy}>
-                <span className="cp-code-face" style={r.tone && { background: `color-mix(in srgb, ${r.tone} 30%, var(--cp-bg2))` }}>
-                  {r.seed ? <PixelAvatar person={{ staffNo: r.seed }} /> : r.code.slice(0, 2)}
+                <span className="cp-code-face" style={r.seed ? { background: 'none', borderRadius: 0 } : r.tone && { background: `color-mix(in srgb, ${r.tone} 30%, var(--cp-bg2))` }}>
+                  {r.seed ? <Face person={{ staffNo: r.seed, rank: r.rank }} color={r.tone} size={28} /> : r.code.slice(0, 2)}
                 </span>
                 <span style={{ minWidth: 0 }}>
                   {r.label}

@@ -501,8 +501,9 @@ export default function App() {
         </>
       )}
 
-      {/* ── Briefing overlay — rendered here (not inside a tab) so switching
-           tabs to look something up doesn't unmount it. Wrapped in the same
+      {/* ── Briefing window — for a briefing opened from outside the Briefing tab
+           (which shows its own inside the page). Rendered here (not inside a tab)
+           so switching tabs doesn't unmount it. Wrapped in the same
            ErrorBoundary every tab gets — without it, a render error here
            (e.g. an unexpected shape in cached/fetched data) white-screens
            the whole app instead of failing gracefully. `key` on BriefingView
@@ -514,7 +515,7 @@ export default function App() {
            on savedId too (not just route) — two saved entries for the same
            route (e.g. a turnaround) must still force a remount when switching
            between them, or the old one's title/tab state would linger. ── */}
-      {briefing.open && (
+      {briefing.open && !briefing.inPanel && (
         <ErrorBoundary name="Briefing" resetKey={`${briefing.route?.dep}-${briefing.route?.arr}-${briefing.savedId || ''}-${briefing.open}`}>
           <Suspense fallback={null}>
             <BriefingView key={briefing.savedId || `${JSON.stringify(briefing.route)}-new`} />

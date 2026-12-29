@@ -187,7 +187,7 @@ export default function RosterModule() {
       saveLastCode(code)
       const person = got.records[got.masterId].roster.person
       const owner = firstName(person?.name ?? 'ROSTER').toUpperCase()
-      keepCodes(list => rememberCode(list, code, owner, person?.staffNo || person?.name))
+      keepCodes(list => rememberCode(list, code, owner, person?.staffNo || person?.name, person?.rank ?? null))
       if (fresh) { setAdding(false); setCodeInput(''); setTab('roster') }
       fresh = false
     }
@@ -220,12 +220,12 @@ export default function RosterModule() {
     setTab('roster')
     loadView(code)
   }
-  // ready for a tap; a code remembered before its button had a face gets one from the saved copy
+  // ready for a tap; a code remembered before its button had a face (or its shape) gets it from the saved copy
   useEffect(() => {
     loadCodes().forEach(async c => {
       const got = await savedView(c.code)
       const person = got?.records[got.masterId]?.roster.person
-      if (person && !c.seed) keepCodes(list => rememberCode(list, c.code, c.name, person.staffNo || person.name))
+      if (person && (!c.seed || c.rank === undefined)) keepCodes(list => rememberCode(list, c.code, c.name, person.staffNo || person.name, person.rank ?? null))
     })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // no roster on this device: it opens on the code viewed last, until a backup brings its own
@@ -424,7 +424,7 @@ export default function RosterModule() {
   }))
 
   const addButton = (
-    <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} aria-label="Add roster" title="Add roster" className="cp-btn" style={{
+    <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} aria-label="Add or update roster" title="Add / update roster" className="cp-btn" style={{
       ...ICON_BTN, boxShadow: 'var(--cp-key)', color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)', opacity: busy ? 0.4 : 1,
     }}><Icon d={ADD_ICON} /></button>
   )
@@ -543,7 +543,7 @@ export default function RosterModule() {
       leavingId={leavingId} off={off} onPick={pickRow} {...menuActions}
       footer={side && !viewing && (
         <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '10px', marginBottom: 12, border: '1px dashed var(--cp-acc)', color: 'var(--cp-acc)', background: 'var(--cp-accdim)', opacity: busy ? 0.4 : 1 }}>
-          <Icon d={ADD_ICON} /> {busy ? 'READING…' : 'ADD ROSTER'}
+          <Icon d={ADD_ICON} /> {busy ? 'READING…' : 'ADD / UPDATE ROSTER'}
         </button>
       )} />
   )

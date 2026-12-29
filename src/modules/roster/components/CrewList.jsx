@@ -117,7 +117,7 @@ function MasterCard({ rec, color, nowMs, wide, menu }) {
   return (
     <div className={CARD + MINE} style={{ borderRadius: 4, padding: wide ? '12px 8px 12px 14px' : '14px 8px 8px 14px', marginBottom: 8, display: 'flex', flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : undefined, gap: wide ? 20 : 0, position: 'relative' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: wide ? '1 1 0' : undefined }}>
-        <Face person={p} color={color} size={42} square />
+        <Face person={p} color={color} size={42} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ ...oneLine, fontSize: 15, fontWeight: 700 }}>{shortName(p.name)}<span style={{ ...dim, ...onCard, fontWeight: 400, marginLeft: 8 }}>{whoOf(c)}</span></div>
           {statusLine(c)}
@@ -153,7 +153,7 @@ export function PhoneCard({ rec, color, nowMs, master, menu, leaving }) {
   const right = c.flight ? [c.flight.lands, 'to landing'] : c.next && [c.next.in, 'to go']
   return (
     <div className={`${CARD} cp-roster-fade${leaving ? ' is-closing' : ''}${master ? MINE : ''}`} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12, minHeight: 76, boxSizing: 'border-box', borderRadius: 4, padding: '8px 8px 8px 12px', marginBottom: 12, letterSpacing: 0 }}>
-      <Face person={p} color={color} size={42} square={master} />
+      <Face person={p} color={color} size={42} />
       {/* the words fade when what they are doing changes; the card itself stays, with its menu */}
       <div key={c.head} className="cp-roster-fade" style={{ flex: 1, minWidth: 0 }}>
         {/* the full width: a standby's start and end fit beside the name */}
@@ -200,7 +200,7 @@ export function CrewMenu({ open, onClose, people, colorOf, nowMs, shown, onPick 
           const current = shown.includes(rec.id)
           return (
             <button key={rec.id} type="button" role="menuitem" onClick={() => onPick(rec)} aria-current={current || undefined} style={{ width: '100%', minHeight: 44, display: 'flex', alignItems: 'center', gap: 9, padding: '4px 10px', background: current ? 'var(--cp-accdim)' : 'none', border: 'none', borderTop: i ? '1px solid var(--cp-border2)' : 'none', color: 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)', letterSpacing: 0, textAlign: 'left', cursor: 'pointer' }}>
-              <Face person={p} color={colorOf(rec.id)} size={26} square={i === 0} />
+              <Face person={p} color={colorOf(rec.id)} size={26} />
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ ...oneLine, fontSize: 12, fontWeight: i ? 500 : 700 }}>{shortName(p.name)}</span>
                 {statusLine(c)}

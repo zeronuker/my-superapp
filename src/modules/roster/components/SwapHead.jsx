@@ -65,7 +65,7 @@ export default function SwapHead({ me, people, current, listing, live, leaving, 
       <span style={{ display: 'block', opacity: 0.72 }}>
         {rows.map((row, r) => (
           <span key={r} style={{ display: 'flex', marginTop: r ? step - SMALL : 0 }}>
-            {row.map((p, c) => <Face key={p.key} data-face={p.key} className={out(p.key)} person={p.person} color={p.color} size={SMALL} ring={1.5} style={{ marginLeft: c ? (narrow ? -14 : -8) : 0, boxShadow: '0 0 0 1.5px var(--cp-bg2)' }} />)}
+            {row.map((p, c) => <Face key={p.key} data-face={p.key} className={out(p.key)} person={p.person} color={p.color} size={SMALL} ring={1.5} style={{ marginLeft: c ? (narrow ? -14 : -8) : 0, filter: 'drop-shadow(-1.5px 0 0 var(--cp-bg2))' }} />)}
           </span>
         ))}
       </span>
@@ -77,7 +77,7 @@ export default function SwapHead({ me, people, current, listing, live, leaving, 
         <div style={box}>
           <ColorEdge top={-2} color={me.color} />
           <button type="button" onClick={onMe} aria-label={`${me.person?.name}: show live card`} aria-pressed={live === me.key} style={{ ...head, fontWeight: 700, padding: narrow ? '0 3px 0 7px' : '0 6px 0 10px' }}>
-            <Face person={me.person} color={me.color} size={30} square />{nameOf(me)}
+            <Face person={me.person} color={me.color} size={30} />{nameOf(me)}
           </button>
           {!current && everyone}
         </div>

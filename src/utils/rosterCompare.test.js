@@ -260,6 +260,9 @@ describe('rosterFtl', () => {
     const { dutyFtl } = await import('./rosterFtl.js')
     const d = AS.duties.find(x => x.kind === 'flight' && x.sectors.some(s => !s.dh))
     expect(dutyFtl(AS, d).state).not.toBe('error')
+    const max = rank => dutyFtl({ ...AS, person: { ...AS.person, rank } }, d).maxMin
+    expect(max('ICC')).not.toBe(max('CPT'))
+    for (const rank of ['IFS', 'FSS', 'SC', 'CC', 'FA']) expect(max(rank)).toBe(max('ICC'))
   })
 })
 

@@ -35,6 +35,29 @@ describe('a briefing viewed from the cloud', () => {
   })
 })
 
+describe('the Briefing tab\'s unsaved briefing', () => {
+  const save = { id: 's1', name: 'One', route: { dep: 'WMKK' }, data: { a: 1 }, savedAt: 1 }
+  const state = () => useCalculatorStore.getState()
+  beforeEach(() => useCalculatorStore.setState(s => ({ briefing: { ...s.briefing, saves: [save] } })))
+
+  it('comes back after a window briefing opened elsewhere is closed', () => {
+    state().openBriefing({ dep: 'OPKC' })
+    state().setBriefingData({ b: 2 })
+    state().openSavedBriefing('s1')
+    expect(state().briefing).toMatchObject({ inPanel: false, savedId: 's1' })
+    state().closeBriefing()
+    expect(state().briefing).toMatchObject({ open: true, inPanel: true, savedId: null, route: { dep: 'OPKC' }, data: { b: 2 } })
+  })
+
+  it('a saved one from the list opens in the tab and closes to nothing', () => {
+    state().openSavedBriefing('s1', true)
+    expect(state().briefing).toMatchObject({ open: true, inPanel: true })
+    state().openSavedBriefing('s1')
+    state().closeBriefing()
+    expect(state().briefing).toMatchObject({ open: false, route: null, parked: null })
+  })
+})
+
 describe('setSavedBriefingLink', () => {
   const save = { id: 's1', name: 'One', route: {}, data: {}, savedAt: 1 }
   const saved = () => useCalculatorStore.getState().briefing.saves.find(b => b.id === 's1')

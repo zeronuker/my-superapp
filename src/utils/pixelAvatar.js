@@ -82,3 +82,12 @@ export function pixelRuns(grid) {
   })
   return runs
 }
+
+// An avatar's outline says the crew rank (a CSS clip-path); any other or no rank is a circle.
+const SHAPES = [
+  [/^(CPT|CAPT)$/i, 'polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%)'], // captain: shield
+  [/^FO$/i, 'polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%)'], // co-pilot: octagon
+  [/^(IFS|ICC|SC)$/i, 'polygon(50% 0, 100% 37%, 84% 100%, 16% 100%, 0 37%)'], // senior cabin: pentagon
+  [/^(CC|FA|FSS)$/i, 'inset(0 round 34%)'], // cabin crew: squircle
+]
+export const rankShape = rank => SHAPES.find(([re]) => re.test(rank ?? ''))?.[1] ?? 'circle(50%)'

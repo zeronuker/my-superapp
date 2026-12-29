@@ -5,7 +5,7 @@ import { computeFTL } from './ftlCalculator.js'
 import { BUSY_KINDS, baseTzOf } from './rosterCompare.js'
 import { msToLocal } from './rosterTime.js'
 
-const CABIN = /^(ICC|FSS|CC|CCM|SCCM|PURSER)$/i
+const CABIN = /^(IFS|ICC|FSS|SC|CC|FA)$/i
 const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 const TIGHT_MIN = 30
 

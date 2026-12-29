@@ -1,5 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import './freshStart' // before App: its stores read what this clears
 import App from './App.jsx'
 import './index.css'
 import './oxygen.css' // after index.css so it loads after it

@@ -41,6 +41,12 @@ const NIGHT = 20 // the city's line between two flights with one night between t
 
 const Moon = () => <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M10.5 7.6A5 5 0 0 1 4.4 1.5a5 5 0 1 0 6.1 6.1z" /></svg>
 
+// left edge and width of every column's heading
+const colSpots = head => Object.fromEntries([...head.querySelectorAll('[data-col]')].map(el => {
+  const r = el.getBoundingClientRect()
+  return [el.dataset.col, { x: r.left, w: r.width }]
+}))
+
 // A route of four airports or more: whole where the cell has room, else 'KUL-KBR-KUL… · 4', its number left out if even that is too long.
 // CSS does the measuring: where the whole route fits it takes the line, else it wraps out of sight and the short one fills the line.
 const Long = ({ route }) => {
@@ -242,8 +248,9 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
     relay.current = setTimeout(() => { again(); locked.current = false }, animDurationMs() + 60)
   }, [shape])
 
-  // Columns that changed places glide there (heading and the blocks on screen); newly shown ones fade in.
-  const lastIds = useRef(ids)
+  // where the columns stood, read before React moves them: they glide and stretch from there
+  const cols = useRef({ ids })
+  if (cols.current.ids !== ids) cols.current = { ids, from: headRef.current && colSpots(headRef.current) }
   // where the avatars were, read before React moves them: one that is hidden or brought back flies between its heading and the right edge
   const outerRef = useRef(null)
   const docked = dock.map(p => p.key).join('|')
@@ -265,29 +272,32 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
       el.animate([{ transform: `translate(${by(0)}, ${by(1)}) scale(${a[2] / b[2]})`, zIndex: 3, opacity: was.includes(id) ? 0.55 : 1 }, { transform: 'none', zIndex: 3 }], { duration: ms * 2.2, easing: spring })
     }
   }, [docked])
+  // Columns that changed place or width glide there (heading and the blocks on screen); newly shown ones fade in.
   useLayoutEffect(() => {
-    const was = lastIds.current.split('|')
-    const changed = lastIds.current !== ids
+    const was = cols.current.from
+    cols.current.from = null
     const flew = before.current.was // the avatars at the right edge before this change
     before.current.was = null
-    lastIds.current = ids
     const ms = animDurationMs()
-    if (!changed || !ms) return
+    if (!was || !ms) return
     const view = boxRef.current.getBoundingClientRect()
     const onScreen = [...boxRef.current.querySelectorAll('[data-date]')].filter(row => {
       const r = row.getBoundingClientRect()
       return r.bottom > view.top && r.top < view.bottom
     })
     const spring = getComputedStyle(document.documentElement).getPropertyValue('--cb-spring').trim() || 'ease'
-    for (const el of [headRef.current, ...onScreen].flatMap(row => [...row.querySelectorAll('[data-col]')])) {
-      el.getAnimations().forEach(a => a.cancel())
-      const from = was.indexOf(el.dataset.col)
-      const d = from - recs.findIndex(r => r.id === el.dataset.col) // columns are equal, so their width says how far
-      if (from < 0 && flew?.includes(recs.find(r => r.id === el.dataset.col).key)) {
+    const blocks = [headRef.current, ...onScreen].flatMap(row => [...row.querySelectorAll('[data-col]')])
+    blocks.forEach(el => el.getAnimations().forEach(a => a.cancel()))
+    const now = colSpots(headRef.current)
+    for (const el of blocks) {
+      const a = was[el.dataset.col], b = now[el.dataset.col]
+      if (!a && flew?.includes(recs.find(r => r.id === el.dataset.col).key)) {
         // brought back: in from the right; of its heading only the name, the avatar flies in by itself
         (el.querySelector('[data-name]') ?? el).animate([{ opacity: 0, transform: 'translateX(28px)' }, { opacity: 1, transform: 'none' }], { duration: ms * 2.2, easing: spring })
-      } else if (from < 0) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease' })
-      else if (d) el.animate([{ transform: `translateX(calc(${d * 100}% + ${d * gap}px))` }, { transform: 'none' }], { duration: ms * 2.2, easing: spring })
+      } else if (!a) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease' })
+      // in shares of the column's new width, so the app's zoom does not matter
+      // no heading to measure (the phone's swap heading): nothing to glide to
+      else if (b && (a.x !== b.x || a.w !== b.w)) el.animate([{ width: `${(a.w / b.w) * 100}%`, marginLeft: `${((a.x - b.x) / b.w) * 100}%` }, { width: '100%', marginLeft: '0%' }], { duration: ms * 2.2, easing: spring })
     }
   }, [ids])
   // Scroll the box (not the page) to today; already there: nothing happens.
@@ -384,7 +394,7 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
               <div key={rec.id} data-col={rec.id} data-key={rec.key} className={leavingIds.includes(rec.id) && hiding !== rec.key ? LEAVING : undefined} style={{ position: 'relative', minWidth: 0, padding: `12px ${narrow ? 2 : 0}px 4px`, fontFamily: 'var(--cb-font-mono)' }}>
                 <ColorEdge top={6} color={colorOf(rec.id)} />
                 <button type="button" onClick={() => onToggle(rec.key)} disabled={n < 2} aria-label={`Hide ${p.name}`} style={{ ...tap, width: '100%', gap: narrow ? 4 : 8, cursor: n < 2 ? 'default' : 'pointer', padding: `4px 2px 4px ${narrow ? 6 : 8}px`, position: 'relative', zIndex: 2 }}>
-                  <Face data-face={rec.key} person={p} color={colorOf(rec.id)} size={narrow ? 22 : 26} square={master} />
+                  <Face data-face={rec.key} person={p} color={colorOf(rec.id)} size={narrow ? 22 : 26} />
                   <span data-name className={hiding === rec.key ? LEAVING : undefined} style={{ minWidth: 0, lineHeight: 1.25, fontSize: narrow ? 10.5 : 13, letterSpacing: 0, fontWeight: master ? 700 : 400, color: 'var(--cp-txt)' }}><WrapName name={shortName(p.name)} /></span>
                 </button>
                 <div style={{ position: 'relative', zIndex: 2, paddingLeft: narrow ? 6 : 8 }}><Collapse open={status}><Status rec={rec} nowMs={nowMs} /></Collapse></div>
@@ -407,7 +417,7 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
         <div style={{ position: 'absolute', top: 6, right: 4, maxHeight: 'calc(100% - 12px)', zIndex: 6, display: 'flex', flexDirection: 'column' }}>
           {dock.map(p => (
             <button key={p.key} type="button" onClick={() => onToggle(p.key)} aria-label={`Show ${p.person?.name}`} title={shortName(p.person?.name)} style={{ ...tap, justifyContent: 'center', width: dockPx, flex: '0 1 36px', minHeight: 0, cursor: 'pointer' }}>
-              <Face data-face={p.key} person={p.person} color={p.color} size={28} square={p.master} style={{ opacity: 0.55 }} />
+              <Face data-face={p.key} person={p.person} color={p.color} size={28} style={{ opacity: 0.55 }} />
             </button>
           ))}
         </div>

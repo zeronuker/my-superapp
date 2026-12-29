@@ -730,7 +730,37 @@ function SaveBeforeClosePrompt({ onSave, onDiscard, onCancel, closing }) {
   )
 }
 
-export default function BriefingView() {
+// Inside the Briefing tab the briefing is part of the page; opened from elsewhere it is a window over it.
+function Shell({ inPanel, closing, onClose, children }) {
+  if (inPanel) return <div>{children}</div>
+  return (
+    <div
+      onClick={onClose}
+      className={`cp-backdrop-in${closing ? ' is-closing' : ''}`}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cb-scrim)',
+        display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
+        padding: '24px 16px', overflowY: 'auto',
+      }}
+    >
+      <ChamferFrame
+        onClick={e => e.stopPropagation()}
+        className={`cp-pop-in${closing ? ' is-closing' : ''}`}
+        face="var(--cp-bg)"
+        style={{
+          width: '100%', maxWidth: 980,
+          // Same curve open and close, so the Slower speed is actually felt
+          // (the shared pop-in curve front-loads nearly all of its movement).
+          animationTimingFunction: 'cubic-bezier(.4,0,.2,1)',
+        }}
+      >
+        {children}
+      </ChamferFrame>
+    </div>
+  )
+}
+
+export default function BriefingView({ inPanel = false }) {
   const briefing = useCalculatorStore(s => s.briefing)
   const setBriefingData = useCalculatorStore(s => s.setBriefingData)
   const closeBriefing = useCalculatorStore(s => s.closeBriefing)
@@ -899,7 +929,7 @@ export default function BriefingView() {
   useEffect(() => () => clearTimeout(closeTimer.current), [])
   const closeAnimated = (done = closeBriefing) => {
     if (closing) return
-    const ms = animDurationMs()
+    const ms = inPanel ? 0 : animDurationMs() // in the tab the list just slides back in
     if (!ms) { done(); return }
     setClosing(true)
     closeTimer.current = setTimeout(done, ms)
@@ -931,7 +961,8 @@ export default function BriefingView() {
   const capPresence = usePresence(showCapPrompt)
   const savePresence = usePresence(showSavePrompt)
 
-  useScrollLock(true)
+  useScrollLock(!inPanel)
+  useEffect(() => { if (inPanel) window.scrollTo(0, 0) }, [inPanel])
 
   useEffect(() => {
     const on = () => setIsOffline(false)
@@ -946,7 +977,7 @@ export default function BriefingView() {
       if (e.key !== 'Escape') return
       // Escape while editing the title cancels the edit, not the whole overlay.
       if (editingTitle) { setEditingTitle(false); return }
-      requestClose()
+      if (!inPanel) requestClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -1129,31 +1160,14 @@ export default function BriefingView() {
 
   return (
     <>
-    <div
-      onClick={requestClose}
-      className={`cp-backdrop-in${closing ? ' is-closing' : ''}`}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 200, background: 'var(--cb-scrim)',
-        display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
-        padding: '24px 16px', overflowY: 'auto',
-      }}
-    >
-      <ChamferFrame
-        onClick={e => e.stopPropagation()}
-        className={`cp-pop-in${closing ? ' is-closing' : ''}`}
-        face="var(--cp-bg)"
-        style={{
-          width: '100%', maxWidth: 980,
-          // Same curve open and close, so the Slower speed is actually felt
-          // (the shared pop-in curve front-loads nearly all of its movement).
-          animationTimingFunction: 'cubic-bezier(.4,0,.2,1)',
-        }}
-      >
+    <Shell inPanel={inPanel} closing={closing} onClose={requestClose}>
         <div style={{
           display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
-          padding: '12px 18px', background: 'var(--cp-bg2)', borderBottom: '1px solid var(--cp-border3)',
+          borderBottom: '1px solid var(--cp-border3)',
+          ...(inPanel ? { paddingBottom: 12, marginBottom: 14 } : { padding: '12px 18px', background: 'var(--cp-bg2)' }),
         }}>
           <div style={{ minWidth: 0 }}>
+            {inPanel && <button onClick={requestClose} className="cp-btn" style={{ fontSize: 10, padding: '4px 9px', marginBottom: 8, letterSpacing: '0.1em' }}>‹ BACK</button>}
             <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 9.5, fontWeight: 700,
               letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--cp-dim)' }}>
               ✈ Flight Briefing
@@ -1197,7 +1211,7 @@ export default function BriefingView() {
                 {saving ? 'SAVING…' : 'SAVE'}
               </button>
             )}
-            <button onClick={requestClose} className="cp-btn" style={{ width: 28, height: 28, padding: 0 }}>✕</button>
+            {!inPanel && <button onClick={requestClose} className="cp-btn" style={{ width: 28, height: 28, padding: 0 }}>✕</button>}
           </div>
         </div>
 
@@ -1206,7 +1220,7 @@ export default function BriefingView() {
             letterSpacing: '0.06em', padding: '6px 20px 0' }}>{saveError}</div>
         )}
 
-        <div className={revealOnLoad && !loading && !error ? 'cp-reveal-in' : undefined} style={{ padding: '18px 20px 24px' }}>
+        <div className={revealOnLoad && !loading && !error ? 'cp-reveal-in' : undefined} style={{ padding: inPanel ? 0 : '18px 20px 24px' }}>
           {loading ? (
             <RadarSweepLoader targets={targets.map(t => t.icao)} />
           ) : error ? (
@@ -1367,8 +1381,7 @@ export default function BriefingView() {
             </>
           )}
         </div>
-      </ChamferFrame>
-    </div>
+    </Shell>
 
     {ofpAskPresence.mounted && ofpAskShown.current && <OfpMismatchPrompt closing={ofpAskPresence.closing}
       warn={ofpAskShown.current.warn} onAdd={() => startOfp(ofpAskShown.current.f, !!ofpAskShown.current.fromCvr)}
