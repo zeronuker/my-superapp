@@ -567,7 +567,9 @@ when asked. The service worker caches aggressively; users get an update prompt
   no menu, own rosters untouched. The owner is whoever backs up under the code; anyone holding the code can also see its duty logs.
   **Duty window (`DutyDetail.jsx`, `utils/rosterMap.js`)** — titled with the destination city (`destOf`). A flight duty starts with its route on the Briefing's `CartoRouteMap`
   (`legs` = sector numbers, `lineColor`, `still` = no gestures, so a finger scrolls the window); offline it offers the outline map. Under it the
-  tabs FLIGHT / LIMITS / CREW (the window grows to a taller tab and never shrinks back; on a phone held sideways the map stands beside them). Local station time is large and white; UTC is always a small gold outlined tag that says UTC.
+  tabs FLIGHT / CREW / LIMITS (the window grows to a taller tab and never shrinks back; on a phone held sideways the map stands beside them). Local station time is large and white; UTC is always a small gold outlined tag that says UTC.
+  Leg cards show each city's country flag (`CountryFlag` in ui.jsx). Each leg's line is the same length with a side-view plane pointing to the arrival. A night stop or layover (also for a flight that lands past midnight) is one line at the foot of the window: a bed-and-zzz icon and "City, Country"
+  (`placeOfIata`; NRT reads Narita there, Tokyo everywhere else).
   The roster does not create or open duty logs. **Qualifications** (`ExpiryTab.jsx`, `utils/expiry.js`, stored as `expiry`): added in
   a window (16 full-name items in `utils/expiryItems.js`, or your own); an empty date = no expiry, listed last. A year calendar
   (12 month boxes in one row from 640px, else two rows of 6; tiny `ExpiryIcon`s, each kind its own colour, in a box of the urgency colour; opens on the year of the earliest expiry) jumps to and

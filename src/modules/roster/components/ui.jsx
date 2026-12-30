@@ -1,5 +1,7 @@
 import { useRef } from 'react'
+import * as Flags from 'country-flag-icons/react/3x2'
 import { usePresence } from '../../../useTransitionAnim'
+import { codeOf } from '../../../utils/countryFlag'
 
 // Small building blocks shared by the Roster tabs, in the app's own look (mono, dim 9px labels, 4px corners).
 const mono = 'var(--cb-font-mono)'
@@ -20,6 +22,13 @@ export function Fade({ show, style, children, ...rest }) {
 
 // A name that wraps between its words; one too long for its line ends in …
 export const WrapName = ({ name }) => name.split(' ').flatMap((w, i) => [i > 0 && ' ', <span key={i} style={{ display: 'inline-block', maxWidth: '100%', verticalAlign: 'bottom', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{w}</span>])
+
+// The same flag drawings as the currency tool; an empty box for a country with none.
+export function CountryFlag({ country, width }) {
+  const Flag = Flags[codeOf(country)]
+  const style = { width, height: width * 2 / 3, flexShrink: 0, borderRadius: 2, outline: '1px solid var(--cp-border)' }
+  return Flag ? <Flag aria-hidden="true" style={style} /> : <span aria-hidden="true" style={{ ...style, display: 'inline-block' }} />
+}
 
 export const Dot = ({ color }) => <span aria-hidden="true" style={{ display: 'inline-block', verticalAlign: 'middle', width: 7, height: 7, borderRadius: '50%', background: color, marginRight: 6, marginTop: -2, flexShrink: 0 }} />
 

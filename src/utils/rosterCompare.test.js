@@ -370,7 +370,7 @@ describe('dayView: a flight belongs to the day it departs', () => {
     expect(flights('2027-01-18')).toEqual(['OD673'])
   })
   it('marks a night stop on the day flown in, not a turnaround', () => {
-    expect(dayView(r, '2027-01-16').stay).toBeUndefined() // lands the next day: that day reads LAYOVER
+    expect(dayView(r, '2027-01-16').stay).toBe('TFU') // lands past midnight: still this flight's night stop
     expect(dayView(r, '2027-01-20').stay).toBeUndefined() // an hour on the ground at COK
     const night = { ...r, duties: [
       duty('2027-01-01', '2027-01-01T09:00:00Z', '2027-01-01T15:00:00Z', leg('FY1', 'KUL', 'BKI', '2027-01-01', '18:20', '2027-01-01', '22:15')),

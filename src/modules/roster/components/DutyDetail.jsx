@@ -6,8 +6,9 @@ import { useCalculatorStore } from '../../../store/calculatorStore'
 import { animDurationMs, useTransitionAnim } from '../../../useTransitionAnim'
 import { dutyFtl } from '../../../utils/rosterFtl'
 import { BUSY_KINDS, baseTzOf, colorKind, destOf, reportTz, releaseTz, reportPort, releasePort } from '../../../utils/rosterCompare'
-import { zoneOfIata, cityOfIata, msToLocal, minToHm } from '../../../utils/rosterTime'
+import { zoneOfIata, cityOfIata, countryOfIata, placeOfIata, msToLocal, minToHm } from '../../../utils/rosterTime'
 import { KIND_COLOR, KIND_LABEL, hm, shortDate, dowOf } from '../rosterUi'
+import { CountryFlag } from './ui'
 
 const body = { fontFamily: 'var(--cb-font-body)', fontSize: 12.5, lineHeight: 1.55, letterSpacing: 0 }
 
@@ -32,8 +33,8 @@ function DutyMap({ map }) {
 
 // Local time large, UTC always in the same small gold box: the two can not be mistaken for each other.
 const Utc = ({ iso }) => <span style={{ display: 'inline-block', border: '1px solid var(--cp-yellow)', color: 'var(--cp-yellow)', borderRadius: 4, padding: '0 5px', fontSize: 11, lineHeight: '17px', whiteSpace: 'nowrap' }}>UTC {iso.slice(11, 16)}</span>
-// `day0`: the date the duty starts on; a later local date gets a +1
-const Local = ({ iso, tz, day0, size }) => <span style={{ fontSize: size, fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{hm(iso, tz)}{dateOf(iso, tz) > day0 && <sup style={{ fontSize: 11, lineHeight: 0, marginLeft: 2 }}>+1</sup>}</span>
+// `day0`: the date the duty starts on; a later local date gets a +1. `hang`: the +1 takes no width.
+const Local = ({ iso, tz, day0, size, hang }) => <span style={{ position: 'relative', fontSize: size, fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{hm(iso, tz)}{dateOf(iso, tz) > day0 && <sup style={{ fontSize: 11, marginLeft: 2, ...(hang ? { position: 'absolute', left: '100%', top: 0, lineHeight: 1 } : { lineHeight: 0 }) }}>+1</sup>}</span>
 
 const End = ({ label, port, iso, tz, day0 }) => (
   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 46 }}>
@@ -42,11 +43,23 @@ const End = ({ label, port, iso, tz, day0 }) => (
   </div>
 )
 
+// Side view, nose to the right: from departure to arrival.
+const Plane = () => (
+  <svg width="30" height="13.75" viewBox="0 0 48 22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+    <path d="M3 10L4.5 2H8l7 7h24c4 0 7 1.8 7 3s-3 2.5-7 2.5H29L19 20.5h-4l5-6H11c-4 0-7-2-8-4.5z" />
+  </svg>
+)
+
 function Leg({ s, n, tz, day0 }) {
+  const city = (port, align) => (
+    <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, textAlign: align }}>
+      <CountryFlag country={countryOfIata(port)} width={17} />
+      <span>{cityOfIata(port)}</span>
+    </span>
+  )
   const side = (port, iso, align) => (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: align, gap: 6, minWidth: 0, flex: '0 1 auto' }}>
-      <span style={{ fontSize: 12, color: 'var(--cp-muted)', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cityOfIata(port)}</span>
-      <Local iso={iso} tz={zoneOfIata(port) ?? tz} day0={day0} size={23} />
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: align, gap: 6 }}>
+      <Local iso={iso} tz={zoneOfIata(port) ?? tz} day0={day0} size={23} hang />
       <Utc iso={iso} />
     </div>
   )
@@ -58,11 +71,20 @@ function Leg({ s, n, tz, day0 }) {
         {s.dh && <span style={{ border: '1px solid var(--cp-border)', borderRadius: 4, padding: '0 5px', color: 'var(--cp-muted)' }}>DH</span>}
         <span style={{ marginLeft: 'auto' }}>{s.ac ?? ''}</span>
       </div>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginBottom: 6, fontSize: 12, color: 'var(--cp-muted)' }}>
+        {city(s.from, 'left')}
+        {city(s.to, 'right')}
+      </div>
+      {/* time columns are fixed, so every leg's line is as long as the card allows and the same whatever the city names */}
+      <div style={{ display: 'grid', gridTemplateColumns: '72px minmax(0, 1fr) 72px', gap: 8 }}>
         {side(s.from, s.dep, 'flex-start')}
-        <div style={{ flex: '1 0 56px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 7, paddingTop: 30 }}>
-          <span aria-hidden="true" style={{ width: '100%', height: 2, borderRadius: 1, background: KIND_COLOR.flight }} />
-          <span style={{ fontSize: 11, color: 'var(--cp-muted)', whiteSpace: 'nowrap' }}>{spanText(s.block ?? minutes(s.dep, s.arr))}</span>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+          <span aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 5, width: '100%', height: 23, color: KIND_COLOR.flight }}>
+            <span style={{ flex: 1, height: 2, borderRadius: 1, background: 'currentColor' }} />
+            <Plane />
+            <span style={{ flex: 1, height: 2, borderRadius: 1, background: 'currentColor' }} />
+          </span>
+          <span style={{ fontSize: 11, lineHeight: '19px', color: 'var(--cp-muted)', whiteSpace: 'nowrap' }}>{spanText(s.block ?? minutes(s.dep, s.arr))}</span>
         </div>
         {side(s.to, s.arr, 'flex-end')}
       </div>
@@ -124,7 +146,25 @@ const Crew = ({ crew }) => crew.map((c, i) => (
   </div>
 ))
 
-const TABS = [{ id: 'times', label: 'FLIGHT' }, { id: 'limits', label: 'LIMITS' }, { id: 'crew', label: 'CREW' }]
+const TABS = [{ id: 'times', label: 'FLIGHT' }, { id: 'crew', label: 'CREW' }, { id: 'limits', label: 'LIMITS' }]
+
+const BedZzz = ({ label }) => (
+  <svg width="25" height="23.3" viewBox="0 -6 30 28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={label} style={{ flexShrink: 0, color: 'var(--cp-away)' }}>
+    <path d="M3 8v12M3 16h18v4M21 16v-1.5a2.5 2.5 0 0 0-2.5-2.5H11v4" />
+    <circle cx="7" cy="12.5" r="1.8" />
+    <path d="M11.5 5.5h2.8l-2.8 3.2h2.8M17 0h3.8l-3.8 4.3h3.8M23.5 -5h4.8l-4.8 5.5h4.8" />
+  </svg>
+)
+
+// Where the night is spent: "Kota Kinabalu, Malaysia" behind a sleeping icon.
+const Stay = ({ port, label, flag, note, style }) => (
+  <div style={{ ...body, fontSize: 13, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, ...style }}>
+    <BedZzz label={label} />
+    {flag && <CountryFlag country={countryOfIata(port)} width={17} />}
+    <span>{placeOfIata(port)}</span>
+    {note && <span style={{ color: 'var(--cp-dim)' }}>· {note}</span>}
+  </div>
+)
 
 // One duty: its map on top, whatever the tab, then the tabs it has something for (one only: no strip).
 function Duty({ r, d, master, named }) {
@@ -181,9 +221,10 @@ export default function DutyDetail({ detail, onClose }) {
       subtitle={cell ? facts.filter(Boolean).join(' · ').toUpperCase() : ''}>
       <div style={{ fontFamily: 'var(--cb-font-mono)', letterSpacing: 0, color: 'var(--cp-txt)' }}>
         {cell && !layover && cell.duties.length === 0 && <div style={{ ...body, color: 'var(--cp-dim)' }}>No duty on this day.</div>}
-        {layover && <div style={{ ...body, fontSize: 13, marginBottom: 14 }}>Layover in {cityOfIata(cell.at)}{cell.landed ? `, landed ${cell.landed} local` : ''}.</div>}
         {cell?.duties.map((d, i) => <Duty key={`${rec.id}|${d.report}|${i}`} r={r} d={d} master={master} named={cell.duties.length > 1} />)}
-        {cell?.stay && <div style={{ ...body, fontSize: 13, marginTop: -6 }}>Night stop in {cityOfIata(cell.stay)}.</div>}
+        {/* at the foot of the window, under the day's duties */}
+        {layover && <Stay port={cell.at} label="Layover in" flag note={cell.landed && `landed ${cell.landed} local`} style={{ marginTop: cell.duties.length ? -6 : 0 }} />}
+        {cell?.stay && <Stay port={cell.stay} label="Night stop in" style={{ marginTop: -6 }} />}
       </div>
     </Sheet>
   )

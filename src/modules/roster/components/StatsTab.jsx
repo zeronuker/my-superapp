@@ -1,13 +1,11 @@
 import { lazy, Suspense, useMemo } from 'react'
-import * as Flags from 'country-flag-icons/react/3x2'
 import { rosterStats, monthStory, layoverCountries, placesVisited } from '../../../utils/rosterStats'
 import { monthMap } from '../../../utils/rosterMap'
 import { useOnlineStatus } from '../../../utils/useOnlineStatus'
 import { useCalculatorStore } from '../../../store/calculatorStore'
 import { minToHm } from '../../../utils/rosterTime'
-import { codeOf } from '../../../utils/countryFlag'
 import { KIND_COLOR } from '../rosterUi'
-import { Card, Label, Tile } from './ui'
+import { Card, CountryFlag, Label, Tile } from './ui'
 
 const DAY_ROWS = [['Flying', 'flying', KIND_COLOR.flight], ['Off', 'off', KIND_COLOR.off], ['Leave', 'leave', KIND_COLOR.leave], ['Rest days', 'restDay', 'var(--cp-muted)'], ['Standby', 'standby', KIND_COLOR.standby], ['Simulator', 'sim', KIND_COLOR.sim], ['Ground', 'training', KIND_COLOR.training], ['Nothing on', 'rest', KIND_COLOR.none], ['To check', 'check', KIND_COLOR.awol]]
 const BUSY_HOURS = 65 // block hours from which the month reads as busy
@@ -26,13 +24,6 @@ function Panel({ label, title, children }) {
       {children}
     </Card>
   )
-}
-
-// The same flag drawings as the currency tool; an empty box for a country with none.
-function CountryFlag({ country, width }) {
-  const Flag = Flags[codeOf(country)]
-  const style = { width, height: width * 2 / 3, flexShrink: 0, borderRadius: 2, outline: '1px solid var(--cp-border)' }
-  return Flag ? <Flag aria-hidden="true" style={style} /> : <span aria-hidden="true" style={{ ...style, display: 'inline-block' }} />
 }
 
 const CartoRouteMap = lazy(() => import('../../../components/CartoRouteMap'))

@@ -16,6 +16,14 @@ export const cityOfIata = iata => CITY[iata] ?? (AIRPORTS[IATA[iata]]?.city?.spl
 
 export const countryOfIata = iata => AIRPORTS[IATA[iata]]?.country || iata
 
+/** 'Kota Kinabalu, Malaysia'; the country alone where there is no city, the code where there is neither. */
+export function placeOfIata(iata) {
+  const a = AIRPORTS[IATA[iata]]
+  // the duty window names Narita by its town, the rest of the app says Tokyo
+  const city = iata === 'NRT' ? 'Narita' : CITY[iata] ?? a?.city?.split(/[,(/]/)[0].trim()
+  return [city, a?.country].filter(Boolean).join(', ') || iata
+}
+
 export function zoneOfIata(iata) {
   const code = String(iata || '').toUpperCase()
   const icao = IATA[code]

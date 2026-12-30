@@ -135,7 +135,7 @@ export function restDay(r, date) {
  * What the month table shows on a date: dayCell, but a flight belongs to the date it DEPARTS (local, as the roster prints it),
  * so a night duty is not written out on both of its days. `legs` = that date's departures; kind 'layover' = no departure,
  * the person is away from base and their next flight leaves from there (`at`; `landed` = arrival time if they got in that day).
- * `stay` = a date with departures that ends in a night stop: the station they land at that day and leave from later.
+ * `stay` = a date with departures that ends in a night stop: the station its last flight lands at (maybe past midnight) and they leave from later.
  * `rest` = restDay, on top of whatever else the date shows.
  */
 export function dayView(r, date) {
@@ -154,7 +154,7 @@ function departures(r, date) {
     const duties = [...new Set([...cell.duties.filter(d => BUSY_KINDS.has(d.kind)), ...legs.map(l => l.duty)])]
     const end = legs[legs.length - 1]
     const out = all[all.indexOf(end) + 1]
-    const stays = out && end.sector.to !== r.person?.base && end.sector.arrLocal.date === date && out.sector.from === end.sector.to
+    const stays = out && end.sector.to !== r.person?.base && out.sector.from === end.sector.to
       && Date.parse(out.sector.dep) - Date.parse(end.sector.arr) >= MIN_STAY_MS && out.sector.depLocal.date <= addDays(date, MAX_LAYOVER_DAYS)
     return { ...cell, kind: 'flight', busy: true, duties, legs, ...(stays && { stay: end.sector.to }) }
   }
