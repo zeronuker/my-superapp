@@ -1043,6 +1043,12 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
   .cp-roster-pop.is-closing { animation: cb-pop-out var(--cp-dur) var(--cb-ease-in) forwards; }
   .cp-roster-fade { animation: cb-fade-in var(--cp-dur) var(--cb-ease) backwards; }
   .cp-roster-fade.is-closing { animation: cb-fade-out var(--cp-dur) var(--cb-ease-in) forwards; }
+  /* the shared off days bar (MonthTable): slides in from the left, back out the same way, and stretches with its group */
+  .cp-roster-barbox { transition: left var(--cp-dur) var(--cb-ease), width var(--cp-dur) var(--cb-ease); }
+  .cp-roster-bar.is-new { animation: cp-roster-bar-in var(--cp-dur) var(--cb-ease) backwards; }
+  .cp-roster-bar.is-closing { animation: cp-roster-bar-out var(--cp-dur) var(--cb-ease-in) forwards; }
+  @keyframes cp-roster-bar-in { from { transform: translateX(-101%); } }
+  @keyframes cp-roster-bar-out { to { transform: translateX(-101%); } }
   .cp-roster-rise { animation: cb-rise var(--cp-dur) var(--cb-ease) backwards; animation-delay: calc(var(--rise-i, 0) * min(45ms, var(--cp-dur))); }
   .cp-roster-off { animation: cp-roster-off var(--cp-dur) var(--cb-ease-in) forwards; }
   @keyframes cp-roster-off { to { opacity: 0; transform: translateX(28px); } }

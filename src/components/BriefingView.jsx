@@ -929,7 +929,7 @@ export default function BriefingView({ inPanel = false }) {
   useEffect(() => () => clearTimeout(closeTimer.current), [])
   const closeAnimated = (done = closeBriefing) => {
     if (closing) return
-    const ms = inPanel ? 0 : animDurationMs() // in the tab the list just slides back in
+    const ms = inPanel && !showSavePrompt ? 0 : animDurationMs() // in the tab the list just slides back in; an open prompt still pops out first
     if (!ms) { done(); return }
     setClosing(true)
     closeTimer.current = setTimeout(done, ms)

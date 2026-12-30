@@ -2,13 +2,15 @@ import { useLayoutEffect, useRef } from 'react'
 import { shortName } from '../../../utils/rosterCompare'
 import { animDurationMs } from '../../../useTransitionAnim'
 import { Face } from './PixelAvatar'
-import { WrapName, ColorEdge } from './ui'
+import { WrapName, ColorEdge, cardBack, CardBar } from './ui'
 
 const HEIGHT = 58
 const button = { height: HEIGHT, padding: 0, background: 'none', border: 'none', color: 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)', letterSpacing: 0, textAlign: 'left', cursor: 'pointer', WebkitTapHighlightColor: 'transparent', display: 'flex', flexDirection: 'column', justifyContent: 'center' }
-const heading = { ...button, position: 'relative', zIndex: 1, flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 6, fontSize: 11 }
+// the name goes under the face when its longest word has no room beside it, and the heading grows
+const heading = { ...button, height: 'auto', minHeight: HEIGHT, position: 'relative', zIndex: 1, flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', alignItems: 'center', justifyContent: 'flex-start', gap: 6, fontSize: 11 }
 const cell = { position: 'relative', minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }
-const nameOf = p => <span style={{ display: 'block', flex: 1, minWidth: 0, lineHeight: 1.25 }}><WrapName name={shortName(p.person?.name)} /></span>
+const room = { flex: '1 1 auto', width: 'min-content', minWidth: 0 } // asks for its longest word, then takes what is left
+const nameOf = p => <span style={{ display: 'block', ...room, lineHeight: 1.25 }}><WrapName name={shortName(p.person?.name)} /></span>
 const SMALL = 20 // a small face
 // whose live card is showing: a line under their column
 const Line = ({ on, color }) => <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 2, borderRadius: 1, background: color, opacity: on ? 1 : 0, transition: 'opacity var(--cp-dur) var(--cb-ease), background-color var(--cp-dur) var(--cb-ease)' }} />
@@ -24,7 +26,7 @@ export const spots = box => Object.fromEntries([...box.querySelectorAll('[data-f
  * tap the large face = the next person, tap the small ones = the crew menu. People: { key, person, color }; `people` is everyone but `me`.
  * On a change the large face trades places with the small one; a new face fades in, one on its way out (`leaving`, a key) fades out.
  */
-export default function SwapHead({ me, people, current, listing, live, leaving, narrow, onMe, onNext, onList }) {
+export default function SwapHead({ me, people, current, listing, live, leaving, narrow, link, linkPx, gap, onMe, onNext, onList }) {
   const boxRef = useRef(null)
   const ids = `${people.map(p => p.key).join('|')}>${current?.key}`
   const before = useRef({ ids, large: current?.key, spots: null })
@@ -71,26 +73,29 @@ export default function SwapHead({ me, people, current, listing, live, leaving, 
       </span>
     </button>
   )
+  const half = link ? linkPx / 2 - gap / 2 : 0 // linked: how far the chain reaches into each card
   return (
-    <div ref={boxRef} style={{ gridColumn: '2 / -1', display: 'grid', gridTemplateColumns: `repeat(${(me ? 1 : 0) + (current ? 1 : 0)}, minmax(0, 1fr))`, columnGap: 'inherit', minWidth: 0, paddingTop: 4 }}>
+    <div ref={boxRef} style={{ gridColumn: '2 / -1', display: 'grid', gridTemplateColumns: `repeat(${(me ? 1 : 0) + (current ? 1 : 0)}, minmax(0, 1fr))`, columnGap: 'inherit', minWidth: 0, padding: link ? '4px 0 2px' : '4px 0 0' }}>
       {me && (
-        <div style={box}>
-          <ColorEdge top={-2} color={me.color} />
-          <button type="button" onClick={onMe} aria-label={`${me.person?.name}: show live card`} aria-pressed={live === me.key} style={{ ...head, fontWeight: 700, padding: narrow ? '0 3px 0 7px' : '0 6px 0 10px' }}>
+        <div style={{ ...box, ...(link && cardBack(me.color)) }}>
+          {link ? <CardBar color={me.color} dim={live !== me.key} /> : <ColorEdge top={-2} color={me.color} />}
+          <button type="button" onClick={onMe} aria-label={`${me.person?.name}: show live card`} aria-pressed={live === me.key} style={{ ...head, fontWeight: 700, padding: `5px ${link ? half + 2 : narrow ? 3 : 6}px 5px ${narrow ? 7 : 10}px` }}>
             <Face person={me.person} color={me.color} size={30} />{nameOf(me)}
           </button>
           {!current && everyone}
         </div>
       )}
       {current && (
-        <div style={box}>
-          <ColorEdge top={-2} color={current.color} />
-          <button type="button" onClick={onNext} aria-label={`${current.person?.name}: show live card, then the next person`} aria-pressed={live === current.key} className={out(current.key)} style={{ ...head, fontWeight: 500, paddingLeft: narrow ? 7 : 10 }}>
+        <div style={{ ...box, ...(link && cardBack(current.color)) }}>
+          {!link && <ColorEdge top={-2} color={current.color} />}
+          {/* the chain, between the two cards, half on each */}
+          {link && <span className="cp-roster-fade" style={{ position: 'absolute', left: -(gap + linkPx) / 2, top: 0, bottom: 0, display: 'flex', alignItems: 'center', zIndex: 3 }}>{link}</span>}
+          <button type="button" onClick={onNext} aria-label={`${current.person?.name}: show live card, then the next person`} aria-pressed={live === current.key} className={out(current.key)} style={{ ...head, fontWeight: 500, padding: `5px 0 5px ${link ? half + 4 : narrow ? 7 : 10}px` }}>
             <Face key={current.key} data-face={current.key} person={current.person} color={current.color} size={30} />
-            <span key={`${current.key}-name`} className="cp-roster-fade" style={{ display: 'flex', flex: 1, minWidth: 0 }}>{nameOf(current)}</span>
+            <span key={`${current.key}-name`} className="cp-roster-fade" style={{ display: 'flex', ...room }}>{nameOf(current)}</span>
           </button>
           {everyone}
-          <Line on={live === current.key} color={current.color} />
+          {link ? <CardBar color={current.color} dim={live !== current.key} /> : <Line on={live === current.key} color={current.color} />}
         </div>
       )}
     </div>

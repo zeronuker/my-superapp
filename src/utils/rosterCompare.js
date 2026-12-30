@@ -7,6 +7,27 @@ import { zoneOfIata, localToMs, msToLocal, addDays } from './rosterTime.js'
 export const BUSY_KINDS = new Set(['flight', 'standby', 'training', 'awol', 'other'])
 /** Kinds that count as free: day off, annual leave, Request Off. */
 export const FREE_KINDS = new Set(['off', 'leave', 'ro'])
+/** Everyone in these cells of one date has the day off. A rest day is not one: its cell has no free kind. */
+export const sharedOff = cells => cells.every(c => FREE_KINDS.has(c.kind))
+/** The groups of linked columns: each run of neighbours joined up, as [first, last]. `links` = the columns joined to the next one. */
+export function linkGroups(links, n) {
+  const out = []
+  for (let first = 0, i = 0; i < n; i++) {
+    if (i < n - 1 && links.includes(i)) continue
+    if (i > first) out.push([first, i])
+    first = i + 1
+  }
+  return out
+}
+/** Names for `groups`: one that shares a column with a group of `before` takes its id, so it counts as that group grown or shrunk. */
+let named = 0 // ids are never handed out twice: a bar still sliding out must not be taken for a new one
+export function nameGroups(groups, before) {
+  const left = [...before]
+  return groups.map(([a, b]) => {
+    const i = left.findIndex(g => g.a <= b && a <= g.b)
+    return { id: i < 0 ? ++named : left.splice(i, 1)[0].id, a, b }
+  })
+}
 
 /** The kind a duty is coloured as: a simulator is stored as 'training' with a SIM code. */
 export const colorKind = (kind, code) => kind === 'training' && /^SIM/.test(code) ? 'sim' : kind

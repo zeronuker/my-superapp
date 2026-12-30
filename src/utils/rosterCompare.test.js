@@ -4,7 +4,7 @@ import listA from './__fixtures__/roster-batik-list-a.json'
 import listB from './__fixtures__/roster-batik-list-b.json'
 import firefly from './__fixtures__/roster-firefly.json'
 import { parseRoster } from './rosterParse.js'
-import { dayCell, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, shortName, routeShort, colorKind, flightProgress, reportTz, releaseTz, compareCount, narrowColumns, dayView, stays, tripRows, destOf, restDay } from './rosterCompare.js'
+import { dayCell, liveStatus, nextDuty, whereAt, periodDates, routeOf, initialsOf, firstName, shortName, routeShort, colorKind, flightProgress, reportTz, releaseTz, compareCount, narrowColumns, dayView, stays, tripRows, destOf, restDay, sharedOff, linkGroups, nameGroups } from './rosterCompare.js'
 import { localToMs, msToLocal, zoneOfIata } from './rosterTime.js'
 
 const items = rows => rows.map(([str, x, y, w, page]) => ({ str, x, y, w, h: 8, page }))
@@ -476,5 +476,58 @@ describe('restDay', () => {
   it('leaves a day down route as a layover', () => {
     const out = { ...duty('2027-01-06', '17:00', '2027-01-07', '03:00', 'flight'), sectors: [{ from: 'KUL', to: 'TFU', dep: utc('2027-01-06', '18:00'), arr: utc('2027-01-07', '02:45') }] }
     expect(restDay(roster(out), '2027-01-07')).toBeNull()
+  })
+})
+
+describe('sharedOff', () => {
+  const day = kind => ({ kind })
+  it('takes day off, annual leave and requested off, in any mix, for any number of people', () => {
+    for (const a of ['off', 'leave', 'ro']) for (const b of ['off', 'leave', 'ro']) expect(sharedOff([day(a), day(b)])).toBe(true)
+    expect(sharedOff(Array(10).fill(day('off')))).toBe(true)
+  })
+  it('leaves out rest days, empty days, duties and layovers, even one among many', () => {
+    for (const kind of ['none', 'flight', 'standby', 'training', 'layover', 'awol', 'other']) {
+      expect(sharedOff([day('off'), day(kind)])).toBe(false)
+      expect(sharedOff([day('off'), day(kind), day('off')])).toBe(false)
+    }
+    expect(sharedOff([{ kind: 'none', rest: { why: 'rostered' } }, day('off')])).toBe(false)
+  })
+})
+
+describe('linkGroups', () => {
+  it('joins each unbroken run of links into one group', () => {
+    expect(linkGroups([0], 10)).toEqual([[0, 1]])
+    expect(linkGroups([0, 1, 2], 10)).toEqual([[0, 3]])
+    expect(linkGroups([1, 5], 10)).toEqual([[1, 2], [5, 6]])
+    expect(linkGroups([0, 2, 3], 10)).toEqual([[0, 1], [2, 4]])
+    expect(linkGroups([], 10)).toEqual([])
+  })
+  it('ignores links past the last column in view', () => {
+    expect(linkGroups([0, 1, 2, 8], 3)).toEqual([[0, 2]])
+    expect(linkGroups([0], 1)).toEqual([])
+  })
+})
+
+describe('nameGroups', () => {
+  const ids = groups => groups.map(g => g.id)
+  const before = nameGroups([[0, 1], [3, 4]], [])
+  const [first, second] = ids(before)
+  const name = (groups, from = before) => ids(nameGroups(groups, from))
+  it('gives each new group its own id', () => expect(first).not.toBe(second))
+  it('keeps the id while a group grows or shrinks, at either end', () => {
+    expect(name([[0, 2], [3, 4]])).toEqual([first, second])
+    expect(name([[0, 1], [2, 4]])).toEqual([first, second])
+    expect(name([[1, 2], [3, 4]])).toEqual([first, second])
+  })
+  it('a merge keeps the first id, a split gives the second half a new one', () => {
+    expect(name([[0, 4]])).toEqual([first])
+    const one = nameGroups([[0, 4]], [])
+    const [a, b] = name([[0, 1], [2, 4]], one)
+    expect(a).toBe(one[0].id)
+    expect(b).not.toBe(a)
+  })
+  it('never hands out the id of a group that has gone', () => {
+    const [id] = name([[6, 7]], nameGroups([], before))
+    expect([first, second]).not.toContain(id)
   })
 })

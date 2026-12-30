@@ -256,7 +256,8 @@ export default function RosterModule() {
   const keys = [...new Set(stored.map(r => personKey(r.roster)))]
   const swap = !(landscape && width >= 820) && width !== null && width < 600 // a phone: no hiding, tapping an avatar swaps the rosters
   const who = viewCode ?? 'own'
-  const choice = columns[who] ?? ALL_ON
+  // the master is never hidden, also not by a choice saved when they could be
+  const choice = main ? forgetColumn(columns[who] ?? ALL_ON, personKey(main.roster)) : columns[who] ?? ALL_ON
   const saveChoice = change => storeColumns(all => ({ ...all, [who]: change(all[who] ?? ALL_ON) }))
   const imported = keys.map(key => recordsOf(stored, key))
   // the Roster tab offers every month anyone has; Statistics is about the master, so only theirs
@@ -290,12 +291,11 @@ export default function RosterModule() {
   const side = landscape && width >= 820 // the crew list beside the month
   const full = side && hidden
   const tableWidth = side ? width - (hidden ? RAIL_PX : LIST_PX) : width
-  // who has a column, for a choice and a list of the others; a hidden master leaves room for one more
-  const room = (c, list, px, all) => compareCount(px, list.length, { full: all }) + (master && c.off.includes(keyOf(people[0])) ? 1 : 0)
+  // who has a column, for a choice and a list of the others; the master always has the first
   const tableOf = (c, list, px = tableWidth, all = full) => {
     const on = list.filter(p => !c.off.includes(keyOf(p)))
-    const cols = columnsOf(on.map(keyOf), room(c, on, px, all), c.kept)
-    return [...(master && !c.off.includes(keyOf(people[0])) ? [people[0]] : []), ...on.filter(p => cols.includes(keyOf(p)))]
+    const cols = columnsOf(on.map(keyOf), compareCount(px, on.length, { full: all }), c.kept)
+    return [...(master ? [people[0]] : []), ...on.filter(p => cols.includes(keyOf(p)))]
   }
   const now = { off, kept: choice.kept }
   const shownPeople = swap ? [master && people[0], others.find(p => keyOf(p) === otherKey) ?? others[0]].filter(Boolean) : tableOf(now, others)
@@ -333,13 +333,11 @@ export default function RosterModule() {
     if (leavingCols.length || (hide && shownPeople.length < 2)) return
     const change = c => (hide ? hideColumn : showColumn)(c, key)
     const person = people.find(p => keyOf(p) === key)
-    const isMaster = person === people[0]
-    const next = tableOf(change(now), isMaster ? others : [...others.filter(p => p !== person), person])
+    const next = tableOf(change(now), [...others.filter(p => p !== person), person])
     const apply = () => {
       // drawn on its own: the new order is drawn at once too, and alone it would take the column away before its avatar can fly off
       if (hide) flushSync(() => { saveChoice(change); setLeavingCols([]); setHiding(null) })
       else { saveChoice(change); setLeavingCols([]) }
-      if (isMaster) return
       const ids = person.map(r => r.id)
       if (viewing) setView(v => ({ ...v, order: [...v.order.filter(x => !ids.includes(x)), ...ids] }))
       else sendToBack(ids)
@@ -577,7 +575,7 @@ export default function RosterModule() {
               ) : swap ? <PhoneCard key={personKey(liveNow.roster)} rec={liveNow} color={colorOf(liveNow.id)} nowMs={nowMs} master={liveNow === crew[0]} leaving={leavingId === liveNow.id} menu={viewing ? [] : crewMenu(liveNow, liveNow === crew[0], menuActions)} /> : list}
               <div className="cp-roster-month">
                 <MonthTable key={`${viewCode ?? ''}${main.id}${month}${span}`} masterId={master?.id} recs={recs} dates={dates} months={shownMonths} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(colsWidth, recs.length)} small={smallColumns(colsWidth, recs.length)} status={full} swap={heads} glide={glide} cascade={animStyle === 'cascade'} onHome={month === homeMonth ? null : () => { glide.current = true; setPicked(null) }} leavingIds={[...leavingCols, leavingId]}
-                  dock={docked.map(p => ({ ...face(p), master: p === people[0] }))} dockPx={DOCK_PX} hiding={hiding} onToggle={toggleColumn}
+                  dock={docked.map(face)} dockPx={DOCK_PX} hiding={hiding} onToggle={toggleColumn}
                   onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === master?.id })} />
                 <CrewMenu open={listing && !!heads} onClose={() => setListing(false)} people={crew} colorOf={colorOf} nowMs={nowMs} shown={recs.map(r => r.id)} onPick={pickPerson} />
               </div>

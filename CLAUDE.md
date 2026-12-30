@@ -484,7 +484,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   **Hiding a column (`utils/rosterColumns.js`, not on an upright phone)** — tap an avatar in a heading: the column slides away and the avatar flies,
   faded, to the strip at the table's right (`dock`, 38px, only there while someone is hidden); tap it there = back as the last column. Either way the person goes
   to the bottom of the crew list (`sendToBack`, synced with `order`); hidden rows are dimmed under all others. With more people than columns, `kept` holds a
-  place for those brought back; a tap on a crew row brings that person to the front and unhides them. The last column cannot be hidden, and a month where
+  place for those brought back; a tap on a crew row brings that person to the front and unhides them. The master is never hidden (their heading is not a
+  button; change master with Make master in the crew menu). The last column cannot be hidden, and a month where
   only hidden people have a roster shows them. Saved per device and per sync code (`cp_roster_columns`), not synced.
   **Phone (module under 600px wide, not side mode)** — no crew list: ONE live card (`PhoneCard`; in flight the local departure and arrival times sit under the bar; its top line runs the full width so "SBY 11:00–19:00" fits) and two columns, you and one other person. The second heading (`SwapHead.jsx`)
   is that person's large face, its name beside it, then everyone else as small overlapped faces in two columns. Names there, on the live cards and in the crew list are `shortName` (the words before bin / binti / a/l …, three at most). Tap the large face = the next person and their live card, tap your
@@ -513,7 +514,20 @@ when asked. The service worker caches aggressively; users get an update prompt
   standby. Printed REST / SRST go to `roster.restDates`, which `restDay` obeys before its own rule. Only the calendar layout has been seen.
   **Rest day (`restDay`)** — at base, no report that date, nothing printed for it, and one of its two local nights (8 h free
   between 22:00 and 08:00) is lost, so it is not a day off. An empty day gets a dashed REST DAY box, a day that also shows a
-  departure has its tile cut by a slash, the duty on the left and REST on the right (rows never grow); Statistics counts it on its own and it never counts as "all free". Down route stays LAYOVER.
+  departure has its tile cut by a slash, the duty on the left and REST on the right (rows never grow); Statistics counts it on its own and it never counts as a shared off day (not yet: the user wants that later). Down route stays LAYOVER.
+  **Shared off days (`sharedOff` / `linkGroups` in `rosterCompare.js`, `LinkToggle` in `MonthTable.jsx`)** — a chain between every
+  two neighbouring columns. Each unbroken run of closed chains is a group, the master's or not; a date everyone in a group has off (day
+  off, annual leave or Request Off; rest days not yet) turns that group's cells into one green "Free from duties" bar, not tappable.
+  On a change (link or column, never on opening or scrolling) a new bar slides in from the left and a dropped one slides back; a group
+  that grows or shrinks stretches its bar, words centred (`Bars`; `nameGroups` keeps a group's identity).
+  Hiding a column keeps a bar while two of its group stay. On a phone (`SwapHead`) a name with no room beside its face goes under it
+  and the heading grows.
+  Links belong to the column places, not the people (whoever moves in takes them over), start as master + column 2 only, and are saved
+  per device (`cp_roster_links`). With two or more columns every heading is a soft card in the person's colour with the colour bar
+  along the bottom (`cardBack` / `CardBar` in ui.jsx) instead of the left edge, and each chain (no button box, 36px, 30 in slim columns)
+  sits half on each card. Columns under 170px put the face above the name, the chains level with the face. Linked: each ring in its
+  person's colour. Unlinked: grey, the middle link hanging unhooked. A phone has two columns and so one chain (`SwapHead`; the card
+  shown in the live card has the full bar, the other a dim one). It replaced the old "All free" bar.
   Live cards write a flight as its number in a chip (`Flt`, ui.jsx), then the route, and a standby with start and end (`dutyTimes`).
   Live cards are `cp-card-bg3 cp-roster-live`: they follow Card style, but Glass leaves out the blur there, which would trap
   the ⋮ menu's tap-outside layer inside the card. Dim text on a card is `--cp-muted`, not `--cp-dim`.
@@ -539,7 +553,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   Layovers = a flag card a country, nights counted by `layovers`; Places visited = airports by country, the base's first, `placesVisited`); from 640px the panels
   sit two by two. "Busy" is 65+ block hours, "steady" 40+.
   Duty colours are fixed per duty type (`KIND_COLOR` + `colorKind`): non-duty days (off, RO, leave) share grey, green is only for
-  "all free", and flights do not follow the accent. Nobody's tiles or name are dimmed (dim reads as inactive).
+  shared off days, and flights do not follow the accent. Nobody's tiles or name are dimmed (dim reads as inactive).
   **FTL (`rosterFtl.js`)** — per duty only, through `computeFTL`: acclimatised to base, two-pilot crew (cabin rank = cabin crew), report
   time in base-local, preceding rest from the previous busy duty's release, planned FDP = report to last arrival; no weekly / monthly /
   yearly limits. The detail sheet says so. 'tight' = within 30 minutes of the maximum.

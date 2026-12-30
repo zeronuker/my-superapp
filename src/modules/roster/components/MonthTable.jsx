@@ -4,9 +4,9 @@ import { Face } from './PixelAvatar'
 import SwapHead, { spots } from './SwapHead'
 import Collapse from '../../../components/Collapse'
 import { liveColumn, ProgressBar } from './CrewList'
-import { Dot, Flt, WrapName, ColorEdge } from './ui'
+import { Dot, Flt, WrapName, ColorEdge, cardBack, CardBar } from './ui'
 import { animDurationMs } from '../../../useTransitionAnim'
-import { dayView, tripRows, topRow, cellColorKind, shortName } from '../../../utils/rosterCompare'
+import { dayView, tripRows, topRow, cellColorKind, shortName, sharedOff, linkGroups, nameGroups, FREE_KINDS } from '../../../utils/rosterCompare'
 import { cityOfIata } from '../../../utils/rosterTime'
 import { KIND_COLOR, dowOf, dayNum, blockText, dayBars, isQuiet, shortDate, monthLabel } from '../rosterUi'
 
@@ -36,7 +36,60 @@ function settle(box, head, el) {
   }
 }
 
+const LINKS_KEY = 'cp_roster_links' // the columns chained to the next one ([0]: master and column 2, the start), this device only
+// swaps between the two cells and the joined bar: both stay in the row, so each way fades at 1x
+const faded = gone => ({ opacity: gone ? 0 : 1, visibility: gone ? 'hidden' : 'visible', transition: 'opacity var(--cp-dur), visibility var(--cp-dur)' })
+
+// the chain between two headings, three links: a ring in each person's colour, joined by the middle link; when not linked the
+// rings go grey and the middle link hangs unhooked from the left one
+function LinkToggle({ on, width, left, right, label, onClick }) {
+  const tint = color => ({ stroke: on ? color : 'var(--cp-muted)', transition: 'stroke var(--cp-dur), transform var(--cp-dur) var(--cb-spring)' })
+  return (
+    <button type="button" onClick={onClick} aria-pressed={on} aria-label={label} title={on ? 'Off days linked' : 'Off days not linked'} style={{
+      width, height: 36, padding: 0, flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', WebkitTapHighlightColor: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center',
+    }}>
+      <svg width={width} height={width * 14 / 40} viewBox="0 0 40 14" fill="none" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" style={{ display: 'block', overflow: 'visible' }}>
+        <rect x="1.5" y="2.5" width="14.5" height="9" rx="4.5" style={tint(left)} />
+        <rect x="24" y="2.5" width="14.5" height="9" rx="4.5" style={tint(right)} />
+        <path d="M13 7h14" strokeWidth="3.6" style={{ ...tint('var(--cp-txt)'), transformOrigin: '13px 7px', transform: on ? 'none' : 'rotate(43deg) scaleX(.82)' }} />
+      </svg>
+    </button>
+  )
+}
+
 const INSET = 4 // space above and below a tile that is not joined to its neighbour
+
+// The green bars of one row. A bar stays the same one while its group grows or shrinks, so it stretches there with its words centred;
+// a new one slides in from the left, a dropped one slides back out. Nothing moves when the row first appears.
+function Bars({ bars, n, dateCol, gap, narrow }) {
+  const sig = bars.map(b => `${b.id}:${b.a}-${b.b}:${b.going}`).join()
+  const [state, setState] = useState({ sig, list: bars })
+  if (state.sig !== sig) {
+    const before = new Map(state.list.map(b => [b.id, b]))
+    const now = new Set(bars.map(b => b.id))
+    setState({ sig, list: [
+      ...bars.map(b => { const o = before.get(b.id); return { ...b, fresh: !o || o.going || o.fresh } }),
+      ...state.list.filter(b => !now.has(b.id)).map(b => ({ ...b, going: true, dropped: true })),
+    ] })
+  }
+  useEffect(() => {
+    if (!state.list.some(b => b.dropped)) return
+    const timer = setTimeout(() => setState(s => ({ ...s, list: s.list.filter(b => !b.dropped) })), animDurationMs())
+    return () => clearTimeout(timer)
+  }, [state])
+  return state.list.map(bar => {
+    const covered = bar.dropped && bars.some(c => c.a <= bar.a && c.b >= bar.b) // swallowed by a wider bar: holds still under it
+    return (
+      // the box stretches and clips; the bar slides inside it
+      <div key={bar.id} className="cp-roster-barbox" style={{ position: 'absolute', overflow: 'hidden', borderRadius: 4, top: INSET, bottom: INSET, zIndex: covered ? 0 : 1,
+        left: `calc(${dateCol + gap}px + (100% - ${dateCol}px) * ${bar.a} / ${n})`, width: `calc((100% - ${dateCol}px) * ${bar.b - bar.a + 1} / ${n} - ${gap}px)` }}>
+        <div className={`cp-roster-bar${covered ? '' : bar.going ? ' is-closing' : bar.fresh ? ' is-new' : ''}`} style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--cb-font-mono)', fontSize: narrow ? 11 : 12, fontWeight: 700, letterSpacing: '0.06em', whiteSpace: 'nowrap', color: 'var(--cp-green)', background: 'color-mix(in srgb, var(--cp-green) 14%, var(--cp-bg2))', borderRadius: 4 }}>
+          Free from duties
+        </div>
+      </div>
+    )
+  })
+}
 const NIGHT = 20 // the city's line between two flights with one night between them: half in each row
 
 const Moon = () => <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M10.5 7.6A5 5 0 0 1 4.4 1.5a5 5 0 1 0 6.1 6.1z" /></svg>
@@ -70,7 +123,7 @@ const Fits = ({ text }) => (
 // One person's day. A duty is a tile (yours in its whole colour, other people's tinted behind a full-colour edge), a free day plain text. `trip` (tripRows) puts one thin frame round the days of a trip:
 // filled = flying, empty = away, with the city written in the gap. Rows touch, so the frame runs on from row to row;
 // `under` = the row above ends in a night's line, half of which hangs into this one.
-function Cell({ rec, cell, trip = {}, under, blank, master, narrow, small, phone, leaving = '', onOpen }) {
+function Cell({ rec, cell, trip = {}, under, blank, master, narrow, small, phone, leaving = '', joined, onOpen }) {
   const kind = cellColorKind(cell)
   const color = KIND_COLOR[kind]
   const away = cell.kind === 'layover'
@@ -101,6 +154,7 @@ function Cell({ rec, cell, trip = {}, under, blank, master, narrow, small, phone
   const style = {
     position: 'relative', display: 'flex', flexDirection: 'column', width: '100%', minWidth: 0, minHeight: 52, boxSizing: 'border-box', textAlign: 'left', fontFamily: 'var(--cb-font-mono)', letterSpacing: 0,
     padding: `${up === 'join' ? (under ? NIGHT / 2 : 0) : INSET}px 0 ${down === 'join' ? (night ? NIGHT / 2 : 0) : INSET}px`, border: 'none', background: 'none', color: 'var(--cp-txt)',
+    ...(joined !== undefined && faded(joined)), // only a shared day off has a bar to make way for
   }
   // the days away have room for the nights: under the city where the column is slim
   const nights = away && label?.nights && `${label.nights} ${label.nights === 1 ? 'night' : 'nights'}`
@@ -180,11 +234,13 @@ function Status({ rec, nowMs }) {
   )
 }
 
-// The month: one row per date, the master's tile stronger than the others'. A date everyone is free becomes one full-width bar.
+// The month: one row per date, the master's tile stronger than the others'. Neighbouring columns can be chained into groups: a day
+// everyone in a group has off becomes one bar across it.
 // `swap` (a phone): the headings are buttons, see SwapHead.
 // The today button scrolls to today; with today not in the table, `onHome` (null when the current month is the one picked) brings up the
 // current month, whose new table sees `glide.current` set: it comes in from its first day, then scrolls to today.
-// `dock`: the hidden people { key, person, color }, faded down the right edge. A tap on an avatar there or in a heading: onToggle(key).
+// `dock`: the hidden people { key, person, color }, faded down the right edge. A tap on an avatar there or in a heading (not the
+// master's, who is never hidden): onToggle(key).
 export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates, months, masterId, colorOf, todayIso, nowMs, narrow, small, status, swap, leavingIds, onHome, glide, onOpen, cascade }) {
   const month = dates[0]?.slice(0, 7)
   // a heading before each month's first day, once more than one is in the table
@@ -231,6 +287,24 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
 
   const n = recs.length
   const gap = narrow || status ? 4 : swap ? 6 : 8
+  // links belong to the column places, not to people: whoever moves in takes them over
+  const cards = n > 1
+  const [links, setLinks] = useState(() => {
+    try { const saved = JSON.parse(localStorage.getItem(LINKS_KEY)); if (Array.isArray(saved)) return saved } catch (_) { /* unreadable: the start */ }
+    return [0]
+  })
+  const flip = i => {
+    const next = links.includes(i) ? links.filter(x => x !== i) : [...links, i]
+    setLinks(next)
+    try { localStorage.setItem(LINKS_KEY, JSON.stringify(next)) } catch (_) { /* private mode: for this visit only */ }
+  }
+  const named = useRef([])
+  named.current = nameGroups(linkGroups(links, n), named.current)
+  const groups = named.current
+  const linkPx = narrow ? 30 : 36 // a chain's width: half in each of the two cards
+  // the chain before column i
+  const chain = i => <LinkToggle on={links.includes(i - 1)} width={linkPx} left={colorOf(recs[i - 1].id)} right={colorOf(recs[i].id)}
+    label={`Link off days of ${recs[i - 1].roster.person?.name} and ${recs[i].roster.person?.name}`} onClick={() => flip(i - 1)} />
   const ids = recs.map(r => r.id).join('|')
 
   // Other columns or row heights: the same date goes back to the top, again once everything has stopped moving.
@@ -344,15 +418,18 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
     return step
   })
   const lastStep = steps[(riseFrom ?? 0) + 13] ?? Infinity
+  const out = r => leavingIds.includes(r.id) || (!!hiding && hiding === r.key) // a column on its way out
   const row = (date, at) => {
     const cells = views.map(v => v[at])
-    const allFree = n > 1 && cells.every((c, i) => !c.busy && !c.rest && recs[i].has(date))
+    const active = groups.filter(({ a, b }) => sharedOff(cells.slice(a, b + 1)))
+    // a bar stays while two of its group do (the next column moves in under it), else it leaves with the column
+    const bars = active.map(g => ({ ...g, going: recs.slice(g.a, g.b + 1).filter(r => !out(r)).length < 2 }))
     const today = date === todayIso
     const weekend = ['Sat', 'Sun'].includes(dowOf(date))
     const rises = cascade && steps[at] >= 0 && steps[at] <= lastStep
     return (
       <div key={date} data-date={date} className={rises ? 'cp-roster-rise' : undefined} style={{
-        ...(rises ? { '--rise-i': steps[at] } : {}), display: 'grid', gridTemplateColumns: allFree ? `${dateCol}px minmax(0, 1fr)` : grid, columnGap: gap, alignItems: 'stretch',
+        ...(rises ? { '--rise-i': steps[at] } : {}), position: 'relative', display: 'grid', gridTemplateColumns: grid, columnGap: gap, alignItems: 'stretch',
         borderRadius: 4,
       }}>
         {/* today: its date is a solid block, level with the tiles */}
@@ -361,12 +438,9 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
           <div style={{ fontSize: 9.5, letterSpacing: '0.06em', color: today ? 'var(--cp-bg2)' : weekend ? 'var(--cp-weekend)' : 'var(--cp-dim)' }}>{today ? 'TODAY' : dowOf(date).toUpperCase()}</div>
           {!today && !date.startsWith(month) && !starts(date) && <div style={{ fontSize: 8, letterSpacing: '0.1em', color: 'var(--cp-dim)' }}>{shortDate(date).split(' ')[1].toUpperCase()}</div>}
         </div>
-        {allFree
-          ? <div className="cp-roster-fade" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', margin: `${INSET}px 0`, minHeight: 44, fontFamily: 'var(--cb-font-mono)', fontSize: 12, fontWeight: 500, letterSpacing: '0.06em', color: 'var(--cp-green)', background: 'color-mix(in srgb, var(--cp-green) 10%, var(--cp-bg2))', borderRadius: 4 }}>
-              {n === 2 ? 'Both free' : 'All free'}
-            </div>
-          : recs.map((rec, i) => <Cell key={rec.id} rec={rec} cell={cells[i]} trip={trips[i].get(date)} under={views[i][at - 1]?.kind !== 'layover' && trips[i].get(dates[at - 1])?.label?.place === 'seam'}
-              blank={headed && !cells[i].busy && !rec.has(date)} master={rec.id === masterId} narrow={narrow} small={small} phone={!!swap} leaving={hiding === rec.key && hiding ? OFF : leavingIds.includes(rec.id) ? LEAVING : ''} onOpen={onOpen} />)}
+        {recs.map((rec, i) => <Cell key={rec.id} rec={rec} cell={cells[i]} trip={trips[i].get(date)} under={views[i][at - 1]?.kind !== 'layover' && trips[i].get(dates[at - 1])?.label?.place === 'seam'}
+          blank={headed && !cells[i].busy && !rec.has(date)} master={rec.id === masterId} narrow={narrow} small={small} phone={!!swap} leaving={hiding === rec.key && hiding ? OFF : leavingIds.includes(rec.id) ? LEAVING : ''} joined={cards && FREE_KINDS.has(cells[i].kind) ? active.some(({ a, b }) => i >= a && i <= b) : undefined} onOpen={onOpen} />)}
+        <Bars bars={bars} n={n} dateCol={dateCol} gap={gap} narrow={narrow} />
       </div>
     )
   }
@@ -387,16 +461,29 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
               </button>
             )}
           </span>
-          {swap ? <SwapHead {...swap} narrow={narrow} /> : recs.map(rec => {
+          {swap ? <SwapHead {...swap} narrow={narrow} link={cards && chain(1)} linkPx={linkPx} gap={gap} /> : recs.map((rec, i) => {
             const master = rec.id === masterId
             const p = rec.roster.person ?? {}
+            const Name = master ? 'div' : 'button' // the master cannot be hidden: nothing to tap
+            const stacked = cards && small // slim columns with chains: the face above the name, the chains beside the face
+            const buttonPad = narrow ? 6 : 8
+            const side = narrow ? 2 : 0
+            const half = linkPx / 2 - gap / 2 // how far a chain reaches into a card
+            const look = { ...tap, width: '100%', gap: narrow ? 4 : 8, padding: `4px 2px 4px ${buttonPad}px`, position: 'relative', zIndex: 2, ...(stacked && { flexDirection: 'column', gap: 2, padding: '4px 1px', textAlign: 'center' }) }
             return (
-              <div key={rec.id} data-col={rec.id} data-key={rec.key} className={leavingIds.includes(rec.id) && hiding !== rec.key ? LEAVING : undefined} style={{ position: 'relative', minWidth: 0, padding: `12px ${narrow ? 2 : 0}px 4px`, fontFamily: 'var(--cb-font-mono)' }}>
-                <ColorEdge top={6} color={colorOf(rec.id)} />
-                <button type="button" onClick={() => onToggle(rec.key)} disabled={n < 2} aria-label={`Hide ${p.name}`} style={{ ...tap, width: '100%', gap: narrow ? 4 : 8, cursor: n < 2 ? 'default' : 'pointer', padding: `4px 2px 4px ${narrow ? 6 : 8}px`, position: 'relative', zIndex: 2 }}>
+              <div key={rec.id} data-col={rec.id} data-key={rec.key} className={leavingIds.includes(rec.id) && hiding !== rec.key ? LEAVING : undefined} style={{
+                position: 'relative', minWidth: 0, fontFamily: 'var(--cb-font-mono)',
+                ...(cards
+                  ? { ...cardBack(colorOf(rec.id)), margin: '6px 0 2px', paddingTop: 6, paddingBottom: 6, paddingLeft: stacked || !i ? side : half + 4 - buttonPad, paddingRight: stacked || i === n - 1 ? side : half + 2 }
+                  : { paddingTop: 12, paddingBottom: 4, paddingLeft: side, paddingRight: side }),
+              }}>
+                {cards ? <CardBar color={colorOf(rec.id)} /> : <ColorEdge top={6} color={colorOf(rec.id)} />}
+                {/* between this card and the one before, half on each */}
+                {cards && i > 0 && <span className={`cp-roster-fade${out(rec) ? ' is-closing' : ''}`} style={{ position: 'absolute', left: -(gap + linkPx) / 2, ...(stacked ? { top: narrow ? 3 : 5 } : { top: 0, bottom: 0 }), display: 'flex', alignItems: 'center', zIndex: 3 }}>{chain(i)}</span>}
+                <Name {...(!master && { type: 'button', onClick: () => onToggle(rec.key), disabled: n < 2, 'aria-label': `Hide ${p.name}` })} style={master ? look : { ...look, cursor: n < 2 ? 'default' : 'pointer' }}>
                   <Face data-face={rec.key} person={p} color={colorOf(rec.id)} size={narrow ? 22 : 26} />
-                  <span data-name className={hiding === rec.key ? LEAVING : undefined} style={{ minWidth: 0, lineHeight: 1.25, fontSize: narrow ? 10.5 : 13, letterSpacing: 0, fontWeight: master ? 700 : 400, color: 'var(--cp-txt)' }}><WrapName name={shortName(p.name)} /></span>
-                </button>
+                  <span data-name className={hiding === rec.key ? LEAVING : undefined} style={{ minWidth: 0, alignSelf: stacked ? 'stretch' : undefined, lineHeight: 1.25, fontSize: narrow ? 10.5 : 13, letterSpacing: 0, fontWeight: master ? 700 : 400, color: 'var(--cp-txt)' }}><WrapName name={shortName(p.name)} /></span>
+                </Name>
                 <div style={{ position: 'relative', zIndex: 2, paddingLeft: narrow ? 6 : 8 }}><Collapse open={status}><Status rec={rec} nowMs={nowMs} /></Collapse></div>
               </div>
             )
