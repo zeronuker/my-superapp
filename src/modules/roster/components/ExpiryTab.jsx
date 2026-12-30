@@ -4,10 +4,10 @@ import DatePicker from '@brand/DatePicker'
 import Select from '@brand/Select'
 import ExpiryIcon from './ExpiryIcon'
 import { EXPIRY_ITEMS, EXPIRY_OPTIONS, OTHER, qualName, iconFor } from '../../../utils/expiryItems'
-import { daysLeft, band, yearShare, sortByDate, expiryError, leftText, leftLine, calendarYears, yearMonths } from '../../../utils/expiry'
+import { daysLeft, band, expiryError, leftLine, leftShort, timeline, calendarYears, yearMonths } from '../../../utils/expiry'
 import { MONTHS } from '../../../utils/rosterMonths'
 import { shortDate } from '../rosterUi'
-import { animDurationMs, useTransitionAnim } from '../../../useTransitionAnim'
+import { animDurationMs } from '../../../useTransitionAnim'
 import { Label, Fade } from './ui'
 import Sheet from './Sheet'
 import FileViewer, { FileThumb } from './FileViewer'
@@ -18,88 +18,198 @@ import { rosterDb } from '../services/rosterStorage'
 import { fileKey } from '../store/rosterStore'
 import Collapse from '../../../components/Collapse'
 import { MenuChip } from '../../../components/LinkChips'
+import { wirePaths } from '../../../utils/expiryWires'
 
 const mono = 'var(--cb-font-mono)'
 const COLOR = { green: 'var(--cp-green)', amber: 'var(--cp-yellow)', red: 'var(--cp-red)', expired: 'var(--cp-red)', none: 'var(--cp-border2)' }
-const GROUPS = [['expired', 'EXPIRED'], ['red', 'WITHIN 30 DAYS'], ['amber', 'WITHIN 90 DAYS'], ['green', 'ALL GOOD'], ['none', 'NO EXPIRY']]
 
 const DANGER = { border: '1px solid var(--cb-danger)', background: 'color-mix(in srgb, var(--cb-danger) 10%, var(--cb-surface-2))', color: 'var(--cb-danger)' }
-const WHEN = [{ id: 'date', label: 'ON A DATE' }, { id: 'never', label: 'NEVER' }]
 const SORTS = [['date', 'Earliest expiry'], ['name', 'A–Z']]
 const SORT_KEY = 'cp_roster_quals_sort'
+const WHEN = [{ id: 'date', label: 'ON A DATE' }, { id: 'never', label: 'NEVER' }]
 
 const bandOf = (e, today) => (e.date ? band(daysLeft(e.date, today)) : 'none')
 
-// The ring empties as the date gets closer (a year or more = full; expired = full, in red).
-function Dial({ e, today, color }) {
-  const days = e.date ? daysLeft(e.date, today) : null
-  const [big, unit] = e.date ? leftText(days) : ['∞', '']
-  const share = !e.date ? 0 : days < 0 ? 1 : yearShare(days)
-  return (
-    <div style={{ width: 46, height: 46, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: `conic-gradient(${color} ${share * 360}deg, var(--cp-bg3) 0)` }}>
-      <div style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--cp-bg2)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--cb-font-mono)', lineHeight: 1.1 }}>
-        <span style={{ fontSize: e.date ? 13 : 18, fontWeight: 700, color: e.date ? color : 'var(--cp-dim)' }}>{big}</span>
-        {unit && <span style={{ fontSize: 7, letterSpacing: '0.08em', color: 'var(--cp-dim)' }}>{unit}</span>}
-      </div>
-    </div>
-  )
-}
-
-const Clip = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" /></svg>
+const Clip = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" /></svg>
 )
 
-// `isNew`: it pops in (one just added or edited); the others are simply there.
-function Card({ e, today, leaving, isNew, onEdit }) {
+const whenOf = e => (e.date ? `${shortDate(e.date)} ${e.date.slice(0, 4)}` : 'No expiry')
+const inkOf = (e, today) => (e.date ? COLOR[bandOf(e, today)] : 'var(--cp-dim)')
+
+// One side of the border in the urgency colour. No `border` shorthand: React would lose that side on a re-render.
+const edged = (color, side) => ({
+  borderStyle: 'solid', borderWidth: side === 'top' ? '4px 1px 1px' : '1px 1px 1px 4px',
+  borderColor: side === 'top' ? `${color} var(--cp-border) var(--cp-border)` : `var(--cp-border) var(--cp-border) var(--cp-border) ${color}`,
+  borderRadius: 4, background: 'var(--cp-bg2)', color: 'var(--cp-txt)',
+  width: '100%', minWidth: 0, boxSizing: 'border-box', textAlign: 'left', fontFamily: mono,
+})
+
+// `isNew`: it pops in (one just added or edited); `still` is how it arrives otherwise.
+function Entry({ leaving, isNew, still, children }) {
   const [pops] = useState(isNew)
-  const color = COLOR[bandOf(e, today)]
-  const name = qualName(e)
+  return <div className={leaving ? 'cp-roster-pop is-closing' : pops ? 'cp-roster-pop' : still} style={{ height: '100%' }}>{children}</div>
+}
+
+const TOOL = { boxShadow: 'var(--cp-key)', width: 28, height: 28, minWidth: 0, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }
+
+// The paperclip (only with a file) and the pencil, laid over a card: a button cannot hold other buttons.
+function Tools({ name, hasFile, onView, onEdit, style }) {
   return (
-    <div className={leaving ? 'cp-roster-pop is-closing' : pops ? 'cp-roster-pop' : undefined} style={{
-      display: 'grid', gridTemplateColumns: '46px minmax(0, 1fr) 28px', alignItems: 'center', gap: 10, padding: '8px 10px',
-      border: '1px solid var(--cp-border)', borderLeft: `4px solid ${color}`, borderRadius: 4, background: 'var(--cp-bg2)',
-    }}>
-      <Dial e={e} today={today} color={color} />
-      <div style={{ minWidth: 0, fontFamily: 'var(--cb-font-mono)' }}>
-        <div style={{ fontSize: 12, color: 'var(--cp-txt)', overflowWrap: 'anywhere' }}>{name}</div>
-        {e.date && <div style={{ fontSize: 10, color: 'var(--cp-dim)', marginTop: 2 }}>{shortDate(e.date)} {e.date.slice(0, 4)}</div>}
-      </div>
-      <button type="button" onClick={() => onEdit(e)} aria-label={`Edit ${name}`} title="Edit" className="cp-btn" style={{ width: 28, height: 28, minWidth: 0, padding: 0, boxShadow: 'var(--cp-key)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+    <span style={{ position: 'absolute', display: 'flex', alignItems: 'center', gap: 4, ...style }}>
+      <Fade show={hasFile}>
+        <button type="button" onClick={onView} aria-label={`View the file for ${name}`} title="View file" className="cp-btn" style={TOOL}><Clip size={14} /></button>
+      </Fade>
+      <button type="button" onClick={onEdit} aria-label={`Edit ${name}`} title="Edit" className="cp-btn" style={TOOL}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5l3.5 3.5" /></svg>
       </button>
+    </span>
+  )
+}
+
+// One of the two most urgent, large. As on a row, only the pencil opens it: the card itself is not pressable.
+function NextUp({ e, today, onEdit, hasFile, onView }) {
+  const days = daysLeft(e.date, today)
+  const name = qualName(e)
+  const unit = `${Math.abs(days) === 1 ? 'DAY' : 'DAYS'}${days < 0 ? ' AGO' : ''}`
+  return (
+    <div style={{ position: 'relative', height: '100%' }}>
+    <div style={{ ...edged(inkOf(e, today), 'top'), display: 'flex', flexDirection: 'column', height: '100%', padding: 10 }}>
+      <span style={{ minHeight: 28, display: 'flex', alignItems: 'center', fontSize: 10, letterSpacing: '0.12em', color: 'var(--cp-dim)' }}>{days < 0 ? 'EXPIRED' : 'NEXT UP'}</span>
+      <span style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.3, color: inkOf(e, today) }}>{Math.abs(days)}<span style={{ fontSize: 10, marginLeft: 5 }}>{unit}</span></span>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+        <ExpiryIcon name={iconFor(e)} size={18} />
+        <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{name}</span>
+      </span>
+      <span style={{ fontSize: 10, color: 'var(--cp-dim)', marginTop: 2 }}>{whenOf(e)}</span>
+    </div>
+    <Tools name={name} hasFile={hasFile} onView={() => onView(e)} onEdit={() => onEdit(e)} style={{ top: 14, right: 9 }} />
     </div>
   )
 }
 
-// A year of small month cards with the icons of what expires in each (the box takes the urgency colour, each icon its own). Tapping a month jumps to those cards.
-function YearCalendar({ list, today, wide, year, onJump }) {
+// `edge`: its urgency colour down the left side, for the A–Z list where no coloured block says it.
+function Row({ e, today, onEdit, edge, hasFile, onView }) {
+  const name = qualName(e)
+  const left = e.date ? leftShort(daysLeft(e.date, today)) : '∞'
+  const color = e.date ? inkOf(e, today) : COLOR.none
+  // the days-left label drops under the name where a narrow phone has no room beside it
   return (
-    <div style={{ border: '1px solid var(--cp-border)', borderRadius: 4, background: 'var(--cp-bg2)', padding: 8, marginBottom: 12, fontFamily: 'var(--cb-font-mono)' }}>
-      <div key={year} className="cp-roster-fade" style={{ display: 'grid', gridTemplateColumns: `repeat(${wide ? 12 : 6}, minmax(0, 1fr))`, gap: 4 }}>
-        {yearMonths(list, year).map((items, i) => {
-          const now = today.startsWith(`${year}-${String(i + 1).padStart(2, '0')}`)
-          const color = items.length ? COLOR[bandOf(items[0], today)] : null
-          const Box = color ? 'button' : 'div'
-          const what = `${items.length} due in ${MONTHS[i]} ${year}`
-          return (
-            <Box key={i} {...(color ? { type: 'button', onClick: () => onJump(items), 'aria-label': what, title: items.map(qualName).join(', ') } : {})} style={{
-              minWidth: 0, minHeight: 52, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '4px 1px', borderRadius: 4, fontFamily: 'inherit',
-              border: `1px solid ${color ?? (now ? 'var(--cp-txt)' : 'var(--cp-border)')}`, background: color ? `color-mix(in srgb, ${color} 12%, var(--cp-bg2))` : 'transparent', cursor: color ? 'pointer' : 'default',
+    <div style={{ position: 'relative' }}>
+    <div style={{ ...edged(edge ? color : 'var(--cp-border)', 'left'), ...(edge ? null : { borderWidth: 1 }), display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px', padding: `9px ${hasFile ? 76 : 44}px 9px 10px` }}>
+      <ExpiryIcon name={iconFor(e)} size={18} />
+      <span style={{ flex: '1 1 110px', minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 12, overflowWrap: 'anywhere' }}>{name}</span>
+        <span style={{ display: 'block', fontSize: 10, color: 'var(--cp-dim)', marginTop: 2 }}>{whenOf(e)}</span>
+      </span>
+      <span style={{ fontSize: e.date ? 12 : 24, lineHeight: e.date ? undefined : 1, fontWeight: 700, borderRadius: 4, padding: e.date ? '3px 8px' : '0 4px', background: e.date ? color : 'none', color: e.date ? 'var(--cp-bg)' : 'var(--cp-muted)', whiteSpace: 'nowrap', marginLeft: 'auto' }}>{left}</span>
+    </div>
+    <Tools name={name} hasFile={hasFile} onView={() => onView(e)} onEdit={() => onEdit(e)} style={{ top: 0, bottom: 0, right: 8 }} />
+    </div>
+  )
+}
+
+const monthName = key => MONTHS[Number(key.slice(5)) - 1]
+const monthKey = (year, i) => `${year}-${String(i + 1).padStart(2, '0')}`
+const fadeTo = dim => ({ opacity: dim ? 0.2 : 1, transition: 'opacity var(--cp-dur) var(--cb-ease)' })
+
+// A year of small month boxes with the icons of what expires in each, the box in its urgency colour. A tap picks that month out.
+// The boxes are opaque and above the lines, so a line from the first row of two passes behind the second.
+function YearCalendar({ months, today, wide, year, rowGap, focus, onTap }) {
+  return (
+    <div key={year} data-cals className="cp-roster-fade" style={{ display: 'grid', gridTemplateColumns: `repeat(${wide ? 12 : 6}, minmax(0, 1fr))`, columnGap: 4, rowGap, fontFamily: mono }}>
+      {months.map((items, i) => {
+        const key = monthKey(year, i)
+        const now = today.startsWith(key)
+        const color = items.length ? COLOR[bandOf(items[0], today)] : null
+        const Box = color ? 'button' : 'div'
+        const what = `${items.length} due in ${MONTHS[i]} ${year}`
+        return (
+          // the backing stays solid while its box fades, so no line shows through
+          <div key={i} style={{ position: 'relative', zIndex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', borderRadius: 4, background: 'var(--cp-bg)' }}>
+            <Box {...(color ? { type: 'button', onClick: () => onTap(key), 'data-cal': key, 'aria-label': what, 'aria-pressed': focus === key, title: items.map(qualName).join(', ') } : {})} style={{
+              flex: 1, minWidth: 0, minHeight: 52, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '4px 1px', borderRadius: 4, fontFamily: 'inherit',
+              border: color ? `2px solid ${color}` : `1px solid ${now ? 'var(--cp-txt)' : 'var(--cp-border)'}`, background: color ? `color-mix(in srgb, ${color} 16%, var(--cp-bg))` : 'var(--cp-bg)',
+              color: color || now ? 'var(--cp-txt)' : 'var(--cp-dim)', cursor: color ? 'pointer' : 'default', ...fadeTo(focus && focus !== key),
             }}>
-              <span style={{ fontSize: 9, letterSpacing: '0.06em', fontWeight: now ? 700 : 400, color: now ? 'var(--cp-txt)' : 'var(--cp-dim)' }}>{MONTHS[i].slice(0, 3).toUpperCase()}</span>
+              <span style={{ fontSize: 9, letterSpacing: '0.06em', fontWeight: color || now ? 700 : 400 }}>{MONTHS[i].slice(0, 3).toUpperCase()}</span>
               <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 2 }}>
                 {items.map(e => <ExpiryIcon key={e.id} name={iconFor(e)} size={15} />)}
               </span>
             </Box>
-          )
-        })}
-      </div>
+          </div>
+        )
+      })}
     </div>
   )
 }
 
+// The lines from the calendar's months to their cards. Measured off the screen after every change, and followed while cards glide.
+// It must sit directly in the box that holds the calendar ([data-cals]) and the columns ([data-col]). `lines`: the one that turns
+// lowest first. The first column's lanes run on its right, the second's on its left, so with two columns they all sit in the middle.
+function Wires({ lines, step, inset }) {
+  const svg = useRef(null)
+  useLayoutEffect(() => {
+    const root = svg.current.parentElement
+    const draw = () => {
+      const from = root.getBoundingClientRect()
+      const scale = from.width / root.offsetWidth || 1 // app zoom: screen px to app px
+      const rect = el => { const r = el.getBoundingClientRect(); return { left: (r.left - from.left) / scale, right: (r.right - from.left) / scale, top: (r.top - from.top) / scale, bottom: (r.bottom - from.top) / scale } }
+      const found = lines.flatMap(({ id, key, side, at }) => {
+        const month = root.querySelector(`[data-cal="${key}"]`)
+        const column = root.querySelector(`[data-col="${side}"]`)
+        const dir = side ? -1 : 1
+        const facing = box => (side ? box.left : box.right)
+        const targets = [...(column?.querySelectorAll(`[data-wire="${key}"]`) ?? [])].map(el => {
+          const r = rect(el)
+          return { x: facing(rect(el.dataset.head ? el.parentElement : el)), y: (r.top + r.bottom) / 2 } // a month's heading: to its block's edge
+        })
+        if (!month || !targets.length) return []
+        const box = rect(month)
+        return [{ id, dir, x: (box.left + box.right) / 2 + side * 3, bottom: box.bottom, lane: facing(rect(column)) + dir * (inset + at * step), targets }]
+      })
+      const paths = wirePaths(found, rect(root.querySelector('[data-cals]')).bottom, step)
+      found.forEach((wire, i) => {
+        const [halo, line, arrows, dot] = svg.current.querySelector(`[data-line="${wire.id}"]`).children
+        halo.setAttribute('d', paths[i])
+        line.setAttribute('d', paths[i])
+        arrows.setAttribute('d', wire.targets.map(t => `M${t.x} ${t.y}l${7 * wire.dir} -4.5v9z`).join(''))
+        dot.setAttribute('cx', wire.x)
+        dot.setAttribute('cy', wire.bottom)
+      })
+    }
+    let frame = 0
+    const until = performance.now() + animDurationMs() * 3 + 400
+    const follow = () => { draw(); if (performance.now() < until) frame = requestAnimationFrame(follow) }
+    follow()
+    const watch = new ResizeObserver(draw)
+    watch.observe(root)
+    return () => { cancelAnimationFrame(frame); watch.disconnect() }
+  })
+  return (
+    <svg ref={svg} aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', overflow: 'visible', pointerEvents: 'none', zIndex: 0 }}>
+      {lines.map(l => (
+        <g key={l.id} data-line={l.id} className={`cp-roster-fade${l.closing ? ' is-closing' : ''}`} style={fadeTo(l.dim)}>
+          <path fill="none" stroke="var(--cp-bg)" strokeWidth="6" />
+          <path className="cp-wire" pathLength="1" fill="none" stroke={l.color} strokeWidth="2.5" />
+          <path fill={l.color} />
+          <circle r="3.5" fill={l.color} />
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+// In date order, cut where half the cards are: read down the first column, then down the second.
+function halves(blocks) {
+  const total = blocks.reduce((n, g) => n + g.items.length, 0)
+  let seen = 0
+  const cut = blocks.findIndex(g => (seen += g.items.length) >= total / 2) + 1
+  return [blocks.slice(0, cut), blocks.slice(cut)]
+}
+
 // Your own qualifications and their expiry dates (licence, medical, passport ...), typed in by hand, soonest first.
-export default function ExpiryTab({ list, today, leavingId, files, onFile, onAdd, onUpdate, onRemove, slot, wide, animStyle }) {
+export default function ExpiryTab({ list, today, leavingId, files, onFile, onAdd, onUpdate, onRemove, slot, wide }) {
   const [adding, setAdding] = useState(false) // the window is open, to add or to edit
   const [editId, setEditId] = useState(null) // the one being edited; null = a new one
   const [item, setItem] = useState('') // '' = not chosen yet
@@ -111,34 +221,35 @@ export default function ExpiryTab({ list, today, leavingId, files, onFile, onAdd
   const [stored, setStored] = useState(null) // the file it has on this device, once read
   const [asking, setAsking] = useState(null) // { file } = replace with it?, { file: null } = remove?
   const [busy, setBusy] = useState(false)
-  const [viewing, setViewing] = useState(null) // the file opened from its thumbnail
+  const [viewing, setViewing] = useState(null) // the file opened from its thumbnail or a paperclip
+  const [viewName, setViewName] = useState('') // its title; kept while the window closes
+  const [sort, setSort] = useState(() => { try { return localStorage.getItem(SORT_KEY) === 'name' ? 'name' : 'date' } catch (_) { return 'date' } })
+  const pickSort = id => { setSort(id); try { localStorage.setItem(SORT_KEY, id) } catch (_) { /* private mode: for this visit only */ } }
+  const [focus, setFocus] = useState(null) // the month ('YYYY-MM') picked out; the rest fades
   const fileRef = useRef(null)
   const visit = useRef(0) // which opening of the window a slow read belongs to
   const attached = pick === undefined ? !!files[editId] : !!pick
   const file = pick === undefined ? stored : pick
   // deleted from the window: it closes as the card goes
   useEffect(() => { if (leavingId && leavingId === editId) setAdding(false) }, [leavingId, editId])
-  const [sort, setSort] = useState(() => { try { return localStorage.getItem(SORT_KEY) === 'name' ? 'name' : 'date' } catch (_) { return 'date' } })
-  const pickSort = id => { setSort(id); try { localStorage.setItem(SORT_KEY, id) } catch (_) { /* private mode: for this visit only */ } }
-  const sortAnim = useTransitionAnim(sort, SORTS.map(s => s[0]), animStyle)
   const listRef = useRef(null)
   const known = useRef(new Set(list.map(e => e.id))) // cards already shown: they do not pop again when they move
   useEffect(() => { known.current = new Set(list.map(e => e.id)) }, [list])
-  // Cards that change place (one added, edited or removed) glide there. Their old places are read before React moves them.
+  // Cards that change place (one added, edited or removed, or another sort) glide there. Their old places are read before React moves them.
   const places = () => {
     const box = listRef.current
     if (!box) return null
     const from = box.getBoundingClientRect()
-    return { sort: box.dataset.sort, at: Object.fromEntries([...box.querySelectorAll('[data-exp]')].map(el => { const r = el.getBoundingClientRect(); return [el.dataset.exp, [r.left - from.left, r.top - from.top]] })) }
+    return { at: Object.fromEntries([...box.querySelectorAll('[data-exp]')].map(el => { const r = el.getBoundingClientRect(); return [el.dataset.exp, [r.left - from.left, r.top - from.top]] })) }
   }
-  const before = useRef({ list, was: null })
-  if (before.current.list !== list) before.current = { list, was: places() }
+  const before = useRef({ list, sort, was: null })
+  if (before.current.list !== list || before.current.sort !== sort) before.current = { list, sort, was: places() }
   useLayoutEffect(() => {
     const { was } = before.current
     before.current.was = null
     const ms = animDurationMs()
     const now = places()
-    if (!was || !now || !ms || was.sort !== now.sort) return
+    if (!was || !now || !ms) return
     const box = listRef.current
     const scale = box.getBoundingClientRect().width / box.offsetWidth || 1 // app zoom: screen px to app px
     const spring = getComputedStyle(document.documentElement).getPropertyValue('--cb-spring').trim() || 'ease'
@@ -148,34 +259,10 @@ export default function ExpiryTab({ list, today, leavingId, files, onFile, onAdd
       const [dx, dy] = old.map((v, i) => (v - now.at[el.dataset.exp][i]) / scale)
       if (Math.abs(dx) > 1 || Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: ms * 2.2, easing: spring })
     }
-  }, [list])
-  const timer = useRef(0)
-  useEffect(() => () => clearTimeout(timer.current), [])
-  // Jump and blink: to the first of the tapped cards if any of them is off screen, then each blinks twice.
-  const jump = (items) => {
-    const els = items.map(e => listRef.current.querySelector(`[data-exp="${e.id}"]`)).filter(Boolean)
-    if (!els.length) return
-    const top = document.querySelector('.cb-top-chrome')?.getBoundingClientRect().bottom ?? 0
-    const hidden = els.some(el => { const r = el.getBoundingClientRect(); return r.top < Math.max(0, top) || r.bottom > window.innerHeight })
-    const ms = animDurationMs()
-    // the highest one on screen: with two columns the soonest is not always the highest
-    const first = els.reduce((a, b) => (b.getBoundingClientRect().top < a.getBoundingClientRect().top ? b : a))
-    if (hidden) first.scrollIntoView({ block: 'start', behavior: ms ? 'smooth' : 'auto' })
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
-      for (const el of els) {
-        el.classList.remove('cp-link-flash')
-        void el.offsetWidth
-        el.classList.add('cp-link-flash')
-        el.addEventListener('animationend', ev => { if (ev.target === el) el.classList.remove('cp-link-flash') }, { once: true })
-      }
-    }, hidden && ms ? 450 : 0)
-  }
-  const sorted = sortByDate(list)
-  // by date, two columns read down then across, split evenly (the left one takes the odd card)
-  const half = wide ? Math.ceil(sorted.length / 2) : sorted.length
-  const columns = [sorted.slice(0, half), sorted.slice(half)].filter(c => c.length)
-  const card = e => <div key={e.id} data-exp={e.id}><Card e={e} today={today} leaving={leavingId === e.id} isNew={!known.current.has(e.id)} onEdit={edit} /></div>
+  }, [list, sort])
+  const view = timeline(list, today)
+  const gone = items => items.every(e => e.id === leavingId)
+  const entry = (e, still, children) => <Entry leaving={leavingId === e.id} isNew={!known.current.has(e.id)} still={still}>{children}</Entry>
   const fresh = () => { visit.current++; setPick(undefined); setStored(null); setBusy(false); setError(''); setAdding(true) }
   const edit = (e) => {
     const listed = EXPIRY_ITEMS.some(i => i.code === e.item)
@@ -185,6 +272,10 @@ export default function ExpiryTab({ list, today, leavingId, files, onFile, onAdd
     rosterDb.getMeta(fileKey(e.id)).catch(() => null).then(f => { if (mine === visit.current) setStored(f ?? {}) })
   }
   const open = () => { setEditId(null); setItem(''); setCustom(''); setDate(''); setNever(false); fresh() }
+  const openFile = e => rosterDb.getMeta(fileKey(e.id)).catch(() => null).then(f => {
+    if (!f) return edit(e) // it cannot be read: the edit window, where it can be attached again
+    setViewName(qualName(e)); setViewing(f)
+  })
   // Attaching, replacing and removing take effect with ADD / SAVE, like the rest of the window.
   const readFile = async (file) => {
     const mine = visit.current
@@ -233,10 +324,66 @@ export default function ExpiryTab({ list, today, leavingId, files, onFile, onAdd
   const [picked, setPicked] = useState(null) // the year chosen with the arrows; null = the one to open on
   const years = calendarYears(list, today)
   const year = picked === null ? years.open : Math.min(years.last, Math.max(years.first, picked))
+  const months = yearMonths(list, year)
+  const focused = focus?.startsWith(`${year}-`) && list.some(e => e.date.startsWith(focus)) ? focus : null
+  const tap = key => {
+    setFocus(focused === key ? null : key)
+    if (focused === key) return
+    const el = listRef.current.querySelector(`[data-wire="${key}"]`)
+    const shown = el?.dataset.head ? el.parentElement : el // a month's heading: bring its whole block into view
+    shown?.scrollIntoView({ block: 'nearest', behavior: animDurationMs() ? 'smooth' : 'auto' })
+  }
+  const blocks = [
+    { key: 'expired', title: 'EXPIRED', color: COLOR.expired, items: view.expired },
+    ...view.months.map(({ key, items }) => {
+      const coming = items.filter(e => e.date >= today)
+      return { key, month: key, title: `${monthName(key).slice(0, 3).toUpperCase()} ${key.slice(0, 4)}`, color: coming.length ? inkOf(coming[0], today) : null, items: coming }
+    }),
+    { key: 'later', title: 'LATER', color: 'var(--cp-muted)', items: view.later },
+  ].filter(g => g.items.length)
+  const byName = [...list].sort((a, b) => qualName(a).localeCompare(qualName(b)))
+  const mid = wide ? Math.ceil(byName.length / 2) : byName.length
+  const columns = (sort === 'name'
+    ? [byName.slice(0, mid), byName.slice(mid)].map((items, i) => (items.length ? [{ key: `name${i}`, flat: true, items }] : []))
+    : wide ? halves(blocks) : [blocks]
+  ).filter(column => column.length)
+  // one line for each month a column holds; `at` = its lane, counted out from the column
+  const perColumn = columns.map((column, side) => months.flatMap((items, i) => {
+    const key = monthKey(year, i)
+    const here = column.flatMap(g => g.items).filter(e => e.date.startsWith(key))
+    return here.length ? [{ id: `${key}-${side}`, key, side, color: COLOR[bandOf(items[0], today)], dim: !!focused && focused !== key, closing: gone(here) }] : []
+  }).map((line, at) => ({ ...line, at })))
+  // the first turns lowest: the first column soonest first, then the second soonest last, so lines cross only just under the calendar
+  const lines = [...(perColumn[0] ?? []), ...[...(perColumn[1] ?? [])].reverse()]
+  const step = wide ? 7 : 5 // between two lines
+  const inset = wide ? 14 : 10 // from a column to its first lane
+  const firstRow = wide ? 0 : lines.filter(l => Number(l.key.slice(5)) <= 6).length // on two rows: the lines that turn between them
+  const twoCols = columns.length === 2
+  // A card with no month heading of its own gets the line itself.
+  const card = (e, { headed, blockDim, edge }) => (
+    <div key={e.id} data-exp={e.id} data-wire={!headed && e.date.startsWith(`${year}-`) ? e.date.slice(0, 7) : undefined}
+      style={{ position: 'relative', zIndex: 1, ...fadeTo(focused && !blockDim && !e.date.startsWith(focused)) }}>
+      {entry(e, undefined, <Row e={e} today={today} onEdit={edit} edge={edge} hasFile={!!files[e.id]} onView={openFile} />)}
+    </div>
+  )
+  const group = g => {
+    if (g.flat) return <div key={g.key} className="cp-roster-fade" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{g.items.map(e => card(e, { edge: true }))}</div>
+    const wire = g.month?.startsWith(`${year}-`) ? g.month : null
+    const blockDim = !!focused && !g.items.some(e => e.date.startsWith(focused))
+    const Head = wire ? 'button' : 'div'
+    return (
+      <div key={g.key} className={`cp-roster-fade${gone(g.items) ? ' is-closing' : ''}`} style={{ border: `2px solid ${g.color}`, borderRadius: 4, background: `color-mix(in srgb, ${g.color} 10%, var(--cp-bg))`, padding: '0 6px 6px', marginBottom: 10, ...fadeTo(blockDim) }}>
+        <Head {...(wire ? { type: 'button', onClick: () => tap(wire), 'data-wire': wire, 'data-head': true, 'aria-pressed': focused === wire } : {})} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', height: 30, padding: '0 2px', border: 'none', background: 'none', color: g.color, fontFamily: mono, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', cursor: wire ? 'pointer' : 'default' }}>
+          <span>{g.title}</span><span>{g.items.length}</span>
+        </Head>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>{g.items.map(e => card(e, { headed: !!wire, blockDim }))}</div>
+      </div>
+    )
+  }
   const arrow = (step, label, glyph, off) => (
     <button type="button" onClick={() => setPicked(year + step)} disabled={off} aria-label={label} className="cp-btn" style={{ boxShadow: 'var(--cp-key)', width: 28, height: 36, minWidth: 0, padding: 0, fontSize: 16, opacity: off ? 0.35 : 1 }}>{glyph}</button>
   )
-  // `slot` = where the buttons go: the title bar on a phone, the tab row on bigger screens
+  // `slot` = where the sort, add button and year go: the title bar on a phone, the tab row on bigger screens
   const addButton = (
     <button type="button" onClick={open} aria-label="Add a qualification" title="Add a qualification" className="cp-btn" style={{ boxShadow: 'var(--cp-key)', width: 36, height: 36, minWidth: 0, padding: 0, fontSize: 20, lineHeight: 1, color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
@@ -276,25 +423,17 @@ export default function ExpiryTab({ list, today, leavingId, files, onFile, onAdd
         ? <div key="empty" className="cp-roster-fade" style={{ fontFamily: 'var(--cb-font-body)', fontSize: 12, color: 'var(--cp-dim)', lineHeight: 1.6 }}>Nothing yet. Tap + to add a licence, medical or passport. Days left show here.</div>
         : (
           <div key="list" className={`cp-roster-fade${list.length === 1 && leavingId === list[0].id ? ' is-closing' : ''}`}>
-            <YearCalendar list={list} today={today} wide={wide} year={year} onJump={jump} />
-            <div key={sort} ref={listRef} data-sort={sort} className={sortAnim.className} style={{ ...sortAnim.style, display: 'grid', gridTemplateColumns: wide ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', alignItems: 'start', gap: '10px 12px' }}>
-              {sort === 'name' && [...list].sort((a, b) => qualName(a).localeCompare(qualName(b))).map(card)}
-              {sort === 'date' && columns.map((column, i) => (
-                <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-                  {GROUPS.map(([key, title]) => {
-                    const items = column.filter(e => bandOf(e, today) === key)
-                    if (!items.length) return null
-                    return (
-                      <div key={key} className={`cp-roster-fade${items.every(e => e.id === leavingId) ? ' is-closing' : ''}`}>
-                        <Label style={{ color: key === 'none' ? 'var(--cp-muted)' : COLOR[key], fontWeight: 700 }}>● {title}</Label>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                          {items.map(card)}
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              ))}
+            {view.next.length > 0 && (
+              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${view.next.length}, minmax(0, 1fr))`, gap: 8, marginBottom: 14 }}>
+                {view.next.map(e => <div key={e.id} style={{ minWidth: 0 }}>{entry(e, 'cp-roster-fade', <NextUp e={e} today={today} onEdit={edit} hasFile={!!files[e.id]} onView={openFile} />)}</div>)}
+              </div>
+            )}
+            <div style={{ position: 'relative', isolation: 'isolate' }}>
+              <Wires lines={lines} step={step} inset={inset} />
+              <YearCalendar months={months} today={today} wide={wide} year={year} rowGap={wide ? 4 : firstRow * step + 12} focus={focused} onTap={tap} />
+              <div ref={listRef} style={{ display: 'flex', alignItems: 'flex-start', marginTop: (lines.length - firstRow) * step + 14, columnGap: lines.length ? (lines.length - 1) * step + inset * 2 : 8, marginRight: !twoCols && lines.length ? lines.length * step + 14 : 0 }}>
+                {columns.map((column, side) => <div key={side} data-col={side} style={{ flex: 1, minWidth: 0 }}>{column.map(group)}</div>)}
+              </div>
             </div>
           </div>
         )}
@@ -327,7 +466,7 @@ export default function ExpiryTab({ list, today, leavingId, files, onFile, onAdd
         </Collapse>
         <Collapse open={attached}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 8, border: '1px solid var(--cp-border)', borderRadius: 4, background: 'var(--cp-bg2)' }}>
-            <FileThumb file={file} onOpen={() => setViewing(file)} />
+            <FileThumb file={file} onOpen={() => { setViewName(title); setViewing(file) }} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 11, color: 'var(--cp-txt)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pick?.name || (file?.type === 'application/pdf' ? 'PDF' : file?.type ? 'Photo' : '\u00a0')}</div>
               <div style={{ fontFamily: 'var(--cb-font-body)', fontSize: 11, letterSpacing: 0, color: 'var(--cp-dim)', margin: '2px 0 10px' }}>Tap the picture to open it</div>
@@ -341,8 +480,8 @@ export default function ExpiryTab({ list, today, leavingId, files, onFile, onAdd
       </Sheet>
       <ConfirmDeleteModal open={!!asking} title={asking?.file ? 'REPLACE THE CURRENT FILE?' : 'REMOVE THE FILE?'} name={asking?.file?.name} action={asking?.file ? 'Replace' : 'Remove'}
         note={`Takes effect when you tap ${editId ? 'SAVE' : 'ADD'}.`} onConfirm={confirmFile} onCancel={() => setAsking(null)} />
-      <Sheet large open={!!viewing} onClose={() => setViewing(null)} title={title} maxWidth={760}>
-        {viewing && <FileViewer file={viewing} name={title} />}
+      <Sheet large open={!!viewing} onClose={() => setViewing(null)} title={viewName} maxWidth={760}>
+        {viewing && <FileViewer file={viewing} name={viewName} />}
       </Sheet>
     </div>
   )

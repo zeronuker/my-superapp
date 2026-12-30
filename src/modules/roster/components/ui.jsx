@@ -40,7 +40,7 @@ export const Label = ({ children, style }) => (
 )
 
 export const Tile = ({ label, value, sub }) => (
-  <div style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg3)', borderRadius: 4, padding: '8px 6px', minWidth: 0, textAlign: 'center' }}>
+  <div style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg2)', borderRadius: 4, padding: '8px 6px', minWidth: 0, textAlign: 'center' }}>
     <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 8.5, letterSpacing: '0.08em', color: 'var(--cp-dim)' }}>{label}</div>
     <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 18, fontWeight: 500, color: 'var(--cp-txt)', marginTop: 2 }}>{value}</div>
     {sub && <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 9, color: 'var(--cp-dim)', marginTop: 1 }}>{sub}</div>}

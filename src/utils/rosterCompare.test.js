@@ -152,11 +152,10 @@ describe('rosterStats', () => {
     expect(s.flightDuties).toBe(AR.printed.flightDays)
     expect(s.printedMismatch).toEqual([])
   })
-  it('counts nights away and night duties', async () => {
+  it('counts nights away and the longest duty', async () => {
     const { rosterStats } = await import('./rosterStats.js')
     const s = rosterStats(AR)
     expect(s.nightsAway).toBeGreaterThan(0)
-    expect(s.nightDuties).toBeGreaterThan(0)
     expect(s.longestMin).toBeGreaterThan(s.dutyMin / s.flightDuties)
   })
 })
@@ -170,6 +169,9 @@ describe('monthStory', () => {
     expect(after.toGoMin).toBe(0)
     expect(before.toGoMin).toBe(after.flownMin)
     expect(after.flownMin).toBe(rosterStats(AR).blockMin)
+    expect(before).toMatchObject({ sectors: rosterStats(AR).sectors, sectorsLeft: before.sectors, dutiesLeft: before.duties })
+    expect(after).toMatchObject({ sectorsLeft: 0, dutiesLeft: 0, next: null })
+    expect(before.next).toMatchObject({ from: expect.any(String), to: expect.any(String), date: expect.any(String), time: expect.any(String) })
     expect(layovers(AR).length).toBeGreaterThan(0)
     expect(layoverCountries(AR).reduce((n, c) => n + c.nights, 0)).toBe(rosterStats(AR).nightsAway)
   })
@@ -200,15 +202,28 @@ describe('layovers', () => {
   })
 })
 
-describe('visits, early starts and work runs', () => {
+describe('visits and work runs', () => {
   const duty = (date, hhmm, ...ports) => ({ kind: 'flight', date, report: `${date}T${hhmm}:00Z`, release: `${date}T23:00:00Z`, crew: [],
     sectors: ports.slice(1).map((to, i) => ({ from: ports[i], to, dep: `${date}T23:00:00Z`, arr: `${date}T23:00:00Z` })) })
   it('counts each airport once, and never home as a country', async () => {
     const { rosterStats } = await import('./rosterStats.js')
     const s = rosterStats({ person: { base: 'KUL' }, period: { from: '2026-12-01', to: '2026-12-05' }, issues: [],
       duties: [duty('2026-12-01', '21:00', 'KUL', 'BKI', 'KUL'), duty('2026-12-03', '02:00', 'KUL', 'CGK', 'KUL'), duty('2026-12-04', '02:00', 'KUL', 'DPS', 'KUL')] })
-    expect(s).toMatchObject({ airports: 4, countries: 1, earlyStarts: 1, nightDuties: 2 }) // 21:00Z is 05:00 in Kuala Lumpur, 02:00Z is 10:00
+    expect(s).toMatchObject({ airports: 4, countries: 1 })
     expect(s.longestWorkRun).toBeGreaterThanOrEqual(2)
+  })
+})
+
+describe('records', () => {
+  it('finds the longest leg, the route flown most and the distance, deadheads aside', async () => {
+    const { records } = await import('./rosterStats.js')
+    const leg = (from, to, block, dh) => ({ from, to, block, dh })
+    const roster = sectors => ({ person: { base: 'KUL' }, period: { from: '2026-12-01', to: '2026-12-31' }, duties: [{ kind: 'flight', date: '2026-12-01', sectors }] })
+    const r = records(roster([leg('KUL', 'CGK', 120), leg('CGK', 'KUL', 130), leg('KUL', 'SYD', 490), leg('SYD', 'KUL', 600, true)]))
+    expect(r.longest).toEqual({ from: 'KUL', to: 'SYD', min: 490 })
+    expect(r.top).toEqual({ from: 'KUL', to: 'CGK', sectors: 2 })
+    expect(r.km).toBeGreaterThan(8000)
+    expect(records(roster([]))).toBeNull()
   })
 })
 

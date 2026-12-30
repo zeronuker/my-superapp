@@ -549,9 +549,13 @@ when asked. The service worker caches aggressively; users get an update prompt
   and a line says so) and on STATISTICS a month the master has; it opens on the current one. The crew list and the Home
   widget use `mergeMonths`. REMOVE removes every month of a person.
   **STATISTICS (`StatsTab.jsx`, `monthStory` in `rosterStats.js`)** — the master only (the code avatars are hidden there): a month route map (`monthMap` in `rosterMap.js`, drawn by `CartoRouteMap`'s `lines`: one 1px line an airport pair, solid once a leg
-  has landed, else dashed, grey only if never operated; offline = outline map; no calendar, duties open from the ROSTER tab; early starts 0500-0659 and night duties 0200-0459 go by the printed station times, flight duties only), then "Done and to go" (mood + dial) across the whole width and four headline panels, always open (Your month = ring; All the numbers = six tiles;
+  has landed, else dashed, grey only if never operated; offline = outline map; no calendar, duties open from the ROSTER tab; flight duties only), then PROGRESS (`Progress`: month totals of hours, sectors, flight duties | dial with the percentage done | the same left to go, dial on top on a
+  phone; the next flight under them) across the whole width, four titled panels, always open (DUTIES = ring, unknown days read Others; SUMMARY = duty hours, sectors, longest duty, longest work run, off days;
   Layovers = a flag card a country, nights counted by `layovers`; Places visited = airports by country, the base's first, `placesVisited`); from 640px the panels
-  sit two by two. "Busy" is 65+ block hours, "steady" 40+.
+  sit two by two. RECORDS under them (`records`: longest sector, most flown route, straight-line km; deadheads left out). App mono font only. Every panel is framed and tinted in
+  its own colour like a Qualifications month block (`HUE`, the map too; cards that touch never look alike), inner cards on `--cp-bg2`; a
+  panel has a title and at most one summary figure, never a sentence repeating its numbers. Opening the tab counts the figures
+  up and fills the dial and ring (`useGrow`, off with animations off).
   Duty colours are fixed per duty type (`KIND_COLOR` + `colorKind`): non-duty days (off, RO, leave) share grey, green is only for
   shared off days, and flights do not follow the accent. Nobody's tiles or name are dimmed (dim reads as inactive).
   **FTL (`rosterFtl.js`)** — per duty only, through `computeFTL`: acclimatised to base, two-pilot crew (cabin rank = cabin crew), report
@@ -571,10 +575,17 @@ when asked. The service worker caches aggressively; users get an update prompt
   Leg cards show each city's country flag (`CountryFlag` in ui.jsx). Each leg's line is the same length with a side-view plane pointing to the arrival. A night stop or layover (also for a flight that lands past midnight) is one line at the foot of the window: a bed-and-zzz icon and "City, Country"
   (`placeOfIata`; NRT reads Narita there, Tokyo everywhere else).
   The roster does not create or open duty logs. **Qualifications** (`ExpiryTab.jsx`, `utils/expiry.js`, stored as `expiry`): added in
-  a window (16 full-name items in `utils/expiryItems.js`, or your own); an empty date = no expiry, listed last. A year calendar
-  (12 month boxes in one row from 640px, else two rows of 6; tiny `ExpiryIcon`s, each kind its own colour, in a box of the urgency colour; opens on the year of the earliest expiry) jumps to and
-  blinks a month's cards. Cards show a countdown dial, grouped by urgency (two columns split evenly, read down), or one A–Z list (sort button, saved per device `cp_roster_quals_sort`).
-  Sort, + and the year (‹ year ›, which drives the calendar), in that order, sit in the title bar on a phone, else in the tab row (`.cp-roster-topbar` lets the sort menu stick out of that row's fold). A card has one button, which opens the window (what / when it expires / its file; Delete is in there too and asks
+  a window (16 full-name items in `utils/expiryItems.js`, or your own); an empty date = no expiry, listed last. The two most urgent dated ones sit on
+  top, large (`NextUp`), then a year calendar
+  (12 month boxes in one row from 640px, else two rows of 6; the items' own coloured `ExpiryIcon`s in a box of the urgency colour; opens on the year of the
+  earliest expiry), and the list under it: EXPIRED, one block a month, LATER (also never-expiring), each block in its urgency
+  colour. The top two are in the list as well. Date logic: `timeline` in `utils/expiry.js`. From 640px the list is two columns
+  (date order: cut where half the cards are, `halves`; A–Z: half each). **Lines** run from each calendar month to
+  its block (or to each card where there is no month block: expired, later, A–Z), down lanes between the two columns (one column:
+  in the right margin) (`Wires`, geometry in `utils/expiryWires.js`; measured off the screen and followed while cards glide).
+  A tap on a month box or heading fades everything else.
+  Sort: Earliest expiry (default) or A–Z (one flat list, `cp_roster_quals_sort`); sort, + and the year (‹ year ›, which drives the
+  calendar) sit in the title bar on a phone, else in the tab row. Every card has a pencil, and a paperclip when it has a file (opens the file straight away). Cards are not pressable: only the pencil opens the window (what / when it expires / its file; Delete is in there too and asks
   first, `ConfirmDeleteModal`). ATTACH FILE in that window keeps ONE file (PDF up to 10 MB, or a picture redrawn as a JPEG of at most 2000 px) per qualification
   (`services/qualFile.js`, `FileViewer.jsx`; the window shows its first page as a thumbnail, a tap opens the file). It is stored on this device only, in the `meta` store as
   `file:<id>` (`store.files` = which ids have one), and is NEVER part of the backup: whoever holds the sync code can read that. Replacing or

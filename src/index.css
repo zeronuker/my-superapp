@@ -1043,6 +1043,9 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
   .cp-roster-pop.is-closing { animation: cb-pop-out var(--cp-dur) var(--cb-ease-in) forwards; }
   .cp-roster-fade { animation: cb-fade-in var(--cp-dur) var(--cb-ease) backwards; }
   .cp-roster-fade.is-closing { animation: cb-fade-out var(--cp-dur) var(--cb-ease-in) forwards; }
+  /* a line from the qualifications calendar draws itself out to its cards */
+  .cp-wire { animation: cp-wire calc(var(--cp-dur) * 2.5) var(--cb-ease) backwards; }
+  @keyframes cp-wire { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
   /* the shared off days bar (MonthTable): slides in from the left, back out the same way, and stretches with its group */
   .cp-roster-barbox { transition: left var(--cp-dur) var(--cb-ease), width var(--cp-dur) var(--cb-ease); }
   .cp-roster-bar.is-new { animation: cp-roster-bar-in var(--cp-dur) var(--cb-ease) backwards; }

@@ -1,16 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { daysLeft, band, yearShare, sortByDate, expiryError, leftText, leftLine, yearMonths, calendarYears } from './expiry.js'
+import { daysLeft, band, sortByDate, expiryError, leftText, leftLine, leftShort, timeline, yearMonths, calendarYears } from './expiry.js'
 
 describe('expiry', () => {
   it('counts days and bands them', () => {
     expect(daysLeft('2027-01-20', '2026-12-21')).toBe(30)
     expect(daysLeft('2026-12-20', '2026-12-21')).toBe(-1)
     expect([200, 91, 90, 31, 30, 0, -1].map(band)).toEqual(['green', 'green', 'amber', 'amber', 'red', 'red', 'expired'])
-  })
-  it('keeps the bar between empty and full', () => {
-    expect(yearShare(-5)).toBe(0)
-    expect(yearShare(730)).toBe(1)
-    expect(yearShare(182.5)).toBeCloseTo(0.5)
   })
   it('sorts by date and asks for both fields', () => {
     expect(sortByDate([{ text: 'b', date: '2027-02-01' }, { text: 'a', date: '2026-12-01' }]).map(e => e.text)).toEqual(['a', 'b'])
@@ -22,7 +17,7 @@ describe('expiry', () => {
   })
 })
 
-describe('dial wording', () => {
+describe('time wording', () => {
   it('uses days, then months, then years', () => {
     expect(leftText(1)).toEqual(['1', 'DAY'])
     expect(leftText(90)).toEqual(['90', 'DAYS'])
@@ -30,6 +25,28 @@ describe('dial wording', () => {
     expect(leftText(1328)).toEqual(['3.6', 'YRS'])
     expect(leftText(-13)).toEqual(['13', 'AGO'])
     expect(leftText(-200)).toEqual(['6M', 'AGO'])
+  })
+})
+
+describe('timeline', () => {
+  const today = '2026-12-23'
+  const list = [{ text: 'b', date: '2027-01-20' }, { text: 'a', date: '2027-01-15' }, { text: 'old', date: '2026-12-10' }, { text: 'last', date: '2027-11-30' }, { text: 'p', date: '2027-12-01' }, { text: 'c', date: '' }]
+  const t = timeline(list, today)
+  const names = items => items.map(e => e.text)
+  it('runs 12 months from this one, soonest first', () => {
+    expect(t.months.map(m => m.key)).toEqual(['2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06', '2027-07', '2027-08', '2027-09', '2027-10', '2027-11'])
+    expect(names(t.months[0].items)).toEqual(['old'])
+    expect(names(t.months[1].items)).toEqual(['a', 'b'])
+    expect(names(t.months[11].items)).toEqual(['last'])
+  })
+  it('splits off the two most urgent, the expired and what is later or never', () => {
+    expect(names(t.next)).toEqual(['old', 'a'])
+    expect(names(t.expired)).toEqual(['old'])
+    expect(names(t.later)).toEqual(['p', 'c'])
+    expect(timeline([{ text: 'c', date: '' }], today).next).toEqual([])
+  })
+  it('says the time left in a few words', () => {
+    expect([15, 189, 1, 0, -10, -200].map(leftShort)).toEqual(['15 days', '6 months', '1 day', 'today', '10d ago', '6M ago'])
   })
 })
 

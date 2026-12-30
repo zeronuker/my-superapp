@@ -554,14 +554,16 @@ const CartoRouteMap = forwardRef(function CartoRouteMap({ markers, routeLine, sh
       new LngLatBounds([markers[0].lng, markers[0].lat], [markers[0].lng, markers[0].lat])
     )
     if (routeLine) routeLine.points.forEach(p => bounds.extend([p.lng, p.lat]))
-    map.fitBounds(bounds, { padding: legs || lines ? 34 : 60, maxZoom: legs || lines ? 6 : 9, duration: 0 })
+    const fit = () => map.fitBounds(bounds, { padding: legs || lines ? 34 : 60, maxZoom: legs || lines ? 6 : 9, duration: 0 })
+    fit()
+    if (lines) map.on('resize', fit) // the roster's month map keeps the whole month in view
 
     // Place the fix names now, and again whenever the zoom (or size) changes.
     const relayout = () => { fixLayoutRef.current = layoutFixLabels(map, markers, fixItems, routeLine) }
     relayout()
     map.on('zoomend', relayout)
     map.on('resize', relayout)
-    return () => { map.off('zoomend', relayout); map.off('resize', relayout) }
+    return () => { map.off('resize', fit); map.off('zoomend', relayout); map.off('resize', relayout) }
   }, [status, markers, routeLine, showFixNames, styleKey, lines])
 
   // SIGMET zones, under the route line and airport markers. The route effect

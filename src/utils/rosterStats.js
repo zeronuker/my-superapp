@@ -1,23 +1,12 @@
 // Numbers for one roster (pure): hours, days, layovers. Only things inside the roster's own
 // period count, like the totals the airline prints. A leg marked deadhead is not flown, so it is left out of the hours.
-import { baseTzOf, dayCell, restDay, periodDates, cellColorKind, reportTz, releaseTz } from './rosterCompare.js'
-import { localToMs, msToLocal, addDays, zoneOfIata, countryOfIata, cityOfIata } from './rosterTime.js'
+import IATA from '../data/iata.json'
+import { lookupAirport } from '../data/airports.js'
+import { greatCircleNm } from '../modules/prayer/services/flightCalc.js'
+import { baseTzOf, dayCell, restDay, periodDates, cellColorKind } from './rosterCompare.js'
+import { msToLocal, zoneOfIata, countryOfIata, cityOfIata } from './rosterTime.js'
 
 const min = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 60000)
-
-/** Minutes of [a, b] (ms) that fall between local 02:00 and 05:00 on any day (a night duty). */
-function nightMinutes(a, b, tz) {
-  let total = 0
-  for (let d = addDays(msToLocal(a, tz).date, -1); d <= msToLocal(b, tz).date; d = addDays(d, 1)) {
-    const from = localToMs(d, '02:00', tz)
-    const to = localToMs(d, '05:00', tz)
-    total += Math.max(0, Math.min(b, to) - Math.max(a, from))
-  }
-  return total / 60000
-}
-
-// An instant as the clock the roster prints it in (local station time), read as if it were UTC.
-const printed = (iso, tz) => { const l = msToLocal(Date.parse(iso), tz); return Date.parse(`${l.date}T${l.time}Z`) }
 
 export function rosterStats(r) {
   const base = r.person?.base
@@ -39,19 +28,15 @@ export function rosterStats(r) {
   }
 
   const flights = r.duties.filter(d => d.kind === 'flight' && inPeriod(d.date))
-  let blockMin = 0, dutyMin = 0, sectors = 0, nightDuties = 0, earlyStarts = 0, longestMin = 0
+  let blockMin = 0, dutyMin = 0, sectors = 0, longestMin = 0
   const airports = new Set()
   for (const d of flights) {
     const dm = min(d.report, d.release)
     dutyMin += dm
     longestMin = Math.max(longestMin, dm)
-    // early starts and night duties go by the times as the roster prints them
-    const starts = msToLocal(Date.parse(d.report), reportTz(r, d)).time
-    if (starts >= '05:00' && starts < '07:00') earlyStarts++
     for (const s of d.sectors) airports.add(s.from).add(s.to) // a deadhead still takes you there
     const flown = d.sectors.filter(s => !s.dh)
     for (const s of flown) { blockMin += s.block ?? min(s.dep, s.arr); sectors++ }
-    if (nightMinutes(printed(d.report, reportTz(r, d)), printed(d.release, releaseTz(r, d)), 'UTC') > 0) nightDuties++
   }
 
   const home = countryOfIata(base)
@@ -60,11 +45,33 @@ export function rosterStats(r) {
 
   const warns = r.issues.filter(i => i.level === 'warn')
   return {
-    days, blockMin, dutyMin, sectors, nightDuties, earlyStarts, longestMin, longestWorkRun, flightDuties: flights.length,
+    days, blockMin, dutyMin, sectors, longestMin, longestWorkRun, flightDuties: flights.length,
     airports: airports.size, countries: countries.size, // countries never count home
     nightsAway: layovers(r).reduce((n, l) => n + l.nights, 0),
     printedChecked: !!r.printed && Object.keys(r.printed).length > 0, printedMismatch: warns.map(w => w.reason),
   }
+}
+
+/** The month's records over the legs flown (not deadhead): the longest one, the route flown most (both ways together) and the
+ *  distance in km, straight between the airports (a leg to one not in the database adds nothing). Null with no legs. */
+export function records(r) {
+  const dates = periodDates(r)
+  const legs = r.duties.filter(d => d.kind === 'flight' && d.date >= dates[0] && d.date <= dates[dates.length - 1]).flatMap(d => d.sectors.filter(s => !s.dh))
+  if (!legs.length) return null
+  const block = s => s.block ?? min(s.dep, s.arr)
+  const longest = legs.reduce((a, b) => (block(b) > block(a) ? b : a))
+  const routes = new Map()
+  let km = 0
+  for (const s of legs) {
+    const key = [s.from, s.to].sort().join('-')
+    const route = routes.get(key) ?? { from: s.from, to: s.to, sectors: 0 } // named as first flown
+    route.sectors++
+    routes.set(key, route)
+    const a = lookupAirport(IATA[s.from]), b = lookupAirport(IATA[s.to])
+    if (a && b) km += greatCircleNm(a.lat, a.lng, b.lat, b.lng) * 1.852
+  }
+  const top = [...routes.values()].reduce((a, b) => (b.sectors > a.sectors ? b : a))
+  return { longest: { from: longest.from, to: longest.to, min: block(longest) }, top, km: Math.round(km) }
 }
 
 // runs of consecutive dates that pass the test: [[first, last], …]
@@ -132,19 +139,27 @@ export function placesVisited(r) {
   return [...map.values()].sort((a, b) => b.home - a.home)
 }
 
-/** The month as it stands at nowMs: hours flown and to go, the flying days left. */
+/** The month as it stands at nowMs: hours flown and to go, sectors and flight duties in all and left (a deadhead is neither),
+ *  and the next flight to leave, its date and time as the roster prints them (null with none). */
 export function monthStory(r, nowMs) {
   const dates = periodDates(r)
-  let flownMin = 0, toGoMin = 0
-  const left = new Set()
+  let flownMin = 0, toGoMin = 0, sectors = 0, sectorsLeft = 0, duties = 0, dutiesLeft = 0, next = null
   for (const d of r.duties) {
     if (d.kind !== 'flight' || d.date < dates[0] || d.date > dates[dates.length - 1]) continue
-    for (const s of d.sectors) {
-      if (s.dh) continue
+    const flown = d.sectors.filter(s => !s.dh)
+    if (!flown.length) continue
+    duties++
+    if (flown.some(s => Date.parse(s.arr) > nowMs)) dutiesLeft++
+    for (const s of flown) {
       const m = s.block ?? min(s.dep, s.arr)
+      sectors++
       if (Date.parse(s.arr) <= nowMs) flownMin += m
-      else { toGoMin += m; left.add(d.date) }
+      else { toGoMin += m; sectorsLeft++ }
+      if (Date.parse(s.dep) > nowMs && (!next || Date.parse(s.dep) < Date.parse(next.dep))) next = s
     }
   }
-  return { flownMin, toGoMin, flyingLeft: [...left].sort() }
+  return {
+    flownMin, toGoMin, sectors, sectorsLeft, duties, dutiesLeft,
+    next: next && { from: next.from, to: next.to, ...msToLocal(Date.parse(next.dep), zoneOfIata(next.from) ?? baseTzOf(r)) },
+  }
 }

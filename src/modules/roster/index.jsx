@@ -106,7 +106,7 @@ export default function RosterModule() {
   const [leavingId, setLeavingId] = useState(null)
   const [leavingExp, setLeavingExp] = useState(null)
   const fileRef = useRef(null)
-  const [titleSlot, setTitleSlot] = useState(null) // where the Qualifications tab puts its sort and add buttons
+  const [titleSlot, setTitleSlot] = useState(null) // where the Qualifications tab puts its add button and year
   const rootRef = useRef(null)
   const width = useWidth(rootRef)
   const nowMs = useNow()
@@ -582,7 +582,7 @@ export default function RosterModule() {
             </div>
           )}
           {shownTab === 'stats' && width !== null && <StatsTab key={master.id} rec={master} nowMs={nowMs} wide={width >= STATS_TWO_PX} />}
-          {shownTab === 'expiry' && <ExpiryTab animStyle={animStyle} slot={titleSlot} wide={width >= STATS_TWO_PX} list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onUpdate={updateExpiry} files={files} onFile={setFile} onRemove={setRemovingExp} />}
+          {shownTab === 'expiry' && <ExpiryTab slot={titleSlot} wide={width >= STATS_TWO_PX} list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onUpdate={updateExpiry} files={files} onFile={setFile} onRemove={setRemovingExp} />}
         </div>
       </div>
       {syncLine}

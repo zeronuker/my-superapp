@@ -7,9 +7,6 @@ export const daysLeft = (date, today) => Math.round((Date.parse(`${date}T00:00:0
 /** 'green' over 90 days, 'amber' 31 to 90, 'red' 30 or less, 'expired' once past. */
 export const band = days => (days < 0 ? 'expired' : days <= 30 ? 'red' : days <= 90 ? 'amber' : 'green')
 
-/** Share of a year left, 0 to 1, for the bar. */
-export const yearShare = days => Math.max(0, Math.min(1, days / 365))
-
 // No date = it never expires: listed last.
 const at = e => e.date || '9999'
 export const sortByDate = list => [...list].sort((a, b) => at(a).localeCompare(at(b)) || a.text.localeCompare(b.text))
@@ -21,7 +18,7 @@ export function expiryError(text, date, noExpiry = false) {
   return ''
 }
 
-/** Time to (or since) a date for the dial, as [number, unit]: days up to 90, then months, then years. */
+/** Time to (or since) a date, as [number, unit]: days up to 90, then months, then years. */
 export function leftText(days) {
   const n = Math.abs(days)
   const past = days < 0
@@ -39,6 +36,14 @@ export function leftLine(days) {
   return days < 0 ? `Expired ${n} ${WORDS[unit]} ago` : `${n} ${WORDS[unit]} left`
 }
 
+/** The same, short, for a row: '15 days', '6 months', 'today'; past: '10d ago', '6M ago'. */
+export function leftShort(days) {
+  if (days === 0) return 'today'
+  const [n, unit] = leftText(days)
+  if (days > 0) return `${n} ${WORDS[unit]}`
+  return `${-days <= 90 ? `${n}d` : n} ago`
+}
+
 /** The 12 months of a year, January first, each with what expires in it, soonest first. */
 export const yearMonths = (list, year) => Array.from({ length: 12 }, (_, i) => sortByDate(list).filter(e => e.date?.startsWith(`${year}-${String(i + 1).padStart(2, '0')}`)))
 
@@ -47,4 +52,22 @@ export function calendarYears(list, today) {
   const dates = sortByDate(list).map(e => e.date).filter(Boolean)
   const all = [...dates, today].map(d => Number(d.slice(0, 4)))
   return { first: Math.min(...all), last: Math.max(...all), open: Number((dates[0] ?? today).slice(0, 4)) }
+}
+
+const monthAfter = (today, i) => new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 + i, 1)).toISOString().slice(0, 7)
+
+/** The Qualifications timeline: the two most urgent (`next`), what has `expired`, the 12 `months` from this one (each with
+ *  everything dated in it, soonest first) and what comes `later` or never expires. */
+export function timeline(list, today) {
+  const sorted = sortByDate(list)
+  const end = monthAfter(today, 12)
+  return {
+    next: sorted.filter(e => e.date).slice(0, 2),
+    expired: sorted.filter(e => e.date && e.date < today),
+    months: Array.from({ length: 12 }, (_, i) => {
+      const key = monthAfter(today, i)
+      return { key, items: sorted.filter(e => e.date?.startsWith(key)) }
+    }),
+    later: sorted.filter(e => !e.date || e.date.slice(0, 7) >= end),
+  }
 }
