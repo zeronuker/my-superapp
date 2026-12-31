@@ -163,7 +163,7 @@ function MasterCard({ rec, color, nowMs, wide, menu }) {
 export function PhoneCard({ rec, color, nowMs, master, menu, leaving }) {
   const c = liveColumn(rec, nowMs)
   const p = c.r.person ?? {}
-  const right = c.flight ? [c.flight.lands, 'to landing'] : c.next && [c.next.in, 'to go']
+  const right = c.flight ? [c.flight.lands, 'to landing'] : c.next && [c.next.in, 'to next duty']
   return (
     <div className={`${CARD} cp-roster-fade${leaving ? ' is-closing' : ''}${master ? MINE : ''}`} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12, minHeight: 76, boxSizing: 'border-box', borderRadius: 4, padding: '8px 8px 8px 12px', marginBottom: 12, letterSpacing: 0 }}>
       <Face person={p} color={color} size={42} />
