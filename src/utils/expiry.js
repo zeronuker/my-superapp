@@ -57,7 +57,7 @@ export function calendarYears(list, today) {
 const monthAfter = (today, i) => new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 + i, 1)).toISOString().slice(0, 7)
 
 /** The Qualifications timeline: the two most urgent (`next`), what has `expired`, the 12 `months` from this one (each with
- *  everything dated in it, soonest first) and what comes `later` or never expires. */
+ *  everything dated in it, soonest first), what comes `later` and what `never` expires. */
 export function timeline(list, today) {
   const sorted = sortByDate(list)
   const end = monthAfter(today, 12)
@@ -68,6 +68,7 @@ export function timeline(list, today) {
       const key = monthAfter(today, i)
       return { key, items: sorted.filter(e => e.date?.startsWith(key)) }
     }),
-    later: sorted.filter(e => !e.date || e.date.slice(0, 7) >= end),
+    later: sorted.filter(e => e.date && e.date.slice(0, 7) >= end),
+    never: sorted.filter(e => !e.date),
   }
 }

@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { liveStatus, baseTzOf, routeShort, destOf, shortName, colorKind, flightProgress, reportTz, releaseTz } from '../../../utils/rosterCompare'
-import { zoneOfIata, cityOfIata } from '../../../utils/rosterTime'
+import { zoneOfIata, cityOfIata, minToHm } from '../../../utils/rosterTime'
 import { personKey } from '../../../utils/rosterMonths'
+import { monthBlock, blockColor } from '../../../utils/rosterStats'
 import { animDurationMs, usePresence } from '../../../useTransitionAnim'
 import Collapse from '../../../components/Collapse'
 import { MenuChip } from '../../../components/LinkChips'
@@ -73,9 +74,11 @@ export function liveColumn(rec, nowMs) {
     brief: times ? day : `${day}, ${time}`, // a phone has a standby's times beside its code
   } : null
   const standby = s.state === 'standby' && `SBY ${tail}`
+  const min = monthBlock(r, nowMs)
+  const block = min === null ? null : { hours: minToHm(min), color: blockColor(min) }
   // a phone's short way to say it
   const short = s.state === 'layover' ? `${head} ${s.where}` : standby || st.text
-  return { r, st, head, tail, short, status: standby || [head, tail].filter(Boolean).join(', '), flight, next, none: s.state === 'out' ? 'This roster does not cover today' : 'No more duties on this roster' }
+  return { r, st, block, head, tail, short, status: standby || [head, tail].filter(Boolean).join(', '), flight, next, none: s.state === 'out' ? 'This roster does not cover today' : 'No more duties on this roster' }
 }
 
 export function ProgressBar({ f, style }) {
@@ -87,6 +90,14 @@ export function ProgressBar({ f, style }) {
     </span>
   )
 }
+
+// This month's block hours, coloured by how near the month's share of the year's 900 they are. `bare` (the phone): the figure alone, larger.
+const Block = ({ b, bare, className, style }) => (
+  <span className={className} style={{ textAlign: 'right', flexShrink: 0, whiteSpace: 'nowrap', ...style }}>
+    <span style={{ ...num, color: b.color, fontSize: bare ? 22 : 18, lineHeight: 1.1 }}>{b.hours}</span>
+    {!bare && <span style={{ ...dim, ...onCard, display: 'block' }}>BLOCK HOURS</span>}
+  </span>
+)
 
 // Flying: departure and arrival (each in its airport's time) over the bar of the rostered time gone.
 function Progress({ f }) {
@@ -115,20 +126,21 @@ function MasterCard({ rec, color, nowMs, wide, menu }) {
   const p = c.r.person ?? {}
   const flight = c.flight && <Progress f={c.flight} />
   return (
-    <div className={CARD + MINE} style={{ borderRadius: 4, padding: wide ? '12px 8px 12px 14px' : '14px 8px 8px 14px', marginBottom: 8, display: 'flex', flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : undefined, gap: wide ? 20 : 0, position: 'relative' }}>
+    <div className={CARD + MINE} style={{ borderRadius: 4, padding: wide ? '12px 8px 12px 14px' : '14px 8px 8px 14px', marginBottom: 8, display: 'flex', flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : undefined, gap: wide ? 12 : 0, position: 'relative' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: wide ? '1 1 0' : undefined }}>
         <Face person={p} color={color} size={42} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ ...oneLine, fontSize: 15, fontWeight: 700 }}>{shortName(p.name)}<span style={{ ...dim, ...onCard, fontWeight: 400, marginLeft: 8 }}>{whoOf(c)}</span></div>
+          <div style={{ ...(!wide && oneLine), fontSize: 15, fontWeight: 700 }}>{shortName(p.name)} <span style={{ ...dim, ...onCard, fontWeight: 400, marginLeft: 4, whiteSpace: 'nowrap' }}>{whoOf(c)}</span></div>
           {statusLine(c)}
         </div>
+        {!wide && c.block && <Block b={c.block} style={{ alignSelf: 'flex-start', marginRight: 6 }} />}
       </div>
       {wide
         ? <Fade show={flight} style={{ flex: '1 1 0', minWidth: 0 }}>{flight}</Fade>
         : <Collapse open={!!flight}>{flight && <div style={{ padding: '14px 8px 0 0' }}>{flight}</div>}</Collapse>}
       {/* the menu ends the line, or sits in the bottom right corner */}
       <div style={wide ? { display: 'contents' } : { display: 'flex', alignItems: 'flex-end', gap: 8 }}>
-      <div style={{ minWidth: 0, margin: wide ? 0 : '14px 0 8px', flex: wide ? '1.4 1 0' : 1, display: wide ? 'flex' : 'block', alignItems: 'center', gap: 16 }}>
+      <div style={{ minWidth: 0, margin: wide ? 0 : '14px 0 8px', flex: wide ? (c.flight ? '1.4 1 0' : '0 1 auto') : 1, display: wide ? 'flex' : 'block', alignItems: 'center', gap: 16 }}>
         {c.next ? <>
           <div style={{ flexShrink: 0 }}>
             <div style={{ ...label, ...onCard }}>NEXT DUTY IN</div>
@@ -140,6 +152,7 @@ function MasterCard({ rec, color, nowMs, wide, menu }) {
           </div>
         </> : <div style={{ fontSize: 12, ...onCard }}>{c.none}</div>}
       </div>
+      {wide && c.block && <Block b={c.block} />}
       {menuOf(menu, p.name)}
       </div>
     </div>
@@ -169,9 +182,12 @@ export function PhoneCard({ rec, color, nowMs, master, menu, leaving }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontVariantNumeric: 'tabular-nums', ...onCard }}><span>{c.flight.depAt}</span><span>{c.flight.arrAt}</span></div>
             </> : <div style={{ fontSize: 11, ...onCard }}>{c.next?.brief ?? c.none}</div>}
           </div>
-          {right && <div style={{ textAlign: 'right', flexShrink: 0, marginLeft: 'auto' }}>
-            <div style={{ ...num, fontSize: 16 }}>{right[0]}</div>
-            <div style={{ fontSize: 11, ...onCard }}>{right[1]}</div>
+          {(c.block || right) && <div style={{ textAlign: 'right', flexShrink: 0, marginLeft: 'auto' }}>
+            {c.block && <Block b={c.block} bare style={{ display: 'block' }} />}
+            {right && <>
+              <div style={{ ...num, fontSize: 16 }}>{right[0]}</div>
+              <div style={{ fontSize: 11, ...onCard }}>{right[1]}</div>
+            </>}
           </div>}
         </div>
       </div>
@@ -219,6 +235,7 @@ function Row({ rec, color, nowMs, compared, off, wide, open, onToggle, onPick, m
   const c = liveColumn(rec, nowMs)
   const p = c.r.person ?? {}
   const countdown = usePresence(!open)
+  const blockShown = usePresence(open)
   const whoShown = usePresence(wide || open)
   // closed, a flight says how long is left; open, the details do
   const status = (
@@ -242,13 +259,14 @@ function Row({ rec, color, nowMs, compared, off, wide, open, onToggle, onPick, m
         }}>
           <Face person={p} color={color} size={34} />
           {wide ? <>{name}{status}</> : <span style={{ minWidth: 0 }}>{name}{status}</span>}
-          <span style={{ textAlign: 'right', minWidth: 0 }}>
+          <span style={{ display: 'grid', justifyItems: 'end', textAlign: 'right', minWidth: 0 }}>
             {countdown.mounted && c.next && (
-              <span className={`cp-roster-fade${countdown.closing ? ' is-closing' : ''}`} style={{ display: 'flex', flexDirection: wide ? 'row-reverse' : 'column', alignItems: wide ? 'baseline' : 'flex-end', gap: wide ? 12 : 0 }}>
+              <span className={`cp-roster-fade${countdown.closing ? ' is-closing' : ''}`} style={{ gridArea: '1 / 1', display: 'flex', flexDirection: wide ? 'row-reverse' : 'column', alignItems: wide ? 'baseline' : 'flex-end', gap: wide ? 12 : 0 }}>
                 <span style={{ ...num, fontSize: 15, lineHeight: 1.3 }}>{c.next.in}</span>
                 <span style={{ ...oneLine, fontSize: 11, color: 'var(--cp-dim)' }}>{c.next.to}</span>
               </span>
             )}
+            {blockShown.mounted && c.block && <Block b={c.block} className={`cp-roster-fade${blockShown.closing ? ' is-closing' : ''}`} style={{ gridArea: '1 / 1' }} />}
           </span>
         </button>
         <button type="button" onClick={() => onToggle(!open)} aria-expanded={open} aria-label={`Details for ${p.name}`} className="cp-btn" style={{

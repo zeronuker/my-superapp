@@ -39,10 +39,11 @@ describe('timeline', () => {
     expect(names(t.months[1].items)).toEqual(['a', 'b'])
     expect(names(t.months[11].items)).toEqual(['last'])
   })
-  it('splits off the two most urgent, the expired and what is later or never', () => {
+  it('splits off the two most urgent, the expired, what is later and what never expires', () => {
     expect(names(t.next)).toEqual(['old', 'a'])
     expect(names(t.expired)).toEqual(['old'])
-    expect(names(t.later)).toEqual(['p', 'c'])
+    expect(names(t.later)).toEqual(['p'])
+    expect(names(t.never)).toEqual(['c'])
     expect(timeline([{ text: 'c', date: '' }], today).next).toEqual([])
   })
   it('says the time left in a few words', () => {

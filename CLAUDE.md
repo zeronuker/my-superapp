@@ -529,6 +529,10 @@ when asked. The service worker caches aggressively; users get an update prompt
   person's colour. Unlinked: grey, the middle link hanging unhooked. A phone has two columns and so one chain (`SwapHead`; the card
   shown in the live card has the full bar, the other a dim one). It replaced the old "All free" bar.
   Live cards write a flight as its number in a chip (`Flt`, ui.jsx), then the route, and a standby with start and end (`dutyTimes`).
+  Every live card (yours, the phone's, an opened crew row) shows the current month's block hours (`monthBlock`:
+  whole month rostered, deadheads out; hidden with no flight that month), coloured green to yellow to red against 75 h
+  (`blockColor`: 900 h a year over 12 months). At the top right with BLOCK HOURS under it; the wide card has it at the far
+  right before ⋮; the phone card shows a larger bare figure on top of the countdown, under the full-width name line.
   Live cards are `cp-card-bg3 cp-roster-live`: they follow Card style, but Glass leaves out the blur there, which would trap
   the ⋮ menu's tap-outside layer inside the card. Dim text on a card is `--cp-muted`, not `--cp-dim`.
   Table only: statistics, the crew list and the widget still go by duty.
@@ -578,7 +582,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   a window (16 full-name items in `utils/expiryItems.js`, or your own); an empty date = no expiry, listed last. The two most urgent dated ones sit on
   top, large (`NextUp`), then a year calendar
   (12 month boxes in one row from 640px, else two rows of 6; the items' own coloured `ExpiryIcon`s in a box of the urgency colour; opens on the year of the
-  earliest expiry), and the list under it: EXPIRED, one block a month, LATER (also never-expiring), each block in its urgency
+  earliest expiry), and the list under it: EXPIRED, one block a month, LATER, NO EXPIRY, each block in its urgency
   colour. The top two are in the list as well. Date logic: `timeline` in `utils/expiry.js`. From 640px the list is two columns
   (date order: cut where half the cards are, `halves`; A–Z: half each). **Lines** run from each calendar month to
   its block (or to each card where there is no month block: expired, later, A–Z), down lanes between the two columns (one column:

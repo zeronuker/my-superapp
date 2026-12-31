@@ -340,6 +340,7 @@ export default function ExpiryTab({ list, today, leavingId, files, onFile, onAdd
       return { key, month: key, title: `${monthName(key).slice(0, 3).toUpperCase()} ${key.slice(0, 4)}`, color: coming.length ? inkOf(coming[0], today) : null, items: coming }
     }),
     { key: 'later', title: 'LATER', color: 'var(--cp-muted)', items: view.later },
+    { key: 'never', title: 'NO EXPIRY', color: 'var(--cp-dim)', items: view.never },
   ].filter(g => g.items.length)
   const byName = [...list].sort((a, b) => qualName(a).localeCompare(qualName(b)))
   const mid = wide ? Math.ceil(byName.length / 2) : byName.length

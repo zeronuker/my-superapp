@@ -177,6 +177,21 @@ describe('monthStory', () => {
   })
 })
 
+describe('monthBlock', () => {
+  it('gives the whole month, flown or not, and nothing for a month without a roster', async () => {
+    const { monthBlock, rosterStats } = await import('./rosterStats.js')
+    expect(monthBlock(AR, Date.parse('2026-12-15T00:00:00Z'))).toBe(rosterStats(AR).blockMin)
+    expect(monthBlock(AR, Date.parse('2027-02-01T00:00:00Z'))).toBeNull()
+  })
+
+  it('colours from green through yellow to red at 75 hours', async () => {
+    const { blockColor } = await import('./rosterStats.js')
+    expect(blockColor(0)).toContain('var(--cp-yellow) 0%, var(--cp-green)')
+    expect(blockColor(37.5 * 60)).toContain('var(--cp-yellow) 100%')
+    expect(blockColor(90 * 60)).toContain('var(--cp-red) 100%')
+  })
+})
+
 describe('placesVisited', () => {
   it('lists the airports by country, home first, and agrees with the counts', async () => {
     const { placesVisited, rosterStats } = await import('./rosterStats.js')

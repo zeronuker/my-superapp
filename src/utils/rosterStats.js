@@ -139,6 +139,26 @@ export function placesVisited(r) {
   return [...map.values()].sort((a, b) => b.home - a.home)
 }
 
+/** Block minutes rostered in nowMs's month (at base), flown or not; null when the roster has no flight in it. */
+export function monthBlock(r, nowMs) {
+  const month = msToLocal(nowMs, baseTzOf(r)).date.slice(0, 7)
+  const dates = periodDates(r).filter(d => d.startsWith(month))
+  if (!dates.length) return null
+  const m = monthStory({ ...r, period: { from: dates[0], to: dates[dates.length - 1] } }, nowMs)
+  return m.sectors ? m.flownMin + m.toGoMin : null
+}
+
+// 900 hours a year shared over 12 months
+const MONTH_LIMIT_MIN = (900 * 60) / 12
+
+/** Green at no hours, yellow at half of the month's share, red from the whole share up. */
+export function blockColor(min) {
+  const pct = Math.round(Math.min(1, min / MONTH_LIMIT_MIN) * 200)
+  return pct <= 100
+    ? `color-mix(in srgb, var(--cp-yellow) ${pct}%, var(--cp-green))`
+    : `color-mix(in srgb, var(--cp-red) ${pct - 100}%, var(--cp-yellow))`
+}
+
 /** The month as it stands at nowMs: hours flown and to go, sectors and flight duties in all and left (a deadhead is neither),
  *  and the next flight to leave, its date and time as the roster prints them (null with none). */
 export function monthStory(r, nowMs) {
