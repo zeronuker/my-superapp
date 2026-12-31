@@ -532,7 +532,8 @@ when asked. The service worker caches aggressively; users get an update prompt
   Every live card (yours, the phone's, an opened crew row) shows the current month's block hours (`monthBlock`:
   whole month rostered, deadheads out; hidden with no flight that month), coloured green to yellow to red against 75 h
   (`blockColor`: 900 h a year over 12 months). At the top right with BLOCK HOURS under it; the wide card has it at the far
-  right before ⋮; the phone card shows a larger bare figure at the top right, at the end of the name line.
+  right before ⋮; the phone card shows a larger bare figure at the top right, at the end of the name line. Beside the figure the name and
+  status wrap, never cut (your card, an opened row).
   Live cards are `cp-card-bg3 cp-roster-live`: they follow Card style, but Glass leaves out the blur there, which would trap
   the ⋮ menu's tap-outside layer inside the card. Dim text on a card is `--cp-muted`, not `--cp-dim`.
   Table only: statistics, the crew list and the widget still go by duty.

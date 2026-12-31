@@ -117,7 +117,7 @@ function Progress({ f }) {
 const What = ({ next }) => (next.flt ? <Flt flt={next.flt} route={next.what} /> : <><Dot color={next.color} />{next.what}</>)
 
 const whoOf = c => [c.r.airline, c.r.person?.rank].filter(Boolean).join(' · ')
-const statusLine = (c, extra) => <span key={`${c.head}${!!extra}`} className="cp-roster-fade" style={{ ...oneLine, fontSize: 11.5, color: 'var(--cp-muted)' }}>{c.flight ? <Flt flt={c.flight.flt} route={c.tail} /> : <><Dot color={c.st.color} />{c.status}</>}{extra}</span>
+const statusLine = (c, extra, wrap) => <span key={`${c.head}${!!extra}`} className="cp-roster-fade" style={{ ...(wrap ? { display: 'block' } : oneLine), fontSize: 11.5, color: 'var(--cp-muted)' }}>{c.flight ? <Flt flt={c.flight.flt} route={c.tail} /> : <><Dot color={c.st.color} />{c.status}</>}{extra}</span>
 const menuOf = (menu, name, props) => menu.length > 0 && <MenuChip trigger="⋮" ariaLabel={`Actions for ${name}`} items={menu} triggerStyle={{ fontSize: 16 }} {...props} />
 
 // The master: one large card, everything in sight. `wide` (above the month on an upright tablet) lays it out in one line.
@@ -130,8 +130,8 @@ function MasterCard({ rec, color, nowMs, wide, menu }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: wide ? '1 1 0' : undefined }}>
         <Face person={p} color={color} size={42} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ ...(!wide && oneLine), fontSize: 15, fontWeight: 700 }}>{shortName(p.name)} <span style={{ ...dim, ...onCard, fontWeight: 400, marginLeft: 4, whiteSpace: 'nowrap' }}>{whoOf(c)}</span></div>
-          {statusLine(c)}
+          <div style={{ fontSize: 15, fontWeight: 700 }}>{shortName(p.name)} <span style={{ ...dim, ...onCard, fontWeight: 400, marginLeft: 4, whiteSpace: 'nowrap' }}>{whoOf(c)}</span></div>
+          {statusLine(c, '', true)}
         </div>
         {!wide && c.block && <Block b={c.block} style={{ alignSelf: 'flex-start', marginRight: 6 }} />}
       </div>
@@ -240,13 +240,13 @@ function Row({ rec, color, nowMs, compared, off, wide, open, onToggle, onPick, m
   // closed, a flight says how long is left; open, the details do
   const status = (
     <span style={{ display: 'block', minWidth: 0 }}>
-      {statusLine(c, c.flight && !open ? `, lands ${c.flight.lands}` : '')}
+      {statusLine(c, c.flight && !open ? `, lands ${c.flight.lands}` : '', open)}
       {c.flight && countdown.mounted && <span className={`cp-roster-fade${countdown.closing ? ' is-closing' : ''}`} style={{ display: 'block' }}><ProgressBar f={c.flight} style={{ marginTop: 3 }} /></span>}
     </span>
   )
   const name = (
-    <span style={{ ...oneLine, fontSize: 13.5, fontWeight: 500 }}>
-      {shortName(p.name)}{whoShown.mounted && <span className={`cp-roster-fade${whoShown.closing ? ' is-closing' : ''}`} style={{ ...dim, fontWeight: 400, marginLeft: 7 }}>{whoOf(c)}</span>}
+    <span style={{ ...(open ? { display: 'block' } : oneLine), fontSize: 13.5, fontWeight: 500 }}>
+      {shortName(p.name)} {whoShown.mounted && <span className={`cp-roster-fade${whoShown.closing ? ' is-closing' : ''}`} style={{ ...dim, fontWeight: 400, marginLeft: 3, whiteSpace: 'nowrap' }}>{whoOf(c)}</span>}
     </span>
   )
   return (
