@@ -124,8 +124,8 @@ export function PrayerSettings() {
         />
       </SettingsRow>
       <SettingsNote>
-        Clock format is set in Appearance. In Malaysia (Auto or JAKIM, Shafi'i) times are JAKIM's own e-Solat tables, saved for the year;
-        elsewhere they come from Aladhan when online and are calculated on your device when offline. Other prayer data is kept for 7 days.
+        In Malaysia (Auto or JAKIM, Shafi'i), prayer times are JAKIM's own e-Solat tables, elsewhere they come from Al Adhan
+        when online and are calculated on your device when offline. Prayer Times is kept for 7 days.
       </SettingsNote>
     </>
   )
