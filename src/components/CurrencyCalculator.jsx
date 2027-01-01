@@ -117,7 +117,7 @@ function FlagIcon({ code, size = 22 }) {
   )
 }
 
-// Backdrop + panel wrapper shared by the base-currency picker and the edit-list picker.
+// Backdrop + panel wrapper of the edit-list picker (the base currency is a drop-down under its button).
 // It is absolutely positioned on the document (via a portal to <body>, which also keeps it
 // clear of the app's own zoom settings) and opens where the user tapped, on a dimmed layer
 // covering the whole page. The page does not scroll.
@@ -320,7 +320,8 @@ export default function CurrencyCalculator() {
     setBaseOpen(false); setBaseSearch('')
   }
   const anchorTo = (el) => setAnchor({ y: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 8) })
-  const openBasePicker = (e) => { anchorTo(e.currentTarget); setBaseBaseline(quickBase); setBaseOpen(true) }
+  const openBasePicker = () => { setBaseBaseline(quickBase); setBaseOpen(true) }
+  const closeBasePicker = () => { setBaseOpen(false); setBaseSearch('') }
   const openListPicker = (e) => { anchorTo(e.currentTarget); setPickerBaseline(list); setPickerOpen(true) }
 
   const baseMeta = CURRENCY_BY_CODE[base]
@@ -354,17 +355,79 @@ export default function CurrencyCalculator() {
 
       <div>
         <div className="cp-label" style={{ marginBottom: 6 }}>Base currency</div>
-        <button
-          onClick={openBasePicker}
-          className="cp-input"
-          style={{ display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', cursor: 'pointer', fontFamily: 'var(--cb-font-mono)' }}
-        >
-          <FlagIcon code={base} />
-          <span style={{ fontSize: 14, fontWeight: 700 }}>{base}</span>
-          {currencySymbol(base) && <span style={{ fontSize: 12, color: 'var(--cp-dim)' }}>{currencySymbol(base)}</span>}
-          <span style={{ fontSize: 12, color: 'var(--cp-dim)', flex: 1 }}>{baseMeta?.name}</span>
-          <span style={{ color: 'var(--cp-dim)' }}>▾</span>
-        </button>
+        <div style={{ position: 'relative' }}>
+          <button
+            onClick={openBasePicker}
+            aria-haspopup="listbox"
+            aria-expanded={baseOpen}
+            className="cp-input"
+            style={{ display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', cursor: 'pointer', fontFamily: 'var(--cb-font-mono)' }}
+          >
+            <FlagIcon code={base} />
+            <span style={{ fontSize: 14, fontWeight: 700 }}>{base}</span>
+            {currencySymbol(base) && <span style={{ fontSize: 12, color: 'var(--cp-dim)' }}>{currencySymbol(base)}</span>}
+            <span style={{ fontSize: 12, color: 'var(--cp-dim)', flex: 1 }}>{baseMeta?.name}</span>
+            <span style={{ color: 'var(--cp-dim)' }}>▾</span>
+          </button>
+          {basePresence.mounted && (
+            <>
+              {baseOpen && <div onClick={closeBasePicker} style={{ position: 'fixed', inset: 0, zIndex: 9 }} />}
+              <div className={`cp-drop-in${basePresence.closing ? ' is-closing' : ''}`} style={{
+                position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, zIndex: 10,
+                background: 'var(--cp-bg2)', border: '1px solid var(--cp-border)', borderRadius: 4, boxShadow: 'var(--cb-sh2)', overflow: 'hidden',
+              }}>
+                <SearchInput value={baseSearch} onChange={setBaseSearch} placeholder="Search code or name…" />
+                <div style={PICKER_HINT_STYLE}>
+                  {baseSearch.trim()
+                    ? matchCountText(baseResults.length)
+                    : `Quick-select (${quickBase.length}/${QUICK_BASE_MAX}): tap ★ to add or remove. Type to search all currencies.`}
+                </div>
+                <div key={baseSearch} style={PICKER_RESULTS_STYLE}>
+                  {baseResults.map(c => {
+                    const isQuick = quickBase.includes(c.code)
+                    const quickDisabled = !isQuick && quickBase.length >= QUICK_BASE_MAX
+                    return (
+                      <div
+                        key={c.code}
+                        style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 8px', borderRadius: 4 }}
+                        onMouseEnter={e => e.currentTarget.style.background = 'var(--cp-bg3)'}
+                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                      >
+                        <button
+                          onClick={() => selectBase(c.code)}
+                          style={{
+                            display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0, textAlign: 'left',
+                            background: 'transparent', border: 'none', padding: 0,
+                            cursor: 'pointer', color: 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)',
+                          }}
+                        >
+                          <FlagIcon code={c.code} />
+                          <span style={{ fontSize: 13, fontWeight: 700, width: 44 }}>{c.code}</span>
+                          <span style={{ fontSize: 12, color: 'var(--cp-dim)', width: 20 }}>{currencySymbol(c.code)}</span>
+                          <span style={{ fontSize: 12, color: 'var(--cp-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
+                        </button>
+                        <button
+                          onClick={() => toggleQuickBase(c.code)}
+                          disabled={quickDisabled}
+                          className="cp-btn"
+                          style={{
+                            border: 'none', padding: '2px 6px', fontSize: 15, lineHeight: 1,
+                            color: isQuick ? 'var(--cp-acc)' : 'var(--cp-dim)', opacity: quickDisabled ? 0.35 : 1,
+                            cursor: quickDisabled ? 'default' : 'pointer',
+                          }}
+                          title={isQuick ? 'Remove from quick-select' : quickDisabled ? `Quick-select full (max ${QUICK_BASE_MAX})` : 'Add to quick-select'}
+                        >
+                          {isQuick ? '★' : '☆'}
+                        </button>
+                      </div>
+                    )
+                  })}
+                  {baseResults.length === 0 && <div style={{ padding: 16, fontSize: 12, color: 'var(--cp-dim)', textAlign: 'center' }}>{baseSearch.trim() ? 'No matches' : 'Nothing here yet. Type to search.'}</div>}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
           {quickBase.map(code => (
@@ -469,61 +532,6 @@ export default function CurrencyCalculator() {
             )}
           </div>
         </div>
-      )}
-
-      {basePresence.mounted && (
-        <Overlay closing={basePresence.closing} anchor={anchor} onClose={() => { setBaseOpen(false); setBaseSearch('') }}>
-          <div className="cp-label" style={{ padding: '12px 12px 0' }}>Select base currency</div>
-
-          <SearchInput value={baseSearch} onChange={setBaseSearch} placeholder="Search code or name…" />
-          <div style={PICKER_HINT_STYLE}>
-            {baseSearch.trim()
-              ? matchCountText(baseResults.length)
-              : `Quick-select (${quickBase.length}/${QUICK_BASE_MAX}): tap ★ to add or remove. Type to search all currencies.`}
-          </div>
-          <div key={baseSearch} style={PICKER_RESULTS_STYLE}>
-            {baseResults.map(c => {
-              const isQuick = quickBase.includes(c.code)
-              const quickDisabled = !isQuick && quickBase.length >= QUICK_BASE_MAX
-              return (
-                <div
-                  key={c.code}
-                  style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '8px 8px', borderRadius: 4 }}
-                  onMouseEnter={e => e.currentTarget.style.background = 'var(--cp-bg3)'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                >
-                  <button
-                    onClick={() => selectBase(c.code)}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0, textAlign: 'left',
-                      background: 'transparent', border: 'none', padding: 0,
-                      cursor: 'pointer', color: 'var(--cp-txt)', fontFamily: 'var(--cb-font-mono)',
-                    }}
-                  >
-                    <FlagIcon code={c.code} />
-                    <span style={{ fontSize: 13, fontWeight: 700, width: 44 }}>{c.code}</span>
-                    <span style={{ fontSize: 12, color: 'var(--cp-dim)', width: 20 }}>{currencySymbol(c.code)}</span>
-                    <span style={{ fontSize: 12, color: 'var(--cp-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
-                  </button>
-                  <button
-                    onClick={() => toggleQuickBase(c.code)}
-                    disabled={quickDisabled}
-                    className="cp-btn"
-                    style={{
-                      border: 'none', padding: '2px 6px', fontSize: 15, lineHeight: 1,
-                      color: isQuick ? 'var(--cp-acc)' : 'var(--cp-dim)', opacity: quickDisabled ? 0.35 : 1,
-                      cursor: quickDisabled ? 'default' : 'pointer',
-                    }}
-                    title={isQuick ? 'Remove from quick-select' : quickDisabled ? `Quick-select full (max ${QUICK_BASE_MAX})` : 'Add to quick-select'}
-                  >
-                    {isQuick ? '★' : '☆'}
-                  </button>
-                </div>
-              )
-            })}
-            {baseResults.length === 0 && <div style={{ padding: 16, fontSize: 12, color: 'var(--cp-dim)', textAlign: 'center' }}>{baseSearch.trim() ? 'No matches' : 'Nothing here yet. Type to search.'}</div>}
-          </div>
-        </Overlay>
       )}
 
       {pickerPresence.mounted && (
