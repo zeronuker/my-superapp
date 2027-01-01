@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import ChamferFrame from '@brand/ChamferFrame'
 import { usePresence } from '../useTransitionAnim'
 import { useScrollLock } from '../useScrollLock'
@@ -72,7 +73,7 @@ export default function ExportBriefingModal({ open, title, sections, onExport, o
     setBusy(false)
   }
 
-  return (
+  return createPortal( // on <body>: a page that is moving must not drag the window with it
     <div onClick={() => !busy && onCancel()} className={`cp-backdrop-in${presence.closing ? ' is-closing' : ''}`} style={{
       position: 'fixed', inset: 0, zIndex: 450, background: 'var(--cb-scrim)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
@@ -110,6 +111,7 @@ export default function ExportBriefingModal({ open, title, sections, onExport, o
           </button>
         </div>
       </ChamferFrame>
-    </div>
+    </div>,
+    document.body,
   )
 }

@@ -34,8 +34,11 @@ export const DEFAULT_SETTINGS = {
   clockFormat:    '24hr',     // '24hr' | '12hr' — global, applies to all clocks
   dashboardWidgets: { utc: true, prayer: true, metar: true, roster: true },
   rosterMonths:   2,          // 1-6: months the Roster table runs through, from the month picked
-  animEnabled:    true,       // transitions on/off (off = everything switches instantly)
-  animStyle:      'slide',    // 'slide' | 'rise' | 'cascade'  (how tool / settings pages appear)
+  pageEnabled:    true,       // page transitions: moving from one page to another (DESIGN.md 7.1)
+  pageStyle:      'slide',    // 'slide' | 'rise' | 'fade'
+  pageSpeed:      'normal',   // 'normal' | 'slow' | 'slower'
+  animEnabled:    true,       // animations: things inside a page, and tabs inside windows
+  animStyle:      'slide',    // 'slide' | 'rise' | 'cascade'
   animSpeed:      'normal',   // 'normal' | 'slow' | 'slower'
 }
 
@@ -91,6 +94,10 @@ function loadSettings() {
         merged.themeMode = t === 'light' ? 'light' : 'dark'
       } catch (_) { merged.themeMode = 'dark' }
     }
+    // Migrate: before Page transitions existed, the one Animations setting covered pages too
+    if (parsed.pageEnabled === undefined) merged.pageEnabled = merged.animEnabled !== false
+    if (parsed.pageStyle === undefined) merged.pageStyle = merged.animStyle === 'slide' ? 'slide' : 'rise' // pages have no Cascade
+    if (parsed.pageSpeed === undefined) merged.pageSpeed = merged.animSpeed
     // Migrate: the old 4-step font size becomes the same zoom on the fine slider
     if (typeof merged.fontScale === 'string') merged.fontScale = OLD_FONT_SCALES[merged.fontScale] || 1
     // Strip removed settings (auto-refresh; the tabs / grouped navigation styles and their tab order and

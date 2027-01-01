@@ -20,7 +20,8 @@ import SettingsPanel from './components/settings/SettingsPanel'
 import LiveAlertHost from './LiveAlert'
 import { showAlert } from './alertBus'
 import { APP_VERSION, resolveAccentId } from './appConstants'
-import { useTransitionAnim, usePresence, ANIM_SPEED_MS } from './useTransitionAnim'
+import { usePresence, ANIM_SPEED_MS } from './useTransitionAnim'
+import PageSwitch from './components/PageSwitch'
 import { useScrollLock } from './useScrollLock'
 
 // Each tab is code-split into its own chunk, loaded on demand when first opened.
@@ -148,7 +149,9 @@ export default function App() {
   const settingsPresence = usePresence(settingsOpen)
   useScrollLock(settingsPresence.mounted)
 
-  const isLauncherHome = !activeCalculator
+  // The tool on screen: a page move keeps the old page, and its layout, until it has left.
+  const [shownTool, setShownTool] = useState(activeCalculator)
+  const isLauncherHome = !shownTool
   // The title bar only hides inside a tool: Home has no row to hold the logo, so it always shows the full bar.
   // The saved choice (barHidden) is untouched and applies again when a tool opens.
   const titleBarHidden = barHidden && !isLauncherHome
@@ -168,12 +171,15 @@ export default function App() {
   const offlinePresence = usePresence(!isOnline)
 
   const currentCalc      = activeCalculator ? CALCULATORS.find(c => c.id === activeCalculator) : undefined
+  const shownCalc        = shownTool ? CALCULATORS.find(c => c.id === shownTool) : undefined
   const CurrentComponent = currentCalc?.component
   // The calculator tab fills the exact remaining screen space (see
   // CombinedCalculator.jsx) instead of being sized by its content, so its
   // button grid can flex-fill both width and height with no empty margins
   // and no scroll — every other tab keeps today's normal scrolling page.
-  const isCalcFullScreen = ['calculator', 'convert'].includes(activeCalculator)
+  const isFull = id => ['calculator', 'convert'].includes(id)
+  const isCalcFullScreen = isFull(activeCalculator) // the page being built
+  const isShownFullScreen = isFull(shownTool)       // the frame around the page on screen
 
   // ── Theme mode → effective darkMode (auto follows system, live) ────────
   React.useEffect(() => {
@@ -208,14 +214,11 @@ export default function App() {
     document.documentElement.setAttribute('data-hico', settings.highContrast ? 'true' : 'false')
   }, [settings.highContrast])
 
-  // A module opens at its top: the window keeps its scroll offset when the content swaps (iPad launcher is tall enough to scroll)
-  React.useEffect(() => { window.scrollTo(0, 0) }, [activeCalculator])
-
   // A device with no roster of its own shows the sync code viewed last: fetched now, so the Roster tool opens on it.
   React.useEffect(() => { preloadView().catch(() => {}) }, []) // the Roster tool tries again and says what went wrong
 
   // ── Animation speed + reduced motion ───────────────────────────────────
-  // --cp-dur drives every transition (0ms when animations are off).
+  // --cp-page-dur is Page transitions (PageSwitch.jsx); --cp-dur drives everything else (0ms when animations are off).
   // data-reduce-motion switches off the leftover animation/transition rules
   // in index.css — when animations are off or the device asks for it.
   React.useEffect(() => {
@@ -223,12 +226,18 @@ export default function App() {
     const ms = off ? 0 : ANIM_SPEED_MS[settings.animSpeed] || ANIM_SPEED_MS.normal
     document.documentElement.style.setProperty('--cp-dur', `${ms}ms`)
     document.documentElement.style.setProperty('--cb-dur', `${ms}ms`) // the brand kit's speed (motion.css)
+    document.documentElement.dataset.inner = settings.animStyle // how unfolding blocks and window tabs move (@brand/motion)
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
     const apply = () => document.documentElement.setAttribute('data-reduce-motion', off || reduce.matches ? 'true' : 'false')
     apply()
     reduce.addEventListener('change', apply)
     return () => reduce.removeEventListener('change', apply)
-  }, [settings.animEnabled, settings.animSpeed])
+  }, [settings.animEnabled, settings.animStyle, settings.animSpeed])
+
+  React.useEffect(() => {
+    const ms = settings.pageEnabled === false ? 0 : ANIM_SPEED_MS[settings.pageSpeed] || ANIM_SPEED_MS.normal
+    document.documentElement.style.setProperty('--cp-page-dur', `${ms}ms`)
+  }, [settings.pageEnabled, settings.pageSpeed])
 
   // ── Sync darkMode → data-theme + persist ──────────────────────────────
   React.useEffect(() => {
@@ -312,11 +321,10 @@ export default function App() {
     }
   }, [])
 
-  // Tool switching animation. The launcher home counts as "before" every tool,
+  // Page moves between tools. The launcher home counts as "before" every tool,
   // so opening a tool from it always slides in from the right; tool-to-tool
   // follows the CALCULATORS order.
   const toolOrder = React.useMemo(() => ['__home', ...CALCULATORS.map(c => c.id)], [])
-  const toolAnim = useTransitionAnim(activeCalculator || '__home', toolOrder, settings.animStyle)
 
   return (
     <>
@@ -330,7 +338,7 @@ export default function App() {
         </Suspense>
       )}
       <div style={{
-        ...(isCalcFullScreen
+        ...(isShownFullScreen
           ? { height: `calc(100dvh / ${zoom})`, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
           : { minHeight: '100vh' }),
         background: 'var(--cp-bg)',
@@ -394,7 +402,7 @@ export default function App() {
         {/* ── Top row: inside a tool only. With the title bar hidden it also holds the logo and Settings ── */}
         <div className="cp-collapse" data-open={!isLauncherHome}>
           <div className="cp-collapse-in" {...(isLauncherHome ? { inert: '' } : {})}>
-            <LauncherBar calc={currentCalc} calcs={CALCULATORS}
+            <LauncherBar calc={shownCalc} calcs={CALCULATORS}
               onHome={isLauncherHome ? undefined : () => guardLeave(() => setActiveCalculator(null))}
               onSelect={handleSelectCalculator} onShowBar={toggleBar} onSettings={openSettingsAppearance}
               updateAvailable={update.needRefresh} />
@@ -403,8 +411,12 @@ export default function App() {
         </div>
 
         {/* ── Main content ─────────────────────────────────────────────── */}
-        <main
-          className={`${isCalcFullScreen ? '' : 'cp-main'}${isLauncherHome ? ' cb-grid-bg' : ''}`}
+        {/* the page: a tool change moves all of it; the header and tool bar stay put */}
+        <PageSwitch pageKey={activeCalculator || '__home'} order={toolOrder} appear
+          onSwap={() => { setShownTool(activeCalculator); window.scrollTo(0, 0) }} // a page opens at its top
+          style={isShownFullScreen ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } : undefined}>
+        <main key={activeCalculator || '__home'}
+          className={`${isCalcFullScreen ? '' : 'cp-main'}${activeCalculator ? '' : ' cb-grid-bg'}`}
           style={{
             maxWidth: activeCalculator === 'roster' ? 'var(--cp-roster-max, 1600px)' : 960, margin: '0 auto', width: '100%', // the month table has a column per person
             ...(isCalcFullScreen
@@ -417,7 +429,7 @@ export default function App() {
                 }),
           }}
         >
-          {isLauncherHome ? (
+          {!activeCalculator ? (
             <>
               <DashboardHome onSelect={handleSelectCalculator} widgets={settings.dashboardWidgets} />
               <LauncherGrid calcs={CALCULATORS} favourites={settings.favourites || []}
@@ -437,17 +449,12 @@ export default function App() {
                     ...(landscapeCompact ? { '--cb-top-chrome': 'calc(var(--cb-top-chrome-base, 0px) / 0.82)', '--cb-card-zoom': 0.82, '--cb-card-pad': '16px', '--cb-main-top': '12px' } : {}) }),
             }}>
               <div key={activeCalculator}
-                className={toolAnim.className}
-                style={{
-                  ...(isCalcFullScreen ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } : {}),
-                  ...toolAnim.style,
-                }}>
+                style={isCalcFullScreen ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } : undefined}>
                 <ErrorBoundary name={currentCalc?.name} resetKey={activeCalculator}>
                   <Suspense fallback={<TabLoading />}>
                     {CurrentComponent && (
                       <CurrentComponent
                         clockFormat={settings.clockFormat || '24hr'}
-                        animStyle={settings.animStyle}
                         {...(currentCalc.id === 'dutylog' ? { onOpenSettings: openSettingsAbout } : {})}
                       />
                     )}
@@ -457,6 +464,7 @@ export default function App() {
             </div>
           )}
         </main>
+        </PageSwitch>
 
         {/* ── Footer ──────────────────────────────────────────────────── */}
         <footer style={{

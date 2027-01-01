@@ -1,6 +1,8 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { useCalculatorStore } from '../store/calculatorStore'
-import { usePresence, animDurationMs, useTransitionAnim } from '../useTransitionAnim'
+import { usePresence, animDurationMs } from '../useTransitionAnim'
+import PageSwitch from './PageSwitch'
+import { createPortal } from 'react-dom'
 import { fetchWeather } from '../services/weatherAPI'
 import { fetchNotams, autoDetectFirs, NOTAM_CATEGORIES } from '../services/notamAPI'
 import { fetchAllSigmets } from '../services/sigmetAPI'
@@ -182,6 +184,8 @@ function NotamListSection({ notams }) {
         <div style={{ fontSize: 11, color: 'var(--cp-dim)', fontStyle: 'italic' }}>No active NOTAMs</div>
       ) : (
         <>
+          <PageSwitch inner pageKey={cur}>
+          <div key={cur} data-steps="">
           {groups.map(g => {
             const cat = NOTAM_CATEGORIES[g.category]
             return (
@@ -193,6 +197,8 @@ function NotamListSection({ notams }) {
               </div>
             )
           })}
+          </div>
+          </PageSwitch>
           {pages > 1 && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
               <button className="cp-btn" onClick={() => setPage(cur - 1)} disabled={cur === 1}
@@ -610,7 +616,7 @@ const RouteMap = forwardRef(function RouteMap({ dep, arr, destAltList, eraList, 
 
 // ── Shared small confirm-modal shell for the two briefing prompts below ──
 function BriefingPromptModal({ onDismiss, closing, children }) {
-  return (
+  return createPortal( // on <body>: a page that is moving must not drag the window with it
     <div onClick={onDismiss} className={`cp-backdrop-in${closing ? ' is-closing' : ''}`} style={{
       position: 'fixed', inset: 0, zIndex: 400, background: 'var(--cb-scrim)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
@@ -620,7 +626,8 @@ function BriefingPromptModal({ onDismiss, closing, children }) {
       }}>
         {children}
       </ChamferFrame>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -761,7 +768,11 @@ function Shell({ inPanel, closing, onClose, children }) {
 }
 
 export default function BriefingView({ inPanel = false }) {
-  const briefing = useCalculatorStore(s => s.briefing)
+  // The last open briefing is kept: closing one in the tab empties the store before its page has left.
+  const live = useCalculatorStore(s => s.briefing)
+  const lastOpen = useRef(live)
+  if (live.open) lastOpen.current = live
+  const briefing = lastOpen.current
   const setBriefingData = useCalculatorStore(s => s.setBriefingData)
   const closeBriefing = useCalculatorStore(s => s.closeBriefing)
   const saveBriefing = useCalculatorStore(s => s.saveBriefing)
@@ -796,8 +807,6 @@ export default function BriefingView({ inPanel = false }) {
   const [pickedTab, setActiveTab] = useState(() => tabs[0].id)
   // Switching to a saved briefing without an OFP while Flight Details was showing falls back to the first tab.
   const activeTab = tabs.some(t => t.id === pickedTab) ? pickedTab : tabs[0].id
-  const animStyle = useCalculatorStore(s => s.settings.animStyle)
-  const tabAnim = useTransitionAnim(activeTab, tabs.map(t => t.id), animStyle)
   const setActiveCalculator = useCalculatorStore(s => s.setActiveCalculator)
   const dutyLogs = useDutyLogStore(s => s.logs)
   const syncCode = useDutyLogStore(s => s.syncCode)
@@ -1293,7 +1302,8 @@ export default function BriefingView({ inPanel = false }) {
                 counts={{ metar: airports.length, notam: notamCount, sigmet: sigmets.length }}
               />
 
-              <div key={activeTab} className={tabAnim.className} style={tabAnim.style}>
+              <PageSwitch inner={!inPanel} pageKey={activeTab} order={tabs.map(t => t.id)}>
+              <div key={activeTab} data-steps="">
               {activeTab === 'flight' && <FlightDetailsTab d={flightDetails} actual={savedEntry?.actual ?? null} readOnly={viewOnly}
                 canAttach={!!localEntry && !!syncCode && !isOffline && !ofpBusy}
                 onAttachActual={async () => {
@@ -1302,7 +1312,7 @@ export default function BriefingView({ inPanel = false }) {
                   const res = await attachActual(localEntry.id, r.actual)
                   return res.ok ? { ok: true } : { ok: false, message: res.reason === 'full' ? 'Not attached — device storage is full.' : 'Not attached — could not write to device storage.' }
                 }} />}
-              {activeTab === 'satellite' && <SavedSatellite sat={satSnapshot} wind={windSnapshot} />}
+              {activeTab === 'satellite' && <SavedSatellite sat={satSnapshot} wind={windSnapshot} inPanel={inPanel} />}
               {activeTab === 'metar' && (
                 <>
                   {/* ── Departure / Arrival ── */}
@@ -1378,6 +1388,7 @@ export default function BriefingView({ inPanel = false }) {
                 </Section>
               )}
               </div>
+              </PageSwitch>
             </>
           )}
         </div>

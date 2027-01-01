@@ -29,7 +29,8 @@ import { syncQueue } from '../services/syncQueue'
 import { useSyncQueue } from '../services/useSyncQueue'
 import { CloudView, BriefingRowText } from './SavedBriefingsCloud'
 import { ModuleHeader } from './ModuleChrome'
-import { useTransitionAnim, animDurationMs } from '../useTransitionAnim'
+import { animDurationMs } from '../useTransitionAnim'
+import PageSwitch from './PageSwitch'
 import { SyncStatus, SyncBar, rowSyncing } from './SyncStatus'
 import ConfirmDeleteModal from './ConfirmDeleteModal'
 import ExportBriefingButton from './ExportBriefingButton'
@@ -99,13 +100,11 @@ export default function BriefingModule() {
   const [importError,  setImportError]  = useState('')
   const [query,        setQuery]        = useState('')   // saved-list search, not kept
   const [screen,       setScreen]       = useState('list')   // 'list' (saved briefings) | 'new' (set a flight up)
-  const animStyle = useCalculatorStore(s => s.settings.animStyle)
   const dutyLogs = useDutyLogStore(s => s.logs)
   const links = useMemo(() => resolveLinks(dutyLogs, saves), [dutyLogs, saves])
   // The briefing opened here, shown in place of the list or the form (keyed like App's window)
   const session = useCalculatorStore(s => (s.briefing.open && s.briefing.inPanel ? s.briefing.savedId || `${JSON.stringify(s.briefing.route)}-new` : null))
   const page = session ? 'view' : screen
-  const screenAnim = useTransitionAnim(page, ['list', 'new', 'view'], animStyle)
   const fileRef = useRef(null)
   const topRef = useRef(null)   // the FROM OFP | MANUAL switch, just above the OFP card
   const syncCode = useDutyLogStore(s => s.syncCode)
@@ -230,7 +229,8 @@ export default function BriefingModule() {
   return (
     <div style={{ maxWidth: page === 'view' ? 980 : 860, margin: '0 auto' }}>
       {/* Pages, like the Duty Log: the saved list, the page + NEW opens to set a flight up, and an open briefing. */}
-      <div key={page} className={screenAnim.className} style={screenAnim.style}>
+      <PageSwitch pageKey={page} order={['list', 'new', 'view']}>
+      <div key={page}>
       {page === 'view' ? (
         <Suspense fallback={<TabLoading />}><BriefingView key={session} inPanel /></Suspense>
       ) : page === 'new' ? (
@@ -477,6 +477,7 @@ export default function BriefingModule() {
       </>
       )}
       </div>
+      </PageSwitch>
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ChamferFrame from '@brand/ChamferFrame'
 import { usePresence } from '../useTransitionAnim'
+import PageSwitch from './PageSwitch'
 import { useScrollLock } from '../useScrollLock'
 import { paginate } from '../utils/monthGroups'
 
@@ -82,6 +83,9 @@ export default function LinkPicker({ open, title, subtitle, searchHint, allLabel
               {shown.length === 0 && (
                 <div style={{ fontSize: 12, color: 'var(--cp-dim)', padding: '14px 0' }}>Nothing matches.</div>
               )}
+              {/* keyed by the search: only PREV / NEXT moves the list, typing does not */}
+              <PageSwitch inner key={`${q}|${showAll}`} pageKey={cur}>
+              <div key={cur} data-steps="">
               {pageItems.map(item => (
                 <button key={item.key} onClick={() => pick(item)} style={{
                   width: '100%', textAlign: 'left', cursor: 'pointer', color: 'inherit', marginTop: 6,
@@ -103,6 +107,8 @@ export default function LinkPicker({ open, title, subtitle, searchHint, allLabel
                   </span>
                 </button>
               ))}
+              </div>
+              </PageSwitch>
             </div>
             {pages > 1 && (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 10 }}>

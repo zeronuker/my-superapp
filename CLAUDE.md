@@ -103,6 +103,20 @@ Every UI change (new screen, feature, fix, dialog, toast, animation) follows `br
 - Something the kit lacks goes into the kit (`C:\Users\Amir Rashid\my-brandkit`), not only here (DESIGN.md
   section 11). Never run `npm run brand:sync` while the kit has unpushed commits.
 
+## Page transitions and Animations (DESIGN.md 7.1)
+
+- **Two settings.** Page transitions (`pageEnabled` / `pageStyle` slide·rise·fade / `pageSpeed`, `--cp-page-dur`, `pageMs()`)
+  move one page to another: old leaves, then new enters. Animations (`animEnabled` / `animStyle` slide·rise·cascade /
+  `animSpeed`, `--cp-dur`) move what is inside a page: tabs in windows, PREV / NEXT, unfolding sections. Windows only pop
+  (Animations speed). Animations off does not turn page moves off; the device's reduce motion stops both.
+- **Every page move goes through `components/PageSwitch.jsx`** (`inner` = follows Animations). It holds the old content while
+  it leaves and does not remount by itself: key the child, or leave it unkeyed to keep panes mounted. A window tab's keyed
+  child carries `data-steps` so Cascade steps its blocks.
+- A leaving page must not change under it: read on-screen state from `onSwap` (App's `shownTool`, Roster's `wideTab`), and
+  BriefingView keeps the last open briefing. A scroll or jump to a row waits `pageMs()`. A window opened from inside a page
+  is portaled to `<body>`, or the moving page drags it.
+- The brand kit pointer must be committed: the session-start hook checks out the committed version.
+
 ## Conventions & gotchas
 
 - **Pure logic lives in `utils/` and `services/`** and is unit-tested. When
@@ -546,8 +560,7 @@ when asked. The service worker caches aggressively; users get an update prompt
   of a trip (`topRow`: a later row up to today, else an earlier one that keeps today on screen; only the master's trips count, other people's may be cut), and `makeRoom` adds
   space under the last row so that row can reach the top. It is placed by a rect-measuring loop (`settle`, MonthTable) because iPad Safari scales `offsetTop` under the app's zoom; its sticky header is one open sheet with the rows (card colour, same column gap, soft fade);
   roster icons in all three sets (`public/icons/set-a|set-b/roster.svg`, emoji 👥). Reset All does NOT wipe rosters (user data).
-  Opened crew rows close again when anyone is hidden or shown, the crew list is hidden or the tab changes. The table's row-by-row
-  entrance (`.cp-roster-rise`) is for the Cascade style only.
+  Opened crew rows close again when anyone is hidden or shown, the crew list is hidden or the tab changes.
   The master is marked by a bold name and a 6px gradient top bar (`--cp-plate-*` in index.css, one colour when a single accent is picked) on its live card (not a frame or a star). Every column heading has the same 4px left edge in its person's colour (`ColorEdge` in ui.jsx; no divider between columns; headings end level on the header's rule, the top tile starts 4px under it); your tiles are filled with the whole duty colour; other people's are tinted (`--cp-tile-soft`) behind a full-colour left edge.
   **Months (`utils/rosterMonths.js`)** — records stay one per person-month; the UI works in people (`personKey`). `MonthPicker` (‹, month and year
   lists, ›; go to this month is on the left, on STATISTICS only: on ROSTER the table's own today button scrolls to today and leaves the picked month alone; only when today is not in the table does it bring up the current month, from its first day, then scroll) on ROSTER picks a month ANYONE has (the master may have none: their column is left out

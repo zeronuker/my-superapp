@@ -1,22 +1,19 @@
 import { useState } from 'react'
 import SatPicture from './SatPicture'
 import WindPicture from './WindPicture'
-import { useCalculatorStore } from '../store/calculatorStore'
-import { useTransitionAnim } from '../useTransitionAnim'
+import PageSwitch from './PageSwitch'
 
 const mono = 'var(--cb-font-mono)'
 
 // The SATELLITE tab of a saved briefing: the cloud picture and the winds picture as two sub-tabs. Each is shown
 // when the Satellite module has made it for this briefing; the other says so.
-export default function SavedSatellite({ sat, wind }) {
+export default function SavedSatellite({ sat, wind, inPanel }) {
   const [sub, setSub] = useState(sat ? 'cloud' : 'winds')
   const views = [
     { id: 'cloud', label: 'CLOUD', snap: sat },
     { id: 'winds', label: 'WINDS', snap: wind },
   ]
   const current = views.find(v => v.id === sub)
-  const animStyle = useCalculatorStore(s => s.settings.animStyle)
-  const subAnim = useTransitionAnim(sub, views.map(v => v.id), animStyle)
 
   return (
     <div>
@@ -27,7 +24,8 @@ export default function SavedSatellite({ sat, wind }) {
         ))}
       </div>
 
-      <div key={sub} className={subAnim.className} style={subAnim.style}>
+      <PageSwitch inner={!inPanel} pageKey={sub} order={views.map(v => v.id)}>
+      <div key={sub}>
         {current.snap
           ? (sub === 'cloud' ? <SatPicture snap={current.snap} /> : <WindPicture snap={current.snap} />)
           : (
@@ -39,6 +37,7 @@ export default function SavedSatellite({ sat, wind }) {
             </div>
           )}
       </div>
+      </PageSwitch>
     </div>
   )
 }

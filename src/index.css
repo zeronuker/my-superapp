@@ -482,12 +482,36 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
   border-color: rgba(10,16,32,0.1) !important;
 }
 
+/* ── Page moves (PageSwitch.jsx, DESIGN.md 7.1): the old page leaves, then the new one enters ──
+   Speed is --cp-page-dur (Page transitions), separate from --cp-dur (Animations). */
+:root { --cp-page-dur: 260ms; }
+@media (prefers-reduced-motion: no-preference) {
+  .cp-page.cp-page-slide { animation: cp-page-slide var(--cp-page-dur) var(--cb-ease) both; }
+  .cp-page.cp-page-rise  { animation: cp-page-rise var(--cp-page-dur) var(--cb-ease) both; }
+  .cp-page.cp-page-fade  { animation: cp-page-fade var(--cp-page-dur) var(--cb-ease) both; }
+  .cp-page.cp-page-slide.cp-leaving { animation-name: cp-page-slide-out; animation-timing-function: var(--cb-ease-in); }
+  .cp-page.cp-page-rise.cp-leaving  { animation-name: cp-page-rise-out; animation-timing-function: var(--cb-ease-in); }
+  .cp-page.cp-page-fade.cp-leaving  { animation-name: cp-page-fade-out; animation-timing-function: var(--cb-ease-in); }
+  .cp-page.cp-leaving { pointer-events: none; }
+  /* motion.css zeroes every duration with Animations off; page moves keep their own */
+  html[data-reduce-motion="true"] .cp-page { animation-duration: var(--cp-page-dur) !important; }
+  /* the first page waits behind the splash and arrives when it lifts */
+  body:has(.cb-splash) .cp-page { animation-play-state: paused; }
+}
+/* a sliding page never adds a sideways scrollbar */
+:has(> .cp-page) { overflow-x: clip; }
+@keyframes cp-page-slide     { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 100%)); } }
+@keyframes cp-page-slide-out { to   { opacity: 0; transform: translateX(calc(var(--dir, 1) * -100%)); } }
+@keyframes cp-page-rise      { from { opacity: 0; transform: translateY(60px); } }
+@keyframes cp-page-rise-out  { to   { opacity: 0; transform: translateY(60px); } }
+@keyframes cp-page-fade      { from { opacity: 0; } }
+@keyframes cp-page-fade-out  { to   { opacity: 0; } }
+
 /* ── Transition animations ─────────────────────────────────────────────
    Speed comes from --cp-dur (set in App.jsx from Settings → Animation; 0ms
    when animations are off). Everything is movement/opacity only. Entrances
    use "backwards" fill so no transform lingers once they finish. */
 :root { --cp-dur: 260ms; }
-@keyframes cpAnimSlide { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 36px)); } to { opacity: 1; transform: none; } }
 @keyframes cpAnimRise  { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -496,22 +520,6 @@ input::placeholder, textarea::placeholder { color: var(--cp-dim); opacity: 1; }
   .cp-pop-in.is-closing { animation: cb-pop-out var(--cp-dur) var(--cb-ease-in) forwards; }
   .cp-backdrop-in { animation: cb-fade-in var(--cp-dur) var(--cb-ease) backwards; }
   .cp-backdrop-in.is-closing { animation: cb-fade-out var(--cp-dur) var(--cb-ease-in) forwards; }
-  .cp-anim-slide { animation: cpAnimSlide var(--cp-dur) var(--cb-ease) both; }
-  .cp-anim-rise  { animation: cpAnimRise var(--cp-dur) var(--cb-ease) both; }
-  /* cascade: the first row of side-by-side blocks under the page (past any single wrappers, 6 deep)
-     rises one after another, 45ms apart, capped at the 7th */
-  .cp-anim-cascade > :not(:only-child),
-  .cp-anim-cascade > :only-child > :not(:only-child),
-  .cp-anim-cascade > :only-child > :only-child > :not(:only-child),
-  .cp-anim-cascade > :only-child > :only-child > :only-child > :not(:only-child),
-  .cp-anim-cascade > :only-child > :only-child > :only-child > :only-child > :not(:only-child),
-  .cp-anim-cascade > :only-child > :only-child > :only-child > :only-child > :only-child > :not(:only-child) { animation: cb-rise var(--cp-dur) var(--cb-ease) both; animation-delay: calc(var(--ci, 0) * min(45ms, var(--cp-dur))); }
-  .cp-anim-cascade :nth-child(2) { --ci: 1; }
-  .cp-anim-cascade :nth-child(3) { --ci: 2; }
-  .cp-anim-cascade :nth-child(4) { --ci: 3; }
-  .cp-anim-cascade :nth-child(5) { --ci: 4; }
-  .cp-anim-cascade :nth-child(6) { --ci: 5; }
-  .cp-anim-cascade :nth-child(n+7) { --ci: 6; }
   .cp-launch-in  { animation: cpFadeIn var(--cp-dur) var(--cb-ease) both; }
   .cp-launch-in.is-closing { animation: cb-pop-out var(--cp-dur) var(--cb-ease-in) forwards; }
   /* Briefing → Go to duty log: the linked sector row blinks twice as the page glides to it (kit cb-blink) */
@@ -1052,7 +1060,6 @@ html { scroll-padding-top: var(--cb-chrome-px, 0px); }
   .cp-roster-bar.is-closing { animation: cp-roster-bar-out var(--cp-dur) var(--cb-ease-in) forwards; }
   @keyframes cp-roster-bar-in { from { transform: translateX(-101%); } }
   @keyframes cp-roster-bar-out { to { transform: translateX(-101%); } }
-  .cp-roster-rise { animation: cb-rise var(--cp-dur) var(--cb-ease) backwards; animation-delay: calc(var(--rise-i, 0) * min(45ms, var(--cp-dur))); }
   .cp-roster-off { animation: cp-roster-off var(--cp-dur) var(--cb-ease-in) forwards; }
   @keyframes cp-roster-off { to { opacity: 0; transform: translateX(28px); } }
   .cp-roster-row::before, .cp-roster-chev { transition: opacity var(--cp-dur) var(--cb-ease), transform var(--cp-dur) var(--cb-ease); }

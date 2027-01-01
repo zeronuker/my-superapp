@@ -9,6 +9,7 @@ import { CODE_RE } from '../modules/dutylog/services/sync'
 import { typeCode, maskCode } from '../utils/codeText'
 import { Dots } from './SyncStatus'
 import ModeStrip from './ModeStrip'
+import PageSwitch from './PageSwitch'
 
 const TABS = [{ id: 'type', label: 'TYPE' }, { id: 'scan', label: 'SCAN' }]
 const QR = 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 20h1M17 20v1M20 14v3'
@@ -57,10 +58,11 @@ function Body({ rows, value, onChange, onView, onForget, busy, reading, error, o
   return (
     <div className="cp-codewin">
       <ModeStrip options={TABS} value={tab} onChange={t => { setTab(t); setNotCode(false) }} marginBottom={12} />
+      <PageSwitch inner easeHeight pageKey={reading ? 'reading' : tab} order={['type', 'scan', 'reading']}>
       {reading ? <ScanViewfinderLoader code={reading} /> : tab === 'scan'
-        ? <div key="scan" className="cp-roster-fade"><QrScanner onResult={scanned} /></div>
+        ? <div key="scan"><QrScanner onResult={scanned} /></div>
         : (
-          <form key="type" className="cp-roster-fade" onSubmit={e => { e.preventDefault(); onView(value) }}>
+          <form key="type" onSubmit={e => { e.preventDefault(); onView(value) }}>
             <div className="cp-codeboxes">
               {[0, 1, 2].map(i => <span key={i} aria-hidden="true" className={i === at ? 'is-next' : undefined}>{chars.slice(i * 4, i * 4 + 4).padEnd(4, '_')}</span>)}
               <input value={value} onChange={e => { setNotCode(false); onChange(typeCode(e.target.value)) }} aria-label="Sync code"
@@ -69,6 +71,7 @@ function Body({ rows, value, onChange, onView, onForget, busy, reading, error, o
             <button type="submit" className="cp-btn cp-primary" disabled={busy || !value} style={{ width: '100%', marginTop: 8, padding: '10px' }}>{busy ? <Dots>VIEW</Dots> : 'VIEW'}</button>
           </form>
         )}
+      </PageSwitch>
       <Fade show={!!note} style={{ fontSize: 11, color: 'var(--cp-red)', lineHeight: 1.5, marginTop: 8 }}>{note}</Fade>
       {rows.length > 0 && (
         <>

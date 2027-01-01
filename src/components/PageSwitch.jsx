@@ -1,0 +1,78 @@
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { motionMs, playInner } from '@brand/motion'
+import { pageMs } from '../useTransitionAnim'
+import { useCalculatorStore } from '../store/calculatorStore'
+
+// The page move is the only entrance: what would bounce in on its own inside the new page starts already arrived.
+const arrived = node => node?.getAnimations?.({ subtree: true }).forEach(a => {
+  if (a.effect?.target !== node && a.effect?.getComputedTiming().iterations !== Infinity) a.finish()
+})
+
+// True inside a page that is on its way out: what is in it holds still, even if the store changes under it.
+const Leaving = createContext(false)
+
+// A page move (DESIGN.md 7.1): the old page leaves, then the new one enters. `pageKey` says which page `children` is;
+// `order` (or the keys themselves, when they are numbers) gives the direction. While the old page leaves, its last
+// content is held. `inner` is a tab inside a window, or PREV / NEXT: it follows Animations (style and speed), not
+// Page transitions. `appear` also animates the first entry; `onSwap(element)` runs as the new page takes over.
+// `easeHeight` is for a window that fits its content; not for a scrolling list, where it would move the scroll.
+export default function PageSwitch({ pageKey, order, inner = false, easeHeight = false, appear = false, className = '', style, onSwap, children, ...rest }) {
+  const pageStyle = useCalculatorStore(s => s.settings.pageStyle)
+  const wait = inner ? motionMs : pageMs
+  const [page, setPage] = useState(() => ({ key: pageKey, children, entering: appear && !!pageMs(), dir: 1 }))
+  const frozen = useContext(Leaving)
+  const leaving = !frozen && pageKey !== page.key
+  const at = k => (order ? order.indexOf(k) : k)
+  const dir = leaving ? (at(pageKey) > at(page.key) ? 1 : -1) : page.dir
+  const latest = useRef(null)
+  const el = useRef(null)
+  const swapped = useRef(page.key)
+
+  // Keep the shown page's content up to date (state adjusted during render, so nothing lags a frame).
+  if (!frozen && !leaving && page.children !== children) setPage({ ...page, children })
+  // With the motion off there is nothing to wait for.
+  if (leaving && !wait()) setPage({ key: pageKey, children, entering: false, dir })
+
+  useLayoutEffect(() => { latest.current = { key: pageKey, children, entering: true, dir } })
+  // One timer per exit: quick taps don't restart it, they just change where it lands.
+  useEffect(() => {
+    if (!leaving) return undefined
+    const t = setTimeout(() => setPage(latest.current), wait())
+    return () => clearTimeout(t)
+  }, [leaving, wait])
+  useLayoutEffect(() => { if (appear) arrived(el.current) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (swapped.current === page.key) return
+    swapped.current = page.key
+    onSwap?.(el.current)
+    if (!inner) arrived(el.current)
+  }, [page.key]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Tabs in a window: runs on every start of a move, swap and change of mind (back to the tab that was leaving).
+  const played = useRef(`${page.key} false`)
+  const tall = useRef(0) // the leaving tab's height
+  useLayoutEffect(() => {
+    const now = `${page.key} ${leaving}`
+    if (played.current === now) return
+    played.current = now
+    if (!inner) return
+    // the new tab's height eases in from the old one's, so a window that fits its content doesn't jump
+    if (leaving) tall.current = easeHeight ? el.current.offsetHeight : 0
+    else if (tall.current && tall.current !== el.current.offsetHeight && motionMs()) {
+      el.current.animate?.([{ height: `${tall.current}px`, overflow: 'clip' }, { height: `${el.current.offsetHeight}px`, overflow: 'clip' }],
+        { duration: motionMs(), easing: 'ease' })
+    }
+    playInner(el.current, !leaving)
+  }, [page.key, leaving, inner, easeHeight])
+
+  const look = `cp-page cp-page-${['slide', 'rise', 'fade'].includes(pageStyle) ? pageStyle : 'slide'}`
+  const moving = inner ? '' : leaving ? `${look} cp-leaving` : page.entering ? look : ''
+  return (
+    <div {...rest} ref={el} className={[className, moving].filter(Boolean).join(' ') || undefined}
+      style={{ ...style, '--dir': dir, ...(inner && leaving && { pointerEvents: 'none' }) }}
+      // The class goes once the page has arrived, so no transform lingers. The exit's own end event can land
+      // after the swap: it must not cancel the entrance.
+      onAnimationEnd={e => { if (e.target === e.currentTarget && !leaving && !e.animationName.endsWith('-out')) setPage(p => ({ ...p, entering: false })) }}>
+      <Leaving.Provider value={frozen || leaving}>{frozen || leaving ? page.children : children}</Leaving.Provider>
+    </div>
+  )
+}

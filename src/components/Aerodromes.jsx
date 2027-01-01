@@ -6,7 +6,7 @@ import { useCalculatorStore } from '../store/calculatorStore'
 import ResetButton from './ResetButton'
 import ModeStrip from './ModeStrip'
 import Select from '@brand/Select'
-import { useTransitionAnim } from '../useTransitionAnim'
+import PageSwitch from './PageSwitch'
 import Chevron from './Chevron'
 
 // Airline logos and names — same public, CORS-open, key-less endpoint Malaysia
@@ -213,8 +213,6 @@ function FlightCard({ f, airlines }) {
 
 export default function Aerodromes() {
   const { direction, terminal, dayKey, criteria, query, results } = useCalculatorStore(s => s.gatefinder)
-  const animStyle = useCalculatorStore(s => s.settings.animStyle)
-  const dirAnim = useTransitionAnim(direction, ['D', 'A'], animStyle)
   const setField = useCalculatorStore(s => s.setGatefinderField)
   const resetGatefinder = useCalculatorStore(s => s.resetGatefinder)
 
@@ -295,7 +293,8 @@ export default function Aerodromes() {
       <ModeStrip options={DIRECTIONS} value={direction} onChange={d => setField({ direction: d })} marginBottom={10} />
 
       {/* the search form slides over when Departure / Arrival changes, like the other mode switches */}
-      <div key={direction} className={dirAnim.className} style={dirAnim.style}>
+      <PageSwitch pageKey={direction} order={['D', 'A']}>
+      <div key={direction}>
 
       <div style={{ marginBottom: 10 }}>
         <div style={label}>Airport</div>
@@ -340,6 +339,7 @@ export default function Aerodromes() {
         </button>
       </div>
       </div>
+      </PageSwitch>
 
       {error && (
         <div style={{ fontFamily: 'var(--cb-font-mono)', fontSize: 12, color: 'var(--cp-red)', marginBottom: 12 }}>

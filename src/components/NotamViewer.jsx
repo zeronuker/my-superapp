@@ -6,6 +6,7 @@ import { useCalculatorStore } from '../store/calculatorStore'
 import { lookupAirport } from '../data/airports'
 import { haptic } from '../utils/haptic'
 import ResetButton from './ResetButton'
+import { pageMs } from '../useTransitionAnim'
 import SnapshotBanner from './SnapshotBanner'
 import CopyAirportsButton from './CopyAirportsButton'
 import EnrouteAlternates from './EnrouteAlternates'
@@ -212,8 +213,9 @@ export default function NotamViewer() {
   useEffect(() => {
     if (!notamFocus) return
     setCollapsedMap({ [notamFocus]: false })
-    requestAnimationFrame(() =>
-      document.getElementById(`notam-sec-${notamFocus}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    // once the page has arrived (no cleanup: clearing notamFocus re-runs this effect at once)
+    setTimeout(() => requestAnimationFrame(() =>
+      document.getElementById(`notam-sec-${notamFocus}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })), pageMs())
     setNotamFocus(null)
   }, [notamFocus, setNotamFocus])
 

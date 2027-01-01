@@ -1,4 +1,5 @@
-import React, { lazy, Suspense } from 'react'
+import React, { Fragment, lazy, Suspense } from 'react'
+import PageSwitch from '../PageSwitch'
 import { ICON_SETS } from '../TabIcon'
 import TabLoading from '../TabLoading'
 import { CHANGELOG } from '../../changelog'
@@ -36,11 +37,18 @@ export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClo
   const dash = settings.dashboardWidgets || {}
   const setDash = (k, v) => onUpdate({ dashboardWidgets: { ...dash, [k]: v } })
   const animOn = settings.animEnabled !== false
-  const anim = { style: settings.animStyle, ms: animOn ? ANIM_SPEED_MS[settings.animSpeed] || ANIM_SPEED_MS.normal : 0 }
+  const anim = { ms: animOn ? ANIM_SPEED_MS[settings.animSpeed] || ANIM_SPEED_MS.normal : 0 }
+  const pageOn = settings.pageEnabled !== false
+  const speeds = [{ value: 'normal', label: 'Normal' }, { value: 'slow', label: 'Slow' }, { value: 'slower', label: 'Slower' }]
+  // A tab is inside the window, so it follows Animations like the rest of it: old out, then new in.
+  const wrapPane = (id, pane) => (
+    <PageSwitch inner pageKey={id} order={SETTINGS_TABS.map(t => t.id)} className="cbs-pane-in"
+      onSwap={el => { el.parentElement.scrollTop = 0 }}><Fragment key={id}>{pane}</Fragment></PageSwitch>
+  )
 
   return (
     <SettingsWindow appName="SuperApp" version={APP_VERSION} tabs={SETTINGS_TABS} active={activeTab}
-      onTab={setActiveTab} onClose={onClose} closing={closing} anim={anim} zIndex={199}>
+      onTab={setActiveTab} onClose={onClose} closing={closing} anim={anim} wrapPane={wrapPane} zIndex={199}>
 
       {activeTab === 'appearance' && (
         <>
@@ -90,21 +98,41 @@ export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClo
             </SettingsRow>
           </SettingsSection>
 
+          <SettingsSection title="Page transitions">
+            <SettingsRow label="Page transitions" hint="Moving from one page to another">
+              <Switch label="Page transitions" on={pageOn} onChange={v => onUpdate({ pageEnabled: v })} />
+            </SettingsRow>
+            <Reveal open={pageOn}>
+              <SettingsRow label="Style" wide>
+                <Seg label="Page transition style"
+                  options={[{ value: 'slide', label: 'Slide' }, { value: 'rise', label: 'Rise' }, { value: 'fade', label: 'Fade' }]}
+                  value={['rise', 'fade'].includes(settings.pageStyle) ? settings.pageStyle : 'slide'}
+                  onChange={v => onUpdate({ pageStyle: v })}
+                />
+              </SettingsRow>
+              <SettingsRow label="Speed" wide>
+                <Seg label="Page transition speed" options={speeds}
+                  value={settings.pageSpeed || 'normal'}
+                  onChange={v => onUpdate({ pageSpeed: v })}
+                />
+              </SettingsRow>
+            </Reveal>
+          </SettingsSection>
+
           <SettingsSection title="Animation">
-            <SettingsRow label="Animations" hint="Also off when your device has reduced motion turned on">
+            <SettingsRow label="Animations" hint="Inside a page and its windows. Reduced motion on your device turns both off">
               <Switch label="Animations" on={animOn} onChange={v => onUpdate({ animEnabled: v })} />
             </SettingsRow>
             <Reveal open={animOn}>
               <SettingsRow label="Style" wide>
                 <Seg label="Animation style"
-                  options={[{ value: 'slide', label: 'Slide' }, { value: 'rise', label: 'Fade rise' }, { value: 'cascade', label: 'Cascade' }]}
+                  options={[{ value: 'slide', label: 'Slide' }, { value: 'rise', label: 'Rise' }, { value: 'cascade', label: 'Cascade' }]}
                   value={['rise', 'cascade'].includes(settings.animStyle) ? settings.animStyle : 'slide'}
                   onChange={v => onUpdate({ animStyle: v })}
                 />
               </SettingsRow>
               <SettingsRow label="Speed" wide>
-                <Seg label="Animation speed"
-                  options={[{ value: 'normal', label: 'Normal' }, { value: 'slow', label: 'Slow' }, { value: 'slower', label: 'Slower' }]}
+                <Seg label="Animation speed" options={speeds}
                   value={settings.animSpeed || 'normal'}
                   onChange={v => onUpdate({ animSpeed: v })}
                 />

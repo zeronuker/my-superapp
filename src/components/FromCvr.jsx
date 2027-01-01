@@ -3,6 +3,7 @@ import { listInbox, fetchInboxOfp, removeInboxOfp } from '../services/cvrInbox'
 import { Dots, SyncBar } from './SyncStatus'
 import Collapse from './Collapse'
 import { animDurationMs } from '../useTransitionAnim'
+import PageSwitch from './PageSwitch'
 import { paginate } from '../utils/monthGroups'
 import { rankCvr } from '../utils/cvrRank'
 
@@ -137,7 +138,7 @@ export default function FromCvr({ syncCode, isOnline, disabled, readText, onLoad
         checking && <div role="status" style={{ ...line, color: 'var(--cp-acc)' }}><span className="cp-spinner" aria-hidden="true" /><Dots>CHECKING FOR OFPS SENT FROM CVR</Dots></div>
       ) : items.length === 0 ? (
         <div style={line}>Nothing sent yet. On cvr.batikair.com.my, tap the SuperApp OFP bookmark, then come back here.</div>
-      ) : shown.map(i => {
+      ) : <PageSwitch inner pageKey={cur}><div key={cur} data-steps="">{shown.map(i => {
         const mine = row?.id === i.id
         return (
           <Collapse key={i.id} open={!gone.has(i.id)}>
@@ -160,7 +161,7 @@ export default function FromCvr({ syncCode, isOnline, disabled, readText, onLoad
             </div>
           </Collapse>
         )
-      })}
+      })}</div></PageSwitch>}
 
       {isOnline && pages > 1 && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 12 }}>

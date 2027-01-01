@@ -13,7 +13,7 @@ import PrayerTimesPage         from './pages/PrayerTimes'
 import QiblaPage               from './pages/Qibla'
 import FlightPage              from './pages/Flight'
 import ModeStrip               from '../../components/ModeStrip'
-import { useTransitionAnim }   from '../../useTransitionAnim'
+import PageSwitch              from '../../components/PageSwitch'
 import { SettingsRow, SettingsNote, Seg } from '@brand/SettingsWindow'
 import Select from '@brand/Select'
 
@@ -25,9 +25,8 @@ const TABS = [
 ]
 
 // ── Module root ───────────────────────────────────────────────────────────────
-export default function PrayerModule({ clockFormat = '24hr', animStyle }) {
+export default function PrayerModule({ clockFormat = '24hr' }) {
   const [tab, setTab] = useState('times')
-  const tabAnim = useTransitionAnim(tab, ['times', 'qiblat', 'flight'], animStyle)
 
   const { settings: prayerSettings, updatePrayerSettings } = usePrayerStore()
   // Clock format comes from the global app setting (passed as a prop), so the
@@ -47,7 +46,8 @@ export default function PrayerModule({ clockFormat = '24hr', animStyle }) {
     <div className="prayer-shell">
       <ModeStrip options={TABS} value={tab} onChange={setTab} />
 
-      <div key={tab} className={tabAnim.className} style={tabAnim.style}>
+      <PageSwitch pageKey={tab} order={['times', 'qiblat', 'flight']}>
+      <div key={tab}>
       {tab === 'times' && (
         <PrayerTimesPage
           location={location}
@@ -81,6 +81,7 @@ export default function PrayerModule({ clockFormat = '24hr', animStyle }) {
         <FlightPage settings={{ ...settings, calculationMethod: resolveMethodId(settings.calculationMethod, times?.methodId) }} />
       )}
       </div>
+      </PageSwitch>
     </div>
   )
 }

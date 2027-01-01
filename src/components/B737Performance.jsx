@@ -6,7 +6,7 @@ import GoAroundClimbGradient from './GoAroundClimbGradient'
 import QuickTurnaroundLimitWeight from './QuickTurnaroundLimitWeight'
 import BrakeCoolingSchedule from './BrakeCoolingSchedule'
 import ResetButton from './ResetButton'
-import { useTransitionAnim } from '../useTransitionAnim'
+import PageSwitch from './PageSwitch'
 
 const MODES = [
   { id: 'edto',     label: 'EDTO',                   icon: '🛬' },
@@ -15,9 +15,8 @@ const MODES = [
   { id: 'brakecooling', label: 'BRAKE COOLING',       icon: '🌡️' },
 ]
 
-export default function B737Performance({ animStyle }) {
+export default function B737Performance() {
   const [mode, setMode] = useState('edto')
-  const modeAnim = useTransitionAnim(mode, MODES.map(m => m.id), animStyle)
 
   const modeRefs = {
     edto: useRef(null),
@@ -85,13 +84,14 @@ export default function B737Performance({ animStyle }) {
       </div>
 
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <div key={mode} className={modeAnim.className}
-          style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', ...modeAnim.style }}>
+        <PageSwitch pageKey={mode} order={MODES.map(m => m.id)} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <div key={mode} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           {mode === 'edto'     && <EDTOCalculator ref={modeRefs.edto} />}
           {mode === 'goaround' && <GoAroundClimbGradient ref={modeRefs.goaround} />}
           {mode === 'quickturnaround' && <QuickTurnaroundLimitWeight ref={modeRefs.quickturnaround} />}
           {mode === 'brakecooling' && <BrakeCoolingSchedule ref={modeRefs.brakecooling} />}
         </div>
+        </PageSwitch>
       </div>
     </div>
   )

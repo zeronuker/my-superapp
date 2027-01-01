@@ -7,7 +7,7 @@ import ScientificCalculator from './ScientificCalculator'
 import TimeCalculator from './TimeCalculator'
 import Converter from './Converter'
 import ResetButton from './ResetButton'
-import { useTransitionAnim } from '../useTransitionAnim'
+import PageSwitch from './PageSwitch'
 
 const MODES = [
   { id: 'basic',      label: 'BASIC',      icon: '🔢' },
@@ -18,10 +18,9 @@ const MODES = [
 
 // `modes` picks which of the four this tab shows: with more than one it gets the switch, with one
 // it is that calculator alone.
-export default function CombinedCalculator({ animStyle, modes = MODES.map(m => m.id) }) {
+export default function CombinedCalculator({ modes = MODES.map(m => m.id) }) {
   const shown = MODES.filter(m => modes.includes(m.id))
   const [mode, setMode] = useState(shown[0].id)
-  const modeAnim = useTransitionAnim(mode, shown.map(m => m.id), animStyle)
   const setNormal = useCalculatorStore(s => s.setNormal)
   const setScientificDisplay = useCalculatorStore(s => s.setScientificDisplay)
   const setTime = useCalculatorStore(s => s.setTime)
@@ -97,13 +96,14 @@ export default function CombinedCalculator({ animStyle, modes = MODES.map(m => m
 
       {/* ── Active calculator — fills all remaining space ────────────────── */}
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <div key={mode} className={modeAnim.className}
-          style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', ...modeAnim.style }}>
+        <PageSwitch pageKey={mode} order={shown.map(m => m.id)} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <div key={mode} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           {mode === 'basic'      && <NormalCalculator />}
           {mode === 'scientific' && <ScientificCalculator />}
           {mode === 'time'       && <TimeCalculator />}
           {mode === 'convert'    && <Converter />}
         </div>
+        </PageSwitch>
       </div>
     </div>
   )

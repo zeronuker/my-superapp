@@ -1,11 +1,10 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { Face } from './PixelAvatar'
 import SwapHead, { spots } from './SwapHead'
 import Collapse from '../../../components/Collapse'
 import { liveColumn, ProgressBar } from './CrewList'
 import { Dot, Flt, WrapName, ColorEdge, cardBack, CardBar } from './ui'
-import { animDurationMs } from '../../../useTransitionAnim'
+import { animDurationMs, pageMs } from '../../../useTransitionAnim'
 import { dayView, tripRows, topRow, cellColorKind, shortName, sharedOff, linkGroups, nameGroups, FREE_KINDS } from '../../../utils/rosterCompare'
 import { cityOfIata } from '../../../utils/rosterTime'
 import { KIND_COLOR, dowOf, dayNum, blockText, dayBars, isQuiet, shortDate, monthLabel } from '../rosterUi'
@@ -241,7 +240,7 @@ function Status({ rec, nowMs }) {
 // current month, whose new table sees `glide.current` set: it comes in from its first day, then scrolls to today.
 // `dock`: the hidden people { key, person, color }, faded down the right edge. A tap on an avatar there or in a heading (not the
 // master's, who is never hidden): onToggle(key).
-export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates, months, masterId, colorOf, todayIso, nowMs, narrow, small, status, swap, leavingIds, onHome, glide, onOpen, cascade }) {
+export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates, months, masterId, colorOf, todayIso, nowMs, narrow, small, status, swap, leavingIds, onHome, glide, onOpen }) {
   const month = dates[0]?.slice(0, 7)
   // a heading before each month's first day, once more than one is in the table
   const headed = new Set(months.filter(m => dates.some(d => d.startsWith(m)))).size > 1
@@ -251,9 +250,6 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
   const [gliding] = useState(() => glide.current && hasToday && animDurationMs() > 0)
   const opensOnToday = hasToday && !onHome && !gliding // another month opens at its first day
   const rowOf = date => boxRef.current?.querySelector(`[data-date="${date}"]`)
-  // First row of the entrance animation (null: none). Set only after positioning: the rise moves rows with a
-  // transform, which would spoil the measuring.
-  const [riseFrom, setRiseFrom] = useState(null)
   const timer = useRef(0)
   const firstRef = useRef(dates[0]) // the date at the top of the box
   const locked = useRef(false) // while columns are re-arranging, scrolling is the table's own doing
@@ -272,9 +268,8 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
       firstRef.current = openAt
       settle(boxRef.current, headRef.current, rowOf(openAt))
     }
-    setRiseFrom(Math.max(0, dates.indexOf(openAt)))
     glide.current = false
-    if (gliding) timer.current = setTimeout(jump, animDurationMs() + (cascade ? 13 * 45 : 0)) // once its rows are in (.cp-roster-rise)
+    if (gliding) timer.current = setTimeout(jump, pageMs() + 60) // once the new month is there
   }, [])
   useEffect(() => () => { clearTimeout(timer.current); clearTimeout(relay.current) }, [])
   const onScroll = () => {
@@ -380,7 +375,6 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
     const box = boxRef.current
     const el = rowOf(jumpRow())
     clearTimeout(timer.current)
-    flushSync(() => setRiseFrom(null))
     const start = box.scrollTop
     settle(box, headRef.current, el)
     if (!animDurationMs()) return
@@ -410,14 +404,6 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
   const heading = new Set(dates.filter((d, i) => starts(d) && d.slice(0, 7) !== dates[i - 1]?.slice(0, 7)))
   const views = recs.map(rec => dates.map(date => dayView(rec.roster, date)))
   const trips = recs.map((rec, i) => tripRows(rec.roster, views[i], heading))
-  // the entrance goes row by row for the first 14, but the rows of a trip rise together: its frame never comes apart
-  let step = -1
-  const steps = dates.map((date, at) => {
-    if (at < (riseFrom ?? Infinity)) return -1
-    if (step < 0 || !trips.some(t => t.get(date)?.up === 'join')) step++
-    return step
-  })
-  const lastStep = steps[(riseFrom ?? 0) + 13] ?? Infinity
   const out = r => leavingIds.includes(r.id) || (!!hiding && hiding === r.key) // a column on its way out
   const row = (date, at) => {
     const cells = views.map(v => v[at])
@@ -426,10 +412,9 @@ export default function MonthTable({ recs, dock, dockPx, hiding, onToggle, dates
     const bars = active.map(g => ({ ...g, going: recs.slice(g.a, g.b + 1).filter(r => !out(r)).length < 2 }))
     const today = date === todayIso
     const weekend = ['Sat', 'Sun'].includes(dowOf(date))
-    const rises = cascade && steps[at] >= 0 && steps[at] <= lastStep
     return (
-      <div key={date} data-date={date} className={rises ? 'cp-roster-rise' : undefined} style={{
-        ...(rises ? { '--rise-i': steps[at] } : {}), position: 'relative', display: 'grid', gridTemplateColumns: grid, columnGap: gap, alignItems: 'stretch',
+      <div key={date} data-date={date} style={{
+        position: 'relative', display: 'grid', gridTemplateColumns: grid, columnGap: gap, alignItems: 'stretch',
         borderRadius: 4,
       }}>
         {/* today: its date is a solid block, level with the tiles */}

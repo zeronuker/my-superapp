@@ -4,7 +4,7 @@ import { useScrollLock } from '../../../useScrollLock'
 import { aircraftStripeColors, aircraftChip, sectorRowColors } from '../utils/sectorColors'
 import { pickSelected, neighbour, rowText, aircraftText } from '../utils/sectorNav'
 import { formatHHMM } from '../utils/formatHHMM'
-import { usePresence, animDurationMs } from '../../../useTransitionAnim'
+import { usePresence, animDurationMs, pageMs } from '../../../useTransitionAnim'
 import Collapse from '../../../components/Collapse'
 import ChamferFrame from '@brand/ChamferFrame'
 import DatePicker from '@brand/DatePicker'
@@ -599,13 +599,14 @@ export default function LogEditor({ log, actions, onBack }) {
     if (log.sectors.some(s => s.id === id)) setSelSid(id)
     const ms = animDurationMs()
     const toRow = () => document.querySelector(`[data-sector-id="${id}"]`)?.scrollIntoView({ block: 'center', behavior: ms ? 'smooth' : 'auto' })
-    if (!ms) requestAnimationFrame(toRow)
+    const wait = Math.max(ms, pageMs()) // the window's close and the page's arrival run side by side
+    if (!wait) requestAnimationFrame(toRow)
     else {
       focusTimers.current.push(setTimeout(() => {
         toRow()
         setFlashSid(id)
         focusTimers.current.push(setTimeout(() => setFlashSid(null), ms * 4 + 100))
-      }, ms + 60))
+      }, wait + 60))
     }
     setFocusSectorId(null)
   }, [focusSectorId, setFocusSectorId]) // eslint-disable-line react-hooks/exhaustive-deps

@@ -13,7 +13,8 @@ import { msToLocal } from '../../utils/rosterTime'
 import { buildIcs, icsName } from '../../utils/rosterIcs'
 import useDutyLogStore from '../dutylog/store/dutylogStore'
 import { useCalculatorStore } from '../../store/calculatorStore'
-import { animDurationMs, useTransitionAnim } from '../../useTransitionAnim'
+import { animDurationMs } from '../../useTransitionAnim'
+import PageSwitch from '../../components/PageSwitch'
 import TabLoading from '../../components/TabLoading'
 import { personColor, monthLabel, stamp } from './rosterUi'
 import { useOnlineStatus } from '../../utils/useOnlineStatus'
@@ -96,7 +97,6 @@ export default function RosterModule() {
   const { ready, records, order, masterId, loadError, load, importFiles, bringToFront, sendToBack, makeMaster, remove, expiry, addExpiry, updateExpiry, removeExpiry, files, setFile } = useRosterStore()
   const [tab, setTab] = useState('roster')
   const span = useCalculatorStore(s => s.settings.rosterMonths)
-  const animStyle = useCalculatorStore(s => s.settings.animStyle)
   const [results, setResults] = useState(null)
   const [detail, setDetail] = useState(null)
   const [removing, setRemoving] = useState(null)
@@ -306,10 +306,13 @@ export default function RosterModule() {
   const dates = windowDates(shownPeople.flatMap(inWindow).map(r => r.roster))
   const lastShown = [...shownMonths].reverse().find(m => stored.some(r => r.roster.month === m))
   const monthsText = lastShown && lastShown !== month ? `${monthLabel(month)} – ${monthLabel(lastShown)}` : month ? monthLabel(month) : ''
-  // what fills the page: a new one comes in with the user's animation style (Statistics: also each month)
+  // what fills the page: changing it is a page move (Statistics: also each month)
   const screenOf = (who, t, m) => (t === 'stats' ? `${who}|stats|${m}` : `${who}|${t}`)
+  // the panel's width and height follow the tab on screen: they change once the old page has left
+  const [wideTab, setWideTab] = useState(shownTab)
+  if (!ready && wideTab !== shownTab) setWideTab(shownTab)
   const screen = !ready ? screenOf('own', tab, month) : main ? screenOf(viewCode ?? 'own', shownTab, month) : viewing ? 'loading' : 'empty'
-  const screenAnim = useTransitionAnim(screen, ['empty', 'loading', 'own|roster', ...months.map(m => screenOf('own', 'stats', m)), 'own|expiry', ...codes.map(c => `${c.code}|roster`)], animStyle)
+  const screens = ['empty', 'loading', 'own|roster', ...months.map(m => screenOf('own', 'stats', m)), 'own|expiry', ...codes.map(c => `${c.code}|roster`)]
   const colorOf = id => personColor(shown.records[id]?.color ?? 0)
   const phone = !side && ((width !== null && width < 600) || lowLandscape)
 
@@ -500,7 +503,7 @@ export default function RosterModule() {
           {input}
           {topBar}
           {null}
-          <Fade show={viewBusy}><ScanViewfinderLoader code={viewCode} /></Fade>
+          <PageSwitch pageKey={screen} order={screens}><div key={screen}><Fade show={viewBusy}><ScanViewfinderLoader code={viewCode} /></Fade></div></PageSwitch>
         </div>
         {codeWindow}
       </div>
@@ -515,7 +518,8 @@ export default function RosterModule() {
         {input}
         {null}
         {loadError && <div style={{ fontFamily: body, color: 'var(--cp-red)', fontSize: 12, marginBottom: 10 }}>{loadError}</div>}
-        <div className={screenAnim.className} style={{ ...screenAnim.style, border: '1px solid var(--cp-border)', background: 'var(--cp-bg2)', borderRadius: 4, padding: '28px 18px', textAlign: 'center' }}>
+        <PageSwitch pageKey={screen} order={screens}>
+        <div key={screen} style={{ border: '1px solid var(--cp-border)', background: 'var(--cp-bg2)', borderRadius: 4, padding: '28px 18px', textAlign: 'center' }}>
           <EmptyIcon />
           <div style={{ fontFamily: 'var(--cb-font-display)', fontSize: 20, fontWeight: 700, letterSpacing: '0.06em', margin: '12px 0 8px', background: 'var(--cb-grad)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>NO ROSTER YET</div>
           <div style={{ fontFamily: body, fontSize: 12, color: 'var(--cp-dim)', lineHeight: 1.6, marginBottom: 16, maxWidth: 460, marginLeft: 'auto', marginRight: 'auto' }}>
@@ -527,6 +531,7 @@ export default function RosterModule() {
           </button>
           <div style={{ borderTop: '1px solid var(--cp-border)', margin: '22px auto 0', paddingTop: 18, maxWidth: 420 }}><CodeEntry onClick={openAdd} /></div>
         </div>
+        </PageSwitch>
         {syncLine}
         </div>
         <ImportSheet results={results} onClose={() => setResults(null)} />
@@ -548,15 +553,16 @@ export default function RosterModule() {
 
   return (
     // data-roster: only the month table needs the wide panel (index.css)
-    <div ref={rootRef} style={ROOT} data-roster={shownTab === 'roster' ? 'wide' : 'narrow'}>
-      <div className={shownTab === 'roster' ? 'cp-roster-page' : undefined}>
+    <div ref={rootRef} style={ROOT} data-roster={wideTab === 'roster' ? 'wide' : 'narrow'}>
+      <div className={wideTab === 'roster' ? 'cp-roster-page' : undefined}>
         {header}
         {input}
         {topBar}
         <Fade show={shownTab === 'roster' && !master} style={{ fontSize: 10, letterSpacing: '0.1em', color: 'var(--cp-orange)', marginBottom: 8 }}>
           NO {monthsText.toUpperCase()} ROSTER FOR {own.roster.person?.name} (MASTER)
         </Fade>
-        <div key={screen} className={`cp-roster-tab ${screenAnim.className}`} style={screenAnim.style}>
+        <PageSwitch pageKey={screen} order={screens} className="cp-roster-tab" onSwap={() => setWideTab(shownTab)}>
+        <div key={screen} className="cp-roster-tab">
           {shownTab === 'roster' && width !== null && (
             <div className={`cp-roster-body${side ? ' is-side' : ''}`}>
               {side ? (
@@ -574,9 +580,12 @@ export default function RosterModule() {
                 </div>
               ) : swap ? <PhoneCard key={personKey(liveNow.roster)} rec={liveNow} color={colorOf(liveNow.id)} nowMs={nowMs} master={liveNow === crew[0]} leaving={leavingId === liveNow.id} menu={viewing ? [] : crewMenu(liveNow, liveNow === crew[0], menuActions)} /> : list}
               <div className="cp-roster-month">
-                <MonthTable key={`${viewCode ?? ''}${main.id}${month}${span}`} masterId={master?.id} recs={recs} dates={dates} months={shownMonths} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(colsWidth, recs.length)} small={smallColumns(colsWidth, recs.length)} status={full} swap={heads} glide={glide} cascade={animStyle === 'cascade'} onHome={month === homeMonth ? null : () => { glide.current = true; setPicked(null) }} leavingIds={[...leavingCols, leavingId]}
+                {/* the wrapper fills the column: the table's scroll box is laid over it */}
+                <PageSwitch pageKey={month} style={{ position: 'absolute', inset: 0 }}>
+                <MonthTable key={`${viewCode ?? ''}${main.id}${month}${span}`} masterId={master?.id} recs={recs} dates={dates} months={shownMonths} colorOf={colorOf} todayIso={todayIso} nowMs={nowMs} narrow={narrowColumns(colsWidth, recs.length)} small={smallColumns(colsWidth, recs.length)} status={full} swap={heads} glide={glide} onHome={month === homeMonth ? null : () => { glide.current = true; setPicked(null) }} leavingIds={[...leavingCols, leavingId]}
                   dock={docked.map(face)} dockPx={DOCK_PX} hiding={hiding} onToggle={toggleColumn}
                   onOpen={(rec, cell) => setDetail({ rec, cell, master: rec.id === master?.id })} />
+                </PageSwitch>
                 <CrewMenu open={listing && !!heads} onClose={() => setListing(false)} people={crew} colorOf={colorOf} nowMs={nowMs} shown={recs.map(r => r.id)} onPick={pickPerson} />
               </div>
             </div>
@@ -584,6 +593,7 @@ export default function RosterModule() {
           {shownTab === 'stats' && width !== null && <StatsTab key={master.id} rec={master} nowMs={nowMs} wide={width >= STATS_TWO_PX} />}
           {shownTab === 'expiry' && <ExpiryTab slot={titleSlot} wide={width >= STATS_TWO_PX} list={expiry} today={todayIso} leavingId={leavingExp} onAdd={addExpiry} onUpdate={updateExpiry} files={files} onFile={setFile} onRemove={setRemovingExp} />}
         </div>
+        </PageSwitch>
       </div>
       {syncLine}
       <ConfirmDeleteModal open={!!removingExp} what="qualification" name={(() => { const e = expiry.find(x => x.id === removingExp); return e && qualName(e) })()}

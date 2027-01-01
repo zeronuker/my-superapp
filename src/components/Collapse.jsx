@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { playInner } from '@brand/motion'
 import { animDurationMs } from '../useTransitionAnim'
 
 // Animated expand / collapse for inline panels (accordions, dropdown lists).
@@ -14,6 +15,8 @@ export default function Collapse({ open, children, style, horizontal = false }) 
   const [mounted, setMounted] = useState(open)
   const [expanded, setExpanded] = useState(open)
   const lastOpenChildren = useRef(children)
+  const inner = useRef(null)
+  const was = useRef(open) // a section already open when its page arrives stays still
   if (open) lastOpenChildren.current = children
 
   useLayoutEffect(() => {
@@ -31,10 +34,17 @@ export default function Collapse({ open, children, style, horizontal = false }) 
     return () => clearTimeout(t)
   }, [open])
 
+  // What is inside moves in the Animations style, once the section has made room for it.
+  useLayoutEffect(() => {
+    if (was.current === expanded) return
+    was.current = expanded
+    playInner(inner.current, expanded)
+  }, [expanded])
+
   if (!mounted && !open) return null
   return (
     <div className={`cp-collapse${horizontal ? ' cp-collapse-x' : ''}`} data-open={expanded} style={style}>
-      <div className="cp-collapse-inner">{open ? children : lastOpenChildren.current}</div>
+      <div ref={inner} className="cp-collapse-inner" data-grows="">{open ? children : lastOpenChildren.current}</div>
     </div>
   )
 }

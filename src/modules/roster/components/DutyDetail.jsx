@@ -1,9 +1,9 @@
-import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import Sheet from './Sheet'
 import ModeStrip from '../../../components/ModeStrip'
 import { dutyMap } from '../../../utils/rosterMap'
 import { useCalculatorStore } from '../../../store/calculatorStore'
-import { animDurationMs, useTransitionAnim } from '../../../useTransitionAnim'
+import PageSwitch from '../../../components/PageSwitch'
 import { dutyFtl } from '../../../utils/rosterFtl'
 import { BUSY_KINDS, baseTzOf, colorKind, destOf, reportTz, releaseTz, reportPort, releasePort } from '../../../utils/rosterCompare'
 import { zoneOfIata, cityOfIata, countryOfIata, placeOfIata, msToLocal, minToHm } from '../../../utils/rosterTime'
@@ -171,18 +171,7 @@ function Duty({ r, d, master, named }) {
   const [tab, setTab] = useState('times')
   const box = useRef(null)
   const [minHeight, setMinHeight] = useState() // the tallest tab so far: the window never shrinks, so its tabs stay under the finger
-  const from = useRef(0)
-  const pick = id => { from.current = box.current.offsetHeight; setMinHeight(from.current); setTab(id) }
-  // a taller tab: the window grows to it instead of jumping
-  useLayoutEffect(() => {
-    const ms = animDurationMs()
-    const to = box.current.offsetHeight
-    if (!ms || !from.current || to <= from.current) return
-    const easing = getComputedStyle(document.documentElement).getPropertyValue('--cb-ease').trim() || 'ease'
-    box.current.animate([{ height: `${from.current}px` }, { height: `${to}px` }], { duration: ms, easing })
-  }, [tab])
-  const animStyle = useCalculatorStore(s => s.settings.animStyle)
-  const anim = useTransitionAnim(tab, TABS.map(t => t.id), animStyle)
+  const pick = id => { setMinHeight(box.current.offsetHeight); setTab(id) }
   const flight = d.kind === 'flight'
   const map = useMemo(() => (flight ? dutyMap(d) : null), [flight, d]) // kept: a new one draws the map again
   const ftl = master && flight ? dutyFtl(r, d) : null
@@ -197,9 +186,11 @@ function Duty({ r, d, master, named }) {
       )}
       {tabs.length > 1 && <div className="cp-duty-tabs"><ModeStrip options={tabs} value={tab} onChange={pick} marginBottom={12} /></div>}
       <div ref={box} style={{ overflow: 'clip', minHeight }}>
-        <div key={tab} className={anim.className} style={anim.style}>
+        <PageSwitch inner easeHeight pageKey={tab} order={TABS.map(t => t.id)}>
+        <div key={tab} data-steps="">
           {tab === 'times' ? <Times r={r} d={d} numbered={!!map} /> : tab === 'limits' ? <Limits f={ftl} /> : <Crew crew={d.crew} />}
         </div>
+        </PageSwitch>
       </div>
     </div>
   )

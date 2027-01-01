@@ -8,6 +8,7 @@ import { daysLeft, band, expiryError, leftLine, leftShort, timeline, calendarYea
 import { MONTHS } from '../../../utils/rosterMonths'
 import { shortDate } from '../rosterUi'
 import { animDurationMs } from '../../../useTransitionAnim'
+import PageSwitch from '../../../components/PageSwitch'
 import { Label, Fade } from './ui'
 import Sheet from './Sheet'
 import FileViewer, { FileThumb } from './FileViewer'
@@ -429,6 +430,7 @@ export default function ExpiryTab({ list, today, leavingId, files, onFile, onAdd
                 {view.next.map(e => <div key={e.id} style={{ minWidth: 0 }}>{entry(e, 'cp-roster-fade', <NextUp e={e} today={today} onEdit={edit} hasFile={!!files[e.id]} onView={openFile} />)}</div>)}
               </div>
             )}
+            <PageSwitch pageKey={year}>
             <div style={{ position: 'relative', isolation: 'isolate' }}>
               <Wires lines={lines} step={step} inset={inset} />
               <YearCalendar months={months} today={today} wide={wide} year={year} rowGap={wide ? 4 : firstRow * step + 12} focus={focused} onTap={tap} />
@@ -436,6 +438,7 @@ export default function ExpiryTab({ list, today, leavingId, files, onFile, onAdd
                 {columns.map((column, side) => <div key={side} data-col={side} style={{ flex: 1, minWidth: 0 }}>{column.map(group)}</div>)}
               </div>
             </div>
+            </PageSwitch>
           </div>
         )}
       <Sheet open={adding} onClose={() => setAdding(false)} footer={footer}

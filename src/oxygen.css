@@ -69,15 +69,6 @@ button[style*="var(--cp-key)"]:active:not(:disabled) { translate: 0 2px; --cp-ke
 :is(.cp-btn, .cp-fetch-btn):disabled,
 button[style*="var(--cp-key)"]:disabled { --cp-key: 0 0 0 transparent; }
 
-/* ── 2. Opening a tool: the page rises in with a spring; the back bar drops in ── */
-@keyframes oxy-tool-in { from { opacity: 0; transform: translateY(26px) scale(.96); } }
-@keyframes oxy-bar-in  { from { opacity: 0; transform: translateY(-10px); } }
-@media (prefers-reduced-motion: no-preference) {
-  .cp-pane { animation: oxy-tool-in calc(var(--oxy-d) * 2.4) var(--oxy-spring) backwards; }
-  .cb-top-chrome > nav { animation: oxy-bar-in calc(var(--oxy-d) * 2) var(--oxy-spring) backwards; }
-  .cp-anim-rise, .cp-anim-slide { animation-timing-function: var(--oxy-ease); }
-}
-
 /* ── 3. Ticking text (UTC clock, prayer countdown): a changed digit slides up into place ── */
 @keyframes oxy-dg { from { transform: translateY(70%); opacity: 0; } }
 .oxy-dg { display: inline-block; overflow: hidden; vertical-align: bottom; padding-block: .06em; margin-block: -.06em; }
@@ -110,6 +101,9 @@ button[style*="var(--cp-key)"]:disabled { --cp-key: 0 0 0 transparent; }
 /* ── 6. Collapsible sections: smoother, slightly springy open ── */
 .cp-collapse { transition: grid-template-rows var(--oxy-d) var(--oxy-ease), opacity var(--oxy-d) ease; }
 .cp-collapse.cp-collapse-x { transition: grid-template-columns var(--oxy-d) var(--oxy-ease), opacity var(--oxy-d) ease; }
+/* With playInner (Collapse.jsx): a section opens before its contents arrive, and shuts after they have left. */
+html[data-inner] .cp-collapse:has(> .cp-collapse-inner) { transition-duration: calc(var(--oxy-d) * .6); transition-delay: calc(var(--oxy-d) * .4); }
+html[data-inner] .cp-collapse[data-open="true"]:has(> .cp-collapse-inner) { transition-duration: calc(var(--oxy-d) * .5); transition-delay: 0s; }
 
 /* ── 7. Dialogs pop in over a blurred backdrop (the pop itself: index.css; the Settings window: brand.css) ── */
 .cp-backdrop-in { backdrop-filter: blur(6px) saturate(140%); -webkit-backdrop-filter: blur(6px) saturate(140%); }
@@ -188,8 +182,6 @@ button[style*="var(--cp-key)"]:disabled { --cp-key: 0 0 0 transparent; }
 
 /* Animations off or Reduce Motion: stop the keyframes and endless loops added above */
 html[data-reduce-motion="true"] .oxy-plane,
-html[data-reduce-motion="true"] .cp-pane,
-html[data-reduce-motion="true"] .cb-top-chrome > nav,
 html[data-reduce-motion="true"] .oxy-dg-in,
 html[data-reduce-motion="true"] .cp-result-in,
 html[data-reduce-motion="true"] .cp-chip-in,

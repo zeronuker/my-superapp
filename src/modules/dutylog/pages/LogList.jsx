@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useTransitionAnim } from '../../../useTransitionAnim'
+import PageSwitch from '../../../components/PageSwitch'
 import Collapse from '../../../components/Collapse'
 import CodeWindow, { CodeEntry } from '../../../components/CodeWindow'
 import { SyncStatus, SyncBar, rowSyncing } from '../../../components/SyncStatus'
@@ -344,7 +344,6 @@ export default function LogList({
   syncPromptId, onDismissSyncPrompt, onOpenSettings,
   onView, onImport,
   viewCodeHistory, onAddViewCode, onRemoveViewCode,
-  animStyle,
 }) {
   const [query, setQuery] = useState('')
   const q = query.trim()
@@ -360,7 +359,6 @@ export default function LogList({
   const [importError, setImportError] = useState('')
   const [openViewedLog, setOpenViewedLog] = useState(null)
   // Viewed list ↔ one log's detail: forward into the detail, back out to the list.
-  const viewedAnim = useTransitionAnim(openViewedLog ? 'detail' : 'list', ['list', 'detail'], animStyle)
   const [adding, setAdding] = useState(false) // the code window
 
   const runView = async (code) => {
@@ -526,7 +524,8 @@ export default function LogList({
       <Collapse open={!viewBusy && !!viewedCode}>
       {!viewBusy && viewedCode && (
         <div style={{ marginTop: 14, border: '1px solid var(--cp-border)', borderRadius: 4, padding: 12 }}>
-          <div key={openViewedLog ? 'detail' : 'list'} className={viewedAnim.className} style={viewedAnim.style}>
+          <PageSwitch pageKey={openViewedLog ? 'detail' : 'list'} order={['list', 'detail']}>
+          <div key={openViewedLog ? 'detail' : 'list'}>
           {openViewedLog ? (
             <ViewedLogDetail log={openViewedLog} onBack={() => setOpenViewedLog(null)} />
           ) : (
@@ -576,6 +575,7 @@ export default function LogList({
             </>
           )}
           </div>
+          </PageSwitch>
         </div>
       )}
       </Collapse>

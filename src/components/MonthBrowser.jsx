@@ -1,12 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { MONTH_NAMES, monthCounts, itemsInMonth, yearBounds, paginate } from '../utils/monthGroups'
-import { useTransitionAnim } from '../useTransitionAnim'
-import { useCalculatorStore } from '../store/calculatorStore'
+import PageSwitch from './PageSwitch'
 
 const mono = 'var(--cb-font-mono)'
-// useTransitionAnim picks the slide direction by comparing positions in `order`; the keys here are
-// numbers (year, month, page), so each is its own position.
-const BY_VALUE = { indexOf: k => k }
 const ACTIVE = { color: 'var(--cp-acc)', borderColor: 'var(--cp-acc)', background: 'var(--cp-accdim)' }
 
 // A list shown one month at a time: a year switcher, a scrollable row of all 12 months (the
@@ -27,11 +23,8 @@ export default function MonthBrowser({ items, getYM, renderItem, searching, noun
   const counts = useMemo(() => monthCounts(items, getYM, year), [items, getYM, year])
   const list = searching ? items : itemsInMonth(items, getYM, year, month)
   const { shown, pages, cur } = paginate(list, page, pageSize)
-  const animStyle = useCalculatorStore(s => s.settings.animStyle)
-  // Changing year, month or page slides the list; typing in the search box does not. The key
-  // remounts the list so a click made while the last slide is still marked on replays it.
-  const animKey = searching ? cur : year * 10000 + month * 100 + cur
-  const anim = useTransitionAnim(animKey, BY_VALUE, animStyle)
+  // Changing year or month is a page move; typing in the search box is not.
+  const monthKey = searching ? 0 : year * 100 + month
 
   useEffect(() => { setPage(1) }, [searching])
 
@@ -89,7 +82,8 @@ export default function MonthBrowser({ items, getYM, renderItem, searching, noun
         </>
       )}
 
-      <div key={animKey} className={anim.className} style={anim.style}>
+      <PageSwitch pageKey={monthKey}>
+      <div key={monthKey}>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: mono, fontSize: 10, letterSpacing: '0.1em', color: 'var(--cp-dim)', marginBottom: 8 }}>
         <span>{searching ? 'ALL YEARS' : `${MONTH_NAMES[month - 1]} ${year}`}</span>
         <span>{list.length} {label}</span>
@@ -100,7 +94,9 @@ export default function MonthBrowser({ items, getYM, renderItem, searching, noun
           {searching ? 'NO MATCHES' : 'NO ENTRIES'}
         </div>
       )}
-      {shown.map(renderItem)}
+      <PageSwitch inner pageKey={cur}>
+        <div key={cur} data-steps="">{shown.map(renderItem)}</div>
+      </PageSwitch>
 
       {pages > 1 && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 12 }}>
@@ -115,6 +111,7 @@ export default function MonthBrowser({ items, getYM, renderItem, searching, noun
         </div>
       )}
       </div>
+      </PageSwitch>
     </div>
   )
 }

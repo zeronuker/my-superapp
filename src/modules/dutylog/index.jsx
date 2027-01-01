@@ -8,13 +8,13 @@ import { syncBriefingsNow, syncOneLog } from '../../services/briefingCloud'
 import { Dots } from '../../components/SyncStatus'
 import Chevron from '../../components/Chevron'
 import { SettingsRow, Reveal } from '@brand/SettingsWindow'
-import { useTransitionAnim } from '../../useTransitionAnim'
+import PageSwitch from '../../components/PageSwitch'
 import { syncQueue } from '../../services/syncQueue'
 import { useSyncQueue } from '../../services/useSyncQueue'
 
 const NOT_OWNER = 'This device no longer owns this code — ownership was transferred to another device.'
 
-export default function DutyLogModule({ onOpenSettings, animStyle }) {
+export default function DutyLogModule({ onOpenSettings }) {
   const {
     logs, editingId, setEditingId, createLog,
     updateLog, deleteLog,
@@ -26,8 +26,6 @@ export default function DutyLogModule({ onOpenSettings, animStyle }) {
   } = useDutyLogStore()
 
   const editing = logs.find(l => l.id === editingId)
-  // List ↔ editor: forward into the editor, back out to the list.
-  const pageAnim = useTransitionAnim(editing ? 'editor' : 'list', ['list', 'editor'], animStyle)
 
   // Tracks the log created by the most recent "+ NEW" tap so the sync prompt
   // can fire once the user returns to the list, instead of immediately —
@@ -87,7 +85,9 @@ export default function DutyLogModule({ onOpenSettings, animStyle }) {
 
   return (
     <div className="dutylog-shell">
-      <div key={editing ? 'editor' : 'list'} className={pageAnim.className} style={pageAnim.style}>
+      {/* list ↔ editor: forward into the editor, back out to the list */}
+      <PageSwitch pageKey={editing ? 'editor' : 'list'} order={['list', 'editor']}>
+      <div key={editing ? 'editor' : 'list'}>
       {editing ? (
         <LogEditor
           key={editing.id}
@@ -115,13 +115,13 @@ export default function DutyLogModule({ onOpenSettings, animStyle }) {
           onOpenSettings={onOpenSettings}
           onView={viewLogs}
           onImport={handleImport}
-          animStyle={animStyle}
           viewCodeHistory={viewCodeHistory}
           onAddViewCode={addViewCode}
           onRemoveViewCode={removeViewCode}
         />
       )}
       </div>
+      </PageSwitch>
     </div>
   )
 }
