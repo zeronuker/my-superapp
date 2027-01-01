@@ -99,7 +99,7 @@ export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClo
           </SettingsSection>
 
           <SettingsSection title="Page transitions">
-            <SettingsRow label="Page transitions" hint="Moving from one page to another">
+            <SettingsRow label="Page transitions">
               <Switch label="Page transitions" on={pageOn} onChange={v => onUpdate({ pageEnabled: v })} />
             </SettingsRow>
             <Reveal open={pageOn}>
@@ -120,7 +120,7 @@ export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClo
           </SettingsSection>
 
           <SettingsSection title="Animation">
-            <SettingsRow label="Animations" hint="Inside a page and its windows. Reduced motion on your device turns both off">
+            <SettingsRow label="Animations">
               <Switch label="Animations" on={animOn} onChange={v => onUpdate({ animEnabled: v })} />
             </SettingsRow>
             <Reveal open={animOn}>
