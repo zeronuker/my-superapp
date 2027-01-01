@@ -141,7 +141,7 @@ export default function SettingsPanel({ onThemeChange, settings, onUpdate, onClo
           </SettingsSection>
 
           <SettingsSection title="Feedback">
-            <SettingsRow label="Haptic" hint="A small buzz when you tap">
+            <SettingsRow label="Haptic Feedback">
               <Switch label="Haptic" on={!!settings.haptic} onChange={v => onUpdate({ haptic: v })} />
             </SettingsRow>
             <Reveal open={!!settings.haptic}>
