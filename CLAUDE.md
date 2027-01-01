@@ -205,7 +205,8 @@ Every UI change (new screen, feature, fix, dialog, toast, animation) follows `br
   landscape-compact pane is zoomed 0.82, so it rescales `--cb-top-chrome` from `--cb-top-chrome-base`. On a phone the block is 110 px
   inside a tool and just the header on Home; both bars must keep opaque backgrounds.
   Inside a tool, tapping the logo (`.cp-logotap`) hides the title bar: the header and the tool bar each sit in a
-  `.cp-collapse` (grid rows 1fr to 0fr, animated only while `data-bar-anim` is on, so opening a tool stays instant),
+  `.cp-collapse` (grid rows 1fr to 0fr, animated only while `data-bar-anim` is on: the logo tap, and a move between Home and a tool, where it folds as the
+  new page arrives; it follows Page transitions, not Animations),
   and the tool bar then also shows the logo and Settings (`.cp-rowextra`): logo, home, settings, tool menu at the far right.
   The choice is saved per device (`cp_titlebar_hidden`) and applies only inside a tool; Home always shows the full bar.
 

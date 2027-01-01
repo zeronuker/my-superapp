@@ -127,7 +127,7 @@ export default function App() {
     setSettingsOpen(true)
   }, [])
   // Title bar: tap the logo and it hides; the logo and Settings move into the top row. Device-local, not synced.
-  // barAnim is on only while the change plays, so opening a tool (which also adds/removes the row) stays instant.
+  // barAnim is on only while the bar folds: the logo tap, or a move between Home and a tool (both at page speed).
   const [barHidden, setBarHidden] = useState(() => { try { return localStorage.getItem('cp_titlebar_hidden') === '1' } catch { return false } })
   const [barAnim, setBarAnim] = useState(false)
   const toggleBar = React.useCallback(() => {
@@ -136,12 +136,6 @@ export default function App() {
     setBarHidden(next)
     try { next ? localStorage.setItem('cp_titlebar_hidden', '1') : localStorage.removeItem('cp_titlebar_hidden') } catch { /* storage blocked */ }
   }, [barHidden])
-  React.useEffect(() => {
-    if (!barAnim) return undefined
-    const ms = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cp-dur')) || 0
-    const t = setTimeout(() => setBarAnim(false), ms + 80)
-    return () => clearTimeout(t)
-  }, [barAnim])
   const openSettingsAppearance = React.useCallback(() => { setSettingsInitialTab('appearance'); setSettingsOpen(true) }, [])
   const [fading, setFading] = React.useState(false)
   // Keeps Settings on screen for its exit animation (all close paths — ✕,
@@ -152,6 +146,11 @@ export default function App() {
   // The tool on screen: a page move keeps the old page, and its layout, until it has left.
   const [shownTool, setShownTool] = useState(activeCalculator)
   const isLauncherHome = !shownTool
+  React.useEffect(() => {
+    if (!barAnim) return undefined
+    const t = setTimeout(() => setBarAnim(false), pageMs() + 80)
+    return () => clearTimeout(t)
+  }, [barAnim, barHidden, shownTool])
   // The Roster panel is wider than the rest: how wide the leaving page's panel is, read while it is still there.
   const mainRef = React.useRef(null)
   const fromWidth = React.useRef(0)
@@ -184,6 +183,8 @@ export default function App() {
 
   const currentCalc      = activeCalculator ? CALCULATORS.find(c => c.id === activeCalculator) : undefined
   const shownCalc        = shownTool ? CALCULATORS.find(c => c.id === shownTool) : undefined
+  const rowCalc          = React.useRef(shownCalc) // the tool row keeps its last tool while it folds away
+  if (shownCalc) rowCalc.current = shownCalc
   const CurrentComponent = currentCalc?.component
   // The calculator tab fills the exact remaining screen space (see
   // CombinedCalculator.jsx) instead of being sized by its content, so its
@@ -414,8 +415,8 @@ export default function App() {
         {/* ── Top row: inside a tool only. With the title bar hidden it also holds the logo and Settings ── */}
         <div className="cp-collapse" data-open={!isLauncherHome}>
           <div className="cp-collapse-in" {...(isLauncherHome ? { inert: '' } : {})}>
-            <LauncherBar calc={shownCalc} calcs={CALCULATORS}
-              onHome={isLauncherHome ? undefined : () => guardLeave(() => setActiveCalculator(null))}
+            <LauncherBar calc={rowCalc.current} calcs={CALCULATORS}
+              onHome={rowCalc.current ? () => guardLeave(() => setActiveCalculator(null)) : undefined}
               onSelect={handleSelectCalculator} onShowBar={toggleBar} onSettings={openSettingsAppearance}
               updateAvailable={update.needRefresh} />
           </div>
@@ -425,7 +426,10 @@ export default function App() {
         {/* ── Main content ─────────────────────────────────────────────── */}
         {/* the page: a tool change moves all of it; the header and tool bar stay put */}
         <PageSwitch pageKey={activeCalculator || '__home'} order={toolOrder} appear
-          onSwap={page => { setShownTool(activeCalculator); window.scrollTo(0, 0); resizePanel(page) }} // a page opens at its top
+          onSwap={page => {
+            if (!activeCalculator !== !shownTool) setBarAnim(true) // Home and a tool differ: the bar folds with the page
+            setShownTool(activeCalculator); window.scrollTo(0, 0); resizePanel(page) // a page opens at its top
+          }}
           style={isShownFullScreen ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } : undefined}>
         <main key={activeCalculator || '__home'} ref={mainRef}
           className={`${isCalcFullScreen ? '' : 'cp-main'}${activeCalculator ? '' : ' cb-grid-bg'}`}
