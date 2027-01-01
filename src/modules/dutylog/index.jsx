@@ -178,7 +178,7 @@ export function DutyLogBackupSync() {
   // The line under Sync code folds in and out, and fades when its message changes.
   const note = error ? { key: 'error', text: <span style={{ color: 'var(--cp-red)' }}>{error}</span> }
     : progress?.total ? { key: 'progress', text: `Backing up briefings · ${progress.done} of ${progress.total}` }
-    : syncCode ? null : { key: 'intro', text: 'Back up logs and briefings to the cloud' }
+    : null
   const lastNote = useRef(note)                    // what the line still says while it folds away
   if (note) lastNote.current = note
   const hint = (
