@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { usePresence } from '../useTransitionAnim'
+import { usePresence, animDurationMs } from '../useTransitionAnim'
 import { useScrollLock } from '../useScrollLock'
 import { keyboardUp } from '../keyboardArea'
 import * as Flags from 'country-flag-icons/react/3x2'
@@ -322,6 +322,16 @@ export default function CurrencyCalculator() {
   const anchorTo = (el) => setAnchor({ y: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 8) })
   const openBasePicker = () => { setBaseBaseline(quickBase); setBaseOpen(true) }
   const closeBasePicker = () => { setBaseOpen(false); setBaseSearch('') }
+  // the drop-down comes into view when it opens (a sideways phone has no room under the button),
+  const showDrop = useCallback(el => el?.scrollIntoView({ block: 'nearest', behavior: animDurationMs() ? 'smooth' : 'auto' }), [])
+  // and a tap anywhere else closes it: the header and tool bar sit above the backdrop
+  const baseWrap = useRef(null)
+  useEffect(() => {
+    if (!baseOpen) return undefined
+    const away = e => { if (!baseWrap.current?.contains(e.target)) closeBasePicker() }
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [baseOpen])
   const openListPicker = (e) => { anchorTo(e.currentTarget); setPickerBaseline(list); setPickerOpen(true) }
 
   const baseMeta = CURRENCY_BY_CODE[base]
@@ -355,7 +365,7 @@ export default function CurrencyCalculator() {
 
       <div>
         <div className="cp-label" style={{ marginBottom: 6 }}>Base currency</div>
-        <div style={{ position: 'relative' }}>
+        <div ref={baseWrap} style={{ position: 'relative' }}>
           <button
             onClick={openBasePicker}
             aria-haspopup="listbox"
@@ -372,8 +382,8 @@ export default function CurrencyCalculator() {
           {basePresence.mounted && (
             <>
               {baseOpen && <div onClick={closeBasePicker} style={{ position: 'fixed', inset: 0, zIndex: 9 }} />}
-              <div className={`cp-drop-in${basePresence.closing ? ' is-closing' : ''}`} style={{
-                position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, zIndex: 10,
+              <div ref={showDrop} className={`cp-drop-in${basePresence.closing ? ' is-closing' : ''}`} style={{
+                position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, zIndex: 10, scrollMarginBottom: 16,
                 background: 'var(--cp-bg2)', border: '1px solid var(--cp-border)', borderRadius: 4, boxShadow: 'var(--cb-sh2)', overflow: 'hidden',
               }}>
                 <SearchInput value={baseSearch} onChange={setBaseSearch} placeholder="Search code or name…" />
@@ -481,12 +491,12 @@ export default function CurrencyCalculator() {
               onDrop={() => { if (dragIndex.current !== null) { moveItem(dragIndex.current, i); dragIndex.current = null } }}
               style={{
                 background: 'var(--cp-bg3)', border: '1px solid var(--cp-border2)', borderRadius: 4,
-                padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10,
+                padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
               }}
             >
               <span style={{ cursor: 'grab', color: 'var(--cp-dim)', fontSize: 14, lineHeight: 1 }} title="Drag to reorder">⠿</span>
               <FlagIcon code={code} />
-              <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ flex: '1 1 90px', minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
                   <span style={{ fontSize: 13, fontWeight: 700, fontFamily: 'var(--cb-font-mono)' }}>{code}</span>
                   {symbol && <span style={{ fontSize: 11, color: 'var(--cp-dim)', fontFamily: 'var(--cb-font-mono)' }}>{symbol}</span>}
@@ -498,7 +508,7 @@ export default function CurrencyCalculator() {
                   </div>
                 )}
               </div>
-              <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--cp-green)', fontFamily: 'var(--cb-font-mono)', whiteSpace: 'nowrap' }}>
+              <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--cp-green)', fontFamily: 'var(--cb-font-mono)', whiteSpace: 'nowrap', marginLeft: 'auto' }}>
                 {loading && !rate ? '···' : converted}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>

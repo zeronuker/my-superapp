@@ -66,6 +66,7 @@ const newPage = async (browser, width, settings) => {
   await page.setViewport({ width, height: 800 })
   if (settings) await page.evaluateOnNewDocument(s => localStorage.setItem('cb-settings', s), JSON.stringify(settings))
   await page.goto(BASE)
+  await page.waitForFunction(() => !document.querySelector('.cb-splash'), { timeout: 20000 }) // the first page waits behind it
   return page
 }
 

@@ -3,10 +3,9 @@ import { motionMs, playInner } from '@brand/motion'
 import { pageMs } from '../useTransitionAnim'
 import { useCalculatorStore } from '../store/calculatorStore'
 
-// The page move is the only entrance: what would bounce in on its own inside the new page starts already arrived.
-const arrived = node => node?.getAnimations?.({ subtree: true }).forEach(a => {
-  if (a.effect?.target !== node && a.effect?.getComputedTiming().iterations !== Infinity) a.finish()
-})
+// The move is the only entrance: what would bounce in on its own inside the new page starts already arrived.
+const finish = a => { if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish() }
+const arrived = node => node?.getAnimations?.({ subtree: true }).forEach(a => { if (a.effect?.target !== node) finish(a) })
 
 // True inside a page that is on its way out: what is in it holds still, even if the store changes under it.
 const Leaving = createContext(false)
@@ -42,6 +41,7 @@ export default function PageSwitch({ pageKey, order, inner = false, easeHeight =
   const latest = useRef(null)
   const el = useRef(null)
   const swapped = useRef(page.key)
+  const quiet = useRef(0) // until when the arrival lasts
 
   // Keep the shown page's content up to date (state adjusted during render, so nothing lags a frame).
   if (!frozen && !leaving && page.children !== children) setPage({ ...page, children })
@@ -55,11 +55,19 @@ export default function PageSwitch({ pageKey, order, inner = false, easeHeight =
     const t = setTimeout(() => setPage(latest.current), wait())
     return () => clearTimeout(t)
   }, [leaving, wait])
-  useLayoutEffect(() => { if (appear) arrived(el.current) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (appear) { quiet.current = performance.now() + pageMs(); arrived(el.current) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Changed their mind while the page was leaving: it comes back in from the side it was leaving to.
+  const exit = useRef(null)
+  useLayoutEffect(() => {
+    const was = exit.current
+    exit.current = leaving && !tabMove ? { key: page.key, dir } : null
+    if (!leaving && was?.key === page.key) setPage(p => ({ ...p, entering: true, dir: -was.dir }))
+  }, [leaving, page.key]) // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (swapped.current === page.key) return
     swapped.current = page.key
-    if (!tabMove) arrived(el.current)
+    quiet.current = performance.now() + wait() + 100
+    arrived(el.current)
     onSwap?.(el.current) // after arrived(), which would finish what this starts
   }, [page.key]) // eslint-disable-line react-hooks/exhaustive-deps
   // Tabs in a window: runs on every start of a move, swap and change of mind (back to the tab that was leaving).
@@ -86,6 +94,12 @@ export default function PageSwitch({ pageKey, order, inner = false, easeHeight =
       style={{ ...style, '--dir': dir, ...(tabMove && leaving && { pointerEvents: 'none' }) }}
       // The class goes once the page has arrived, so no transform lingers. The exit's own end event can land
       // after the swap: it must not cancel the entrance.
+      // content that loads during the arrival (a card, a chip) does not play an entrance of its own
+      onAnimationStart={e => {
+        const t = e.target
+        if (performance.now() > quiet.current || t === e.currentTarget || !e.currentTarget.contains(t) || t.classList.contains('cp-page')) return
+        t.getAnimations().filter(a => a.animationName === e.animationName).forEach(finish)
+      }}
       onAnimationEnd={e => { if (e.target === e.currentTarget && !leaving && !e.animationName.endsWith('-out')) setPage(p => ({ ...p, entering: false })) }}>
       <Leaving.Provider value={frozen || leaving}>{frozen || leaving ? page.children : children}</Leaving.Provider>
     </div>

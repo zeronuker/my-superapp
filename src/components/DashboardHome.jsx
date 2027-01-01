@@ -4,6 +4,8 @@ import { METAR_CACHE_KEY } from '../utils/moduleCacheKeys'
 import RollDigits from '../RollDigits'
 
 // ── Dashboard Home ──────────────────────────────────────────────────────────
+let lastRoster = null
+
 export default function DashboardHome({ onSelect, widgets = { utc: true, prayer: true, metar: true, roster: true } }) {
   const [now, setNow] = React.useState(Date.now())
   React.useEffect(() => {
@@ -13,11 +15,11 @@ export default function DashboardHome({ onSelect, widgets = { utc: true, prayer:
   const prayerTimes = usePrayerStore(s => s.prayerTimes)
 
   // Next duty — the master roster, read from this device in its own small chunk (the Roster tool is not loaded for it)
-  const [roster, setRoster] = React.useState(null)
+  const [roster, setRoster] = React.useState(lastRoster) // the last one read: Home arrives with its widget in place
   React.useEffect(() => {
     let live = true
     Promise.all([import('../modules/roster/services/masterRoster'), import('../utils/rosterWidget')])
-      .then(async ([a, b]) => { const r = await a.loadMasterRoster(); if (live) setRoster({ r, widgetInfo: b.widgetInfo }) })
+      .then(async ([a, b]) => { const r = await a.loadMasterRoster(); if (live) setRoster(lastRoster = { r, widgetInfo: b.widgetInfo }) })
       .catch(() => {})
     return () => { live = false }
   }, [])

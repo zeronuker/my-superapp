@@ -474,7 +474,8 @@ export default function RosterModule() {
   )
   // Tabs on top with the month on their right; under them your roster and the codes (a phone has no room: the month sits there).
   // The same element on the loading screen, so the codes stay put. Each fold holds its own spacing, and room at the sides for a button's focus outline.
-  const topBar = (
+  // (drawn once the width is known, before the first paint: otherwise what a narrow guess showed folds away on screen)
+  const topBar = width !== null && (
     <div className="cp-roster-fade cp-roster-topbar" style={{ marginBottom: 9 }}>
       <Collapse open={!viewing || !phone} style={{ margin: '0 -6px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, padding: '0 6px 5px' }}>

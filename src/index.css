@@ -716,13 +716,13 @@ html[data-hico="true"] .cp-input:focus {
 }
 
 /* ── Currency: one column on phones, two from 768px (inputs + rate source left, list right) ── */
-.currency-shell { max-width: 440px; margin: 0 auto; display: grid; gap: 20px; }
+.currency-shell { max-width: 440px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .currency-inputs { display: flex; flex-direction: column; gap: 20px; }
 .currency-list { display: flex; flex-direction: column; gap: 20px; }
 @media (min-width: 768px) {
   .currency-shell {
     max-width: 860px; align-items: start; column-gap: 28px;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas: "reset reset" "inputs list" "source list";
     grid-template-rows: auto auto 1fr;
   }
