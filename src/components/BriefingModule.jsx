@@ -243,6 +243,8 @@ export default function BriefingModule() {
       </div>
       {fileInput}
 
+      <PageSwitch inner pageKey={mode} order={['ofp', 'manual']}>
+      <div key={mode}>
       {mode === 'ofp' && !ofp && (
         <div style={{ ...panel, textAlign: 'center', padding: '22px 14px' }}>
           <div style={{ fontSize: 30, lineHeight: 1 }} aria-hidden="true">📄</div>
@@ -403,6 +405,8 @@ export default function BriefingModule() {
           </div>
         </>
       )}
+      </div>
+      </PageSwitch>
 
       <div style={{ position: 'sticky', bottom: 0, background: 'var(--cp-bg)', borderTop: '1px solid var(--cp-border3)', padding: '10px 0', marginTop: 8 }}>
         <button className="cp-btn" onClick={openIt} disabled={!ready}

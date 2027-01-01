@@ -20,7 +20,7 @@ import SettingsPanel from './components/settings/SettingsPanel'
 import LiveAlertHost from './LiveAlert'
 import { showAlert } from './alertBus'
 import { APP_VERSION, resolveAccentId } from './appConstants'
-import { usePresence, ANIM_SPEED_MS } from './useTransitionAnim'
+import { usePresence, ANIM_SPEED_MS, pageMs } from './useTransitionAnim'
 import PageSwitch from './components/PageSwitch'
 import { useScrollLock } from './useScrollLock'
 
@@ -152,6 +152,18 @@ export default function App() {
   // The tool on screen: a page move keeps the old page, and its layout, until it has left.
   const [shownTool, setShownTool] = useState(activeCalculator)
   const isLauncherHome = !shownTool
+  // The Roster panel is wider than the rest: how wide the leaving page's panel is, read while it is still there.
+  const mainRef = React.useRef(null)
+  const fromWidth = React.useRef(0)
+  React.useLayoutEffect(() => { fromWidth.current = mainRef.current?.offsetWidth || 0 }, [activeCalculator])
+  // The arriving panel starts at that width and widens or shrinks to its own, at the page's speed.
+  const resizePanel = page => {
+    const main = page?.querySelector('main')
+    const from = fromWidth.current, to = main?.offsetWidth
+    if (!from || !to || Math.abs(from - to) < 2 || !pageMs()) return
+    const easing = getComputedStyle(document.documentElement).getPropertyValue('--cb-ease').trim() || 'ease'
+    main.animate?.([{ maxWidth: `${from}px` }, { maxWidth: `${to}px` }], { duration: pageMs(), easing })
+  }
   // The title bar only hides inside a tool: Home has no row to hold the logo, so it always shows the full bar.
   // The saved choice (barHidden) is untouched and applies again when a tool opens.
   const titleBarHidden = barHidden && !isLauncherHome
@@ -413,9 +425,9 @@ export default function App() {
         {/* ── Main content ─────────────────────────────────────────────── */}
         {/* the page: a tool change moves all of it; the header and tool bar stay put */}
         <PageSwitch pageKey={activeCalculator || '__home'} order={toolOrder} appear
-          onSwap={() => { setShownTool(activeCalculator); window.scrollTo(0, 0) }} // a page opens at its top
+          onSwap={page => { setShownTool(activeCalculator); window.scrollTo(0, 0); resizePanel(page) }} // a page opens at its top
           style={isShownFullScreen ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } : undefined}>
-        <main key={activeCalculator || '__home'}
+        <main key={activeCalculator || '__home'} ref={mainRef}
           className={`${isCalcFullScreen ? '' : 'cp-main'}${activeCalculator ? '' : ' cb-grid-bg'}`}
           style={{
             maxWidth: activeCalculator === 'roster' ? 'var(--cp-roster-max, 1600px)' : 960, margin: '0 auto', width: '100%', // the month table has a column per person

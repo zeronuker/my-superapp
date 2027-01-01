@@ -59,8 +59,8 @@ export default function PageSwitch({ pageKey, order, inner = false, easeHeight =
   useLayoutEffect(() => {
     if (swapped.current === page.key) return
     swapped.current = page.key
-    onSwap?.(el.current)
     if (!tabMove) arrived(el.current)
+    onSwap?.(el.current) // after arrived(), which would finish what this starts
   }, [page.key]) // eslint-disable-line react-hooks/exhaustive-deps
   // Tabs in a window: runs on every start of a move, swap and change of mind (back to the tab that was leaving).
   const played = useRef(`${page.key} false`)
