@@ -185,7 +185,7 @@ function NotamListSection({ notams }) {
       ) : (
         <>
           <PageSwitch inner pageKey={cur}>
-          <div key={cur} data-steps="">
+          <div key={cur}>
           {groups.map(g => {
             const cat = NOTAM_CATEGORIES[g.category]
             return (
@@ -1302,8 +1302,8 @@ export default function BriefingView({ inPanel = false }) {
                 counts={{ metar: airports.length, notam: notamCount, sigmet: sigmets.length }}
               />
 
-              <PageSwitch inner={!inPanel} pageKey={activeTab} order={tabs.map(t => t.id)}>
-              <div key={activeTab} data-steps="">
+              <PageSwitch inner pageKey={activeTab} order={tabs.map(t => t.id)}>
+              <div key={activeTab}>
               {activeTab === 'flight' && <FlightDetailsTab d={flightDetails} actual={savedEntry?.actual ?? null} readOnly={viewOnly}
                 canAttach={!!localEntry && !!syncCode && !isOffline && !ofpBusy}
                 onAttachActual={async () => {
@@ -1312,7 +1312,7 @@ export default function BriefingView({ inPanel = false }) {
                   const res = await attachActual(localEntry.id, r.actual)
                   return res.ok ? { ok: true } : { ok: false, message: res.reason === 'full' ? 'Not attached — device storage is full.' : 'Not attached — could not write to device storage.' }
                 }} />}
-              {activeTab === 'satellite' && <SavedSatellite sat={satSnapshot} wind={windSnapshot} inPanel={inPanel} />}
+              {activeTab === 'satellite' && <SavedSatellite sat={satSnapshot} wind={windSnapshot} />}
               {activeTab === 'metar' && (
                 <>
                   {/* ── Departure / Arrival ── */}

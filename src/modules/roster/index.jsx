@@ -312,6 +312,7 @@ export default function RosterModule() {
   const [wideTab, setWideTab] = useState(shownTab)
   if (!ready && wideTab !== shownTab) setWideTab(shownTab)
   const screen = !ready ? screenOf('own', tab, month) : main ? screenOf(viewCode ?? 'own', shownTab, month) : viewing ? 'loading' : 'empty'
+  const tabOnly = (from, to) => { const [a, t] = from.split('|'), [b, u] = to.split('|'); return a === b && !!t && t !== u }
   const screens = ['empty', 'loading', 'own|roster', ...months.map(m => screenOf('own', 'stats', m)), 'own|expiry', ...codes.map(c => `${c.code}|roster`)]
   const colorOf = id => personColor(shown.records[id]?.color ?? 0)
   const phone = !side && ((width !== null && width < 600) || lowLandscape)
@@ -561,7 +562,7 @@ export default function RosterModule() {
         <Fade show={shownTab === 'roster' && !master} style={{ fontSize: 10, letterSpacing: '0.1em', color: 'var(--cp-orange)', marginBottom: 8 }}>
           NO {monthsText.toUpperCase()} ROSTER FOR {own.roster.person?.name} (MASTER)
         </Fade>
-        <PageSwitch pageKey={screen} order={screens} className="cp-roster-tab" onSwap={() => setWideTab(shownTab)}>
+        <PageSwitch inner={tabOnly} pageKey={screen} order={screens} className="cp-roster-tab" onSwap={() => setWideTab(shownTab)}>
         <div key={screen} className="cp-roster-tab">
           {shownTab === 'roster' && width !== null && (
             <div className={`cp-roster-body${side ? ' is-side' : ''}`}>

@@ -85,7 +85,7 @@ export default function LinkPicker({ open, title, subtitle, searchHint, allLabel
               )}
               {/* keyed by the search: only PREV / NEXT moves the list, typing does not */}
               <PageSwitch inner key={`${q}|${showAll}`} pageKey={cur}>
-              <div key={cur} data-steps="">
+              <div key={cur}>
               {pageItems.map(item => (
                 <button key={item.key} onClick={() => pick(item)} style={{
                   width: '100%', textAlign: 'left', cursor: 'pointer', color: 'inherit', marginTop: 6,

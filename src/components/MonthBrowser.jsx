@@ -95,7 +95,7 @@ export default function MonthBrowser({ items, getYM, renderItem, searching, noun
         </div>
       )}
       <PageSwitch inner pageKey={cur}>
-        <div key={cur} data-steps="">{shown.map(renderItem)}</div>
+        <div key={cur}>{shown.map(renderItem)}</div>
       </PageSwitch>
 
       {pages > 1 && (

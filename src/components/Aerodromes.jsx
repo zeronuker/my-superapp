@@ -293,7 +293,7 @@ export default function Aerodromes() {
       <ModeStrip options={DIRECTIONS} value={direction} onChange={d => setField({ direction: d })} marginBottom={10} />
 
       {/* the search form slides over when Departure / Arrival changes, like the other mode switches */}
-      <PageSwitch pageKey={direction} order={['D', 'A']}>
+      <PageSwitch inner pageKey={direction} order={['D', 'A']}>
       <div key={direction}>
 
       <div style={{ marginBottom: 10 }}>

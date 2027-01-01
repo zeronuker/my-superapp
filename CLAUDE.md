@@ -109,9 +109,12 @@ Every UI change (new screen, feature, fix, dialog, toast, animation) follows `br
   move one page to another: old leaves, then new enters. Animations (`animEnabled` / `animStyle` slide·rise·cascade /
   `animSpeed`, `--cp-dur`) move what is inside a page: tabs in windows, PREV / NEXT, unfolding sections. Windows only pop
   (Animations speed). Animations off does not turn page moves off; the device's reduce motion stops both.
+- **SuperApp differs from DESIGN.md 7.1 here (owner's choice):** tabs and sub-tabs inside a module (Calculator, Convert,
+  B737, Aerodromes, Satellite, Prayer, Roster, briefing tabs) follow Animations. Page moves are: module to module and
+  Home, screens inside a module (list to editor or detail), month / year, and another person's roster.
 - **Every page move goes through `components/PageSwitch.jsx`** (`inner` = follows Animations). It holds the old content while
-  it leaves and does not remount by itself: key the child, or leave it unkeyed to keep panes mounted. A window tab's keyed
-  child carries `data-steps` so Cascade steps its blocks.
+  it leaves and does not remount by itself: key the child, or leave it unkeyed to keep panes mounted. For a tab move it
+  finds the blocks Cascade steps by itself.
 - A leaving page must not change under it: read on-screen state from `onSwap` (App's `shownTool`, Roster's `wideTab`), and
   BriefingView keeps the last open briefing. A scroll or jump to a row waits `pageMs()`. A window opened from inside a page
   is portaled to `<body>`, or the moving page drags it.

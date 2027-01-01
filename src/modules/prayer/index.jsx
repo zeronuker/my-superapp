@@ -46,7 +46,7 @@ export default function PrayerModule({ clockFormat = '24hr' }) {
     <div className="prayer-shell">
       <ModeStrip options={TABS} value={tab} onChange={setTab} />
 
-      <PageSwitch pageKey={tab} order={['times', 'qiblat', 'flight']}>
+      <PageSwitch inner pageKey={tab} order={['times', 'qiblat', 'flight']}>
       <div key={tab}>
       {tab === 'times' && (
         <PrayerTimesPage

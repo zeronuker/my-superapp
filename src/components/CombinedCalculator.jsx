@@ -96,7 +96,7 @@ export default function CombinedCalculator({ modes = MODES.map(m => m.id) }) {
 
       {/* ── Active calculator — fills all remaining space ────────────────── */}
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <PageSwitch pageKey={mode} order={shown.map(m => m.id)} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <PageSwitch inner pageKey={mode} order={shown.map(m => m.id)} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <div key={mode} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           {mode === 'basic'      && <NormalCalculator />}
           {mode === 'scientific' && <ScientificCalculator />}

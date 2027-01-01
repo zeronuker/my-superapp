@@ -7,7 +7,7 @@ const mono = 'var(--cb-font-mono)'
 
 // The SATELLITE tab of a saved briefing: the cloud picture and the winds picture as two sub-tabs. Each is shown
 // when the Satellite module has made it for this briefing; the other says so.
-export default function SavedSatellite({ sat, wind, inPanel }) {
+export default function SavedSatellite({ sat, wind }) {
   const [sub, setSub] = useState(sat ? 'cloud' : 'winds')
   const views = [
     { id: 'cloud', label: 'CLOUD', snap: sat },
@@ -24,7 +24,7 @@ export default function SavedSatellite({ sat, wind, inPanel }) {
         ))}
       </div>
 
-      <PageSwitch inner={!inPanel} pageKey={sub} order={views.map(v => v.id)}>
+      <PageSwitch inner pageKey={sub} order={views.map(v => v.id)}>
       <div key={sub}>
         {current.snap
           ? (sub === 'cloud' ? <SatPicture snap={current.snap} /> : <WindPicture snap={current.snap} />)

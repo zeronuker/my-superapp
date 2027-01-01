@@ -155,7 +155,7 @@ export default function SatelliteViewer() {
       {fetchButton}
 
       {/* Every view stays mounted once opened, so switching back and forth keeps what each one shows. */}
-      <PageSwitch pageKey={view} order={VIEWS.map(v => v.id)}>
+      <PageSwitch inner pageKey={view} order={VIEWS.map(v => v.id)}>
       <div style={{ display: view === 'cloud' ? 'block' : 'none' }}>
         <CloudPane entry={entry} region={region} active={view === 'cloud'} n={nOf('cloud')} onStatus={report.cloud} />
       </div>

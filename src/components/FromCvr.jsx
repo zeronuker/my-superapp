@@ -138,7 +138,7 @@ export default function FromCvr({ syncCode, isOnline, disabled, readText, onLoad
         checking && <div role="status" style={{ ...line, color: 'var(--cp-acc)' }}><span className="cp-spinner" aria-hidden="true" /><Dots>CHECKING FOR OFPS SENT FROM CVR</Dots></div>
       ) : items.length === 0 ? (
         <div style={line}>Nothing sent yet. On cvr.batikair.com.my, tap the SuperApp OFP bookmark, then come back here.</div>
-      ) : <PageSwitch inner pageKey={cur}><div key={cur} data-steps="">{shown.map(i => {
+      ) : <PageSwitch inner pageKey={cur}><div key={cur}>{shown.map(i => {
         const mine = row?.id === i.id
         return (
           <Collapse key={i.id} open={!gone.has(i.id)}>

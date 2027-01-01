@@ -84,7 +84,7 @@ export default function B737Performance() {
       </div>
 
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <PageSwitch pageKey={mode} order={MODES.map(m => m.id)} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <PageSwitch inner pageKey={mode} order={MODES.map(m => m.id)} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <div key={mode} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           {mode === 'edto'     && <EDTOCalculator ref={modeRefs.edto} />}
           {mode === 'goaround' && <GoAroundClimbGradient ref={modeRefs.goaround} />}

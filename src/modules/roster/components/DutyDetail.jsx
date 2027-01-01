@@ -187,7 +187,7 @@ function Duty({ r, d, master, named }) {
       {tabs.length > 1 && <div className="cp-duty-tabs"><ModeStrip options={tabs} value={tab} onChange={pick} marginBottom={12} /></div>}
       <div ref={box} style={{ overflow: 'clip', minHeight }}>
         <PageSwitch inner easeHeight pageKey={tab} order={TABS.map(t => t.id)}>
-        <div key={tab} data-steps="">
+        <div key={tab}>
           {tab === 'times' ? <Times r={r} d={d} numbered={!!map} /> : tab === 'limits' ? <Limits f={ftl} /> : <Crew crew={d.crew} />}
         </div>
         </PageSwitch>
