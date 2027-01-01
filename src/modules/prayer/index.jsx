@@ -125,7 +125,7 @@ export function PrayerSettings() {
       </SettingsRow>
       <SettingsNote>
         In Malaysia (Auto or JAKIM, Shafi'i), prayer times are JAKIM's own e-Solat tables, elsewhere they come from Al Adhan
-        when online and are calculated on your device when offline. Prayer Times is kept for 7 days.
+        when online and are calculated on your device when offline.
       </SettingsNote>
     </>
   )
