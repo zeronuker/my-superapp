@@ -173,3 +173,14 @@ work on an area, read its file in full:
 - `satellite.md`: the Satellite tab and `api/isigmet.js`
 
 When you change how a feature works, update its note there. Keep every rules file and this file under 200 lines.
+
+## Project habits
+
+- Autorouter: do not change the token code (`api/_autorouterToken.js`, `api/_tokenStore.js`, `api/notam.js`,
+  `api/route.js`), the stored token, or the `AUTOROUTER_*` / `FIREBASE_*` variables.
+- FTL serves every operation type. CAD 1901 is the only authority: quote it, and confirm the reading first.
+- Fill screens with CSS flex or grid, never with JavaScript measuring.
+- Asked what is pending: talk only about the current task.
+- Stage files by name. Defender wrongly deletes `rosterSync.js`: never commit that deletion.
+- Vercel function limit: non-underscore files in `api/` count, so name tests `_x.test.js`.
+- CVR site: never automate its login or bot check, and do not call `CreateSync` without IT's OK.
